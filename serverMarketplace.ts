@@ -49,11 +49,16 @@ export function createMarketplaceRouter(): Router {
       variants: Array.isArray(p.variants)
         ? p.variants.map((v, idx) => ({
             id: idx + 1,
+            variant_uid: v.id,
             option_name: v.name || 'Standard',
             option_value: v.name_bn || v.name || 'সাধারণ',
             price: (displayNum + (v.priceModifier || 0)).toFixed(2),
             stock: typeof v.stock === 'number' ? v.stock : 15,
-            sku: `${p.sku || p.id}-v${idx + 1}`,
+            sku: v.sku || `${p.sku || p.id}-v${idx + 1}`,
+            image: v.image || p.image || null,
+            color_hex: v.color_hex || null,
+            attributes: v.attributes || undefined,
+            attributes_bn: v.attributes_bn || undefined,
           }))
         : undefined,
     };
@@ -111,7 +116,16 @@ export function createMarketplaceRouter(): Router {
       });
     }
 
-    const filtered = apiProducts.filter((p) => p.category_id === category.id);
+    let filtered = apiProducts.filter((p) => p.category_id === category.id);
+    const brandsParam = typeof req.query.brands === 'string'
+      ? req.query.brands.split(',').map((b) => b.trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (brandsParam.length > 0) {
+      filtered = filtered.filter((p) => p.brand_name && brandsParam.includes(p.brand_name.toLowerCase()));
+    }
+    if (req.query.express === '1' || req.query.express === 'true') {
+      filtered = filtered.filter((p) => p.is_featured || (p.rating ?? 0) >= 4.8);
+    }
     const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
     const limit = Math.max(1, Math.min(100, parseInt(String(req.query.limit || '24'), 10)));
     const start = (page - 1) * limit;
@@ -125,6 +139,23 @@ export function createMarketplaceRouter(): Router {
         limit,
         total: filtered.length,
       },
+    });
+  });
+
+  // Dynamic list of unique brands with counts
+  router.get('/brands', (_req: Request, res: Response) => {
+    const counts: Record<string, number> = {};
+    apiProducts.forEach((p) => {
+      if (p.brand_name) {
+        counts[p.brand_name] = (counts[p.brand_name] || 0) + 1;
+      }
+    });
+    const brands = Object.entries(counts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+    res.json({
+      success: true,
+      data: brands,
     });
   });
 
@@ -146,6 +177,17 @@ export function createMarketplaceRouter(): Router {
     const categoryId = req.query.category_id ? parseInt(String(req.query.category_id), 10) : undefined;
     if (categoryId && Number.isFinite(categoryId)) {
       items = items.filter((p) => p.category_id === categoryId);
+    }
+
+    const brandsParam = typeof req.query.brands === 'string'
+      ? req.query.brands.split(',').map((b) => b.trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (brandsParam.length > 0) {
+      items = items.filter((p) => p.brand_name && brandsParam.includes(p.brand_name.toLowerCase()));
+    }
+
+    if (req.query.express === '1' || req.query.express === 'true') {
+      items = items.filter((p) => p.is_featured || (p.rating ?? 0) >= 4.8);
     }
 
     if (req.query.in_stock === '1' || req.query.in_stock === 'true') {
@@ -213,25 +255,318 @@ export function createMarketplaceRouter(): Router {
     });
   });
 
-  // Cart
+  // Cart store (in-memory per dev session)
+  interface ServerCartItem {
+    key: string;
+    product_id: number;
+    variant_id: number | null;
+    variant_name?: string | null;
+    quantity: number;
+    available_stock: number;
+    price: string;
+    subtotal: string;
+  }
+  let serverCartItems: ServerCartItem[] = [];
+
+  // Product variants endpoint
+  router.get('/products/:idOrSlug/variants', (req: Request, res: Response) => {
+    const idOrSlug = req.params.idOrSlug;
+    const id = parseInt(idOrSlug, 10);
+    const product = apiProducts.find((p) => (!isNaN(id) && p.id === id) || p.slug === idOrSlug);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Product not found.' },
+      });
+    }
+    return res.json({
+      success: true,
+      data: {
+        product_id: product.id,
+        variants: product.variants || [],
+      },
+    });
+  });
+
+  // Cart: Get cart
   router.get('/cart', (_req: Request, res: Response) => {
+    const subtotal = serverCartItems
+      .reduce((acc, item) => acc + Number(item.subtotal), 0)
+      .toFixed(2);
     res.json({
       success: true,
-      data: { items: [] },
+      data: {
+        items: serverCartItems,
+        subtotal,
+      },
     });
   });
 
-  router.post('/cart/items', (_req: Request, res: Response) => {
-    res.json({
+  // Cart: Add Item (Server-Authoritative Validation)
+  router.post('/cart/items', (req: Request, res: Response) => {
+    const body = req.body || {};
+    const productId = body.product_id;
+    if (typeof productId !== 'number' || !Number.isSafeInteger(productId) || productId <= 0) {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'product_id must be a valid integer.' },
+      });
+    }
+
+    const product = apiProducts.find((p) => p.id === productId);
+    if (!product || !product.is_available) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Product is unavailable.' },
+      });
+    }
+
+    const activeVariants = product.variants || [];
+    const variantIdRaw = body.variant_id;
+
+    // If product has active variants and variant_id is missing/empty
+    if (activeVariants.length > 0 && (variantIdRaw === null || variantIdRaw === undefined || variantIdRaw === '')) {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'Choose an active product variant.' },
+      });
+    }
+
+    let matchedVariant: (typeof activeVariants)[0] | undefined;
+    if (variantIdRaw !== null && variantIdRaw !== undefined && variantIdRaw !== '') {
+      matchedVariant = activeVariants.find(
+        (v) =>
+          v.id === Number(variantIdRaw) ||
+          (v as any).variant_uid === String(variantIdRaw) ||
+          v.sku === String(variantIdRaw)
+      );
+      if (!matchedVariant) {
+        return res.status(404).json({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'Product variant not found.' },
+        });
+      }
+    }
+
+    const availableStock = matchedVariant ? matchedVariant.stock : product.stock;
+    if (availableStock <= 0) {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'OUT_OF_STOCK', message: 'Product is out of stock.' },
+      });
+    }
+
+    const quantity = body.quantity ?? 1;
+    if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'quantity must be between 1 and 20.' },
+      });
+    }
+
+    if (quantity > availableStock) {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'OUT_OF_STOCK', message: 'Requested quantity exceeds available stock.' },
+      });
+    }
+
+    const itemKey = matchedVariant ? `${product.id}:${matchedVariant.id}` : String(product.id);
+    const unitPrice = matchedVariant ? matchedVariant.price : product.display_price;
+    const existingIndex = serverCartItems.findIndex((i) => i.key === itemKey);
+
+    if (existingIndex > -1) {
+      const newQty = serverCartItems[existingIndex].quantity + quantity;
+      if (newQty > availableStock) {
+        return res.status(409).json({
+          success: false,
+          error: { code: 'OUT_OF_STOCK', message: 'Requested quantity exceeds available stock.' },
+        });
+      }
+      serverCartItems[existingIndex].quantity = newQty;
+      serverCartItems[existingIndex].subtotal = (Number(unitPrice) * newQty).toFixed(2);
+    } else {
+      serverCartItems.push({
+        key: itemKey,
+        product_id: product.id,
+        variant_id: matchedVariant ? matchedVariant.id : null,
+        variant_name: matchedVariant ? matchedVariant.option_name : null,
+        quantity,
+        available_stock: availableStock,
+        price: unitPrice,
+        subtotal: (Number(unitPrice) * quantity).toFixed(2),
+      });
+    }
+
+    return res.status(201).json({
       success: true,
-      data: { message: 'Item added to cart' },
+      data: {
+        message: 'Cart item added.',
+        items: serverCartItems,
+      },
     });
   });
 
+  // Cart: Update quantity
+  router.patch('/cart/items/:key', (req: Request, res: Response) => {
+    const key = decodeURIComponent(req.params.key);
+    const item = serverCartItems.find((i) => i.key === key);
+    if (!item) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: 'Cart item not found.' },
+      });
+    }
+    const quantity = req.body.quantity;
+    if (typeof quantity !== 'number' || !Number.isSafeInteger(quantity) || quantity < 0 || quantity > 20) {
+      return res.status(422).json({
+        success: false,
+        error: { code: 'VALIDATION_ERROR', message: 'quantity must be between 0 and 20.' },
+      });
+    }
+    if (quantity === 0) {
+      serverCartItems = serverCartItems.filter((i) => i.key !== key);
+      return res.json({ success: true, data: { items: serverCartItems } });
+    }
+    if (quantity > item.available_stock) {
+      return res.status(409).json({
+        success: false,
+        error: { code: 'OUT_OF_STOCK', message: 'Requested quantity exceeds available stock.' },
+      });
+    }
+    item.quantity = quantity;
+    item.subtotal = (Number(item.price) * quantity).toFixed(2);
+    return res.json({ success: true, data: { items: serverCartItems } });
+  });
+
+  // Cart: Delete Item
+  router.delete('/cart/items/:key', (req: Request, res: Response) => {
+    const key = decodeURIComponent(req.params.key);
+    serverCartItems = serverCartItems.filter((i) => i.key !== key);
+    return res.json({ success: true, data: { message: 'Item removed from cart.', items: serverCartItems } });
+  });
+
+  // Cart: Clear
   router.delete('/cart', (_req: Request, res: Response) => {
-    res.json({
+    serverCartItems = [];
+    return res.json({ success: true, data: { message: 'Cart cleared.' } });
+  });
+
+  // Checkout (Validates live stock & decrements authoritative inventory)
+  router.post('/checkout', (req: Request, res: Response) => {
+    const body = req.body || {};
+    const customerName = String(body.customer_name || 'Customer').trim();
+    const phone = String(body.phone || '').trim();
+    const address = String(body.address || '').trim();
+    const paymentMethod = body.payment_method === 'cod' ? 'cod' : 'sslcommerz';
+
+    // Validate live stock of every cart item before order creation
+    for (const item of serverCartItems) {
+      const product = apiProducts.find((p) => p.id === item.product_id);
+      if (!product || !product.is_available) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'OUT_OF_STOCK',
+            message: 'Product is no longer available.',
+          },
+        });
+      }
+      let currentStock = product.stock;
+      let variantName = '';
+      if (item.variant_id) {
+        const v = product.variants?.find((varItem) => varItem.id === item.variant_id);
+        if (!v) {
+          return res.status(409).json({
+            success: false,
+            error: {
+              code: 'OUT_OF_STOCK',
+              message: 'Product variant is no longer available.',
+            },
+          });
+        }
+        currentStock = v.stock;
+        variantName = v.option_name;
+      }
+      if (currentStock < item.quantity) {
+        return res.status(409).json({
+          success: false,
+          error: {
+            code: 'OUT_OF_STOCK',
+            message: `Item "${product.name}"${variantName ? ` (${variantName})` : ''} is no longer available in the requested quantity. Current stock: ${currentStock}.`,
+          },
+        });
+      }
+    }
+
+    // Decrement stock for confirmed checkout
+    for (const item of serverCartItems) {
+      const product = apiProducts.find((p) => p.id === item.product_id);
+      if (product) {
+        if (item.variant_id && product.variants) {
+          const v = product.variants.find((varItem) => varItem.id === item.variant_id);
+          if (v) v.stock = Math.max(0, v.stock - item.quantity);
+        } else {
+          product.stock = Math.max(0, product.stock - item.quantity);
+        }
+      }
+    }
+
+    const orderNumber = `NH-ORD-${Date.now().toString().slice(-6)}`;
+    const itemsSubtotal = serverCartItems.reduce((acc, i) => acc + Number(i.subtotal), 0).toFixed(2);
+    const deliveryFee = '60.00';
+    const totalAmount = (Number(itemsSubtotal) + Number(deliveryFee)).toFixed(2);
+
+    const createdOrder = {
+      id: 1,
+      order_number: orderNumber,
+      status: 'pending',
+      payment_method: paymentMethod,
+      payment_status: paymentMethod === 'cod' ? null : 'pending',
+      customer_name: customerName,
+      phone,
+      email: 'customer@nexhaat.test',
+      address,
+      items_subtotal: itemsSubtotal,
+      delivery_fee: deliveryFee,
+      discount_amount: '0.00',
+      promotion_code: body.promotion_code || null,
+      total: totalAmount,
+      created_at: new Date().toISOString(),
+      items: serverCartItems.map((item) => {
+        const p = apiProducts.find((prod) => prod.id === item.product_id);
+        return {
+          product_id: item.product_id,
+          name: p ? p.name : 'Marketplace Item',
+          variant_label: item.variant_name || null,
+          price: item.price,
+          quantity: item.quantity,
+          subtotal: item.subtotal,
+        };
+      }),
+    };
+
+    // Reset server cart
+    serverCartItems = [];
+
+    if (paymentMethod === 'cod') {
+      return res.json({
+        success: true,
+        data: {
+          orders: [createdOrder],
+        },
+      });
+    }
+
+    return res.json({
       success: true,
-      data: { message: 'Cart cleared' },
+      data: {
+        orders: [createdOrder],
+        checkout_group: `NH-GRP-${Date.now().toString().slice(-6)}`,
+        payment_status: 'pending',
+        checkout_url: `https://sandbox.sslcommerz.com/gwprocess/v4/simulator?order=${orderNumber}`,
+        payment_status_url: `/api/v1/payments/${orderNumber}`,
+      },
     });
   });
 

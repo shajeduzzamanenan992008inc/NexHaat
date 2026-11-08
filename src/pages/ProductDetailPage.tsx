@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { ProductVariant, Product } from '../types';
 import { ProductCard } from '../components/ProductCard';
@@ -12,12 +12,19 @@ import {
   Plus, Minus, ArrowLeft, MessageSquarePlus, Layers, 
   Sparkles, HelpCircle, Send, Check, Eye,
   ThumbsUp, CheckSquare, Square, Zap, RefreshCw, Store, Scale,
-  Bell, BellRing, ImageOff
+  Bell, BellRing, ImageOff, AlertCircle
 } from 'lucide-react';
 import { 
   calculateBundlePrice, 
   calculateReviewDistribution,
 } from '../lib/amazonFeatures';
+import {
+  extractDimensions,
+  resolveVariant,
+  evaluateOptionAvailability,
+  getDefaultVariantSelection,
+  getStockStatus,
+} from '../lib/variantResolver';
 
 export const ProductDetailPage: React.FC = () => {
   const {
@@ -45,12 +52,37 @@ export const ProductDetailPage: React.FC = () => {
   const reviews = productId > 0 ? getProductReviews(productId) : [];
   const questions = productId > 0 ? getProductQuestions(productId) : [];
 
-  // States
-  const [selectedVariant, setSelectedVariant] = useState<ProductVariant | undefined>(
-    product?.variants && product.variants.length > 0 ? product.variants[0] : undefined
-  );
+  // Multi-Dimensional Variant Dimensions & Selection State
+  const dimensions = useMemo(() => extractDimensions(product?.variants), [product?.variants]);
+
+  const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>(() => {
+    return getDefaultVariantSelection(product?.variants).selectedAttributes;
+  });
+
+  // Re-initialize selection when selected product changes
+  useEffect(() => {
+    if (product?.variants) {
+      const initial = getDefaultVariantSelection(product.variants);
+      setSelectedAttributes(initial.selectedAttributes);
+    }
+  }, [product?.id]);
+
+  const resolvedVariant = useMemo(() => {
+    return resolveVariant(product?.variants, selectedAttributes);
+  }, [product?.variants, selectedAttributes]);
+
   const [quantity, setQuantity] = useState<number>(1);
   const [activeImage, setActiveImage] = useState<string>(product?.image || '');
+
+  // Keep activeImage synced with resolvedVariant?.image when variant/color changes
+  useEffect(() => {
+    if (resolvedVariant?.image) {
+      setActiveImage(resolvedVariant.image);
+    } else if (product?.image) {
+      setActiveImage(product.image);
+    }
+  }, [resolvedVariant?.id, product?.id]);
+
   const [zoomPos, setZoomPos] = useState<{ x: number; y: number; active: boolean }>({
     x: 50,
     y: 50,
@@ -112,8 +144,8 @@ export const ProductDetailPage: React.FC = () => {
   const isCompared = comparedProductIds.includes(product.id);
 
   const basePrice = product.discount_price ?? product.price;
-  const modifier = selectedVariant?.priceModifier || 0;
-  let unitPrice = basePrice + modifier;
+  const modifier = resolvedVariant?.priceModifier || 0;
+  let unitPrice = resolvedVariant?.price !== undefined ? resolvedVariant.price : basePrice + modifier;
 
   // Bulk Discount calculation
   let bulkDiscountPercent = 0;
@@ -129,14 +161,18 @@ export const ProductDetailPage: React.FC = () => {
 
   const effectiveUnitPrice = unitPrice;
   const totalItemPrice = effectiveUnitPrice * quantity;
-  const availableStock = selectedVariant ? selectedVariant.stock : product.stock_quantity;
+  const stockInfo = getStockStatus(resolvedVariant, product.stock_quantity);
+  const availableStock = stockInfo.stockCount;
+  const isCombinationValid = resolvedVariant !== undefined;
 
   const handleAddToCart = () => {
-    addToCart(product, selectedVariant, quantity);
+    if (!isCombinationValid || availableStock <= 0) return;
+    addToCart(product, resolvedVariant, quantity);
   };
 
   const handleBuyNow = () => {
-    addToCart(product, selectedVariant, quantity);
+    if (!isCombinationValid || availableStock <= 0) return;
+    addToCart(product, resolvedVariant, quantity);
     setCurrentView('checkout');
   };
 
@@ -429,33 +465,166 @@ export const ProductDetailPage: React.FC = () => {
             </div>
           )}
 
-          {/* Variants Selector */}
-          {product.variants && product.variants.length > 0 && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                {t('Select Option / Weight:', 'অপশন বা ওজন নির্বাচন করুন:')}
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {product.variants.map((v) => {
-                  const isSelected = selectedVariant?.id === v.id;
-                  return (
-                    <button
-                      key={v.id}
-                      onClick={() => setSelectedVariant(v)}
-                      className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
-                        isSelected
-                          ? 'bg-primary text-white border-primary shadow-sm'
-                          : 'bg-white text-slate-700 border-border hover:border-slate-400'
-                      }`}
-                    >
-                      <span>{language === 'bn' && v.name_bn ? v.name_bn : v.name}</span>
-                      {v.priceModifier > 0 && (
-                        <span className="ml-1 opacity-80">(+{formatPrice(v.priceModifier)})</span>
-                      )}
-                    </button>
-                  );
-                })}
+          {/* Stock Status Notification Badge */}
+          <div className="pt-1">
+            {!isCombinationValid ? (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>{t('Selected combination is currently unavailable. Please choose another option.', 'নির্বাচিত সংমিশ্রণটি বর্তমানে অনুপলব্ধ। অনুগ্রহ করে অন্য বিকল্প বেছে নিন।')}</span>
               </div>
+            ) : stockInfo.isOutOfStock ? (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
+                <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
+                <span>{t('Currently Out of Stock', 'বর্তমানে স্টক শেষ')}</span>
+              </div>
+            ) : stockInfo.isLowStock ? (
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0" />
+                <span>{language === 'bn' ? stockInfo.label_bn : stockInfo.label}</span>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{language === 'bn' ? stockInfo.label_bn : stockInfo.label}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Multi-Dimensional Variants Selector */}
+          {dimensions.length > 0 && (
+            <div className="space-y-4 pt-1 border-t border-slate-100">
+              {dimensions.map((dim) => {
+                const currentSelectedVal = selectedAttributes[dim.name] || '';
+                return (
+                  <div key={dim.name} className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-slate-700 uppercase tracking-wider">
+                        {language === 'bn' && dim.name_bn ? dim.name_bn : dim.name}:
+                        <span className="ml-1.5 font-semibold text-ink normal-case">
+                          {currentSelectedVal}
+                        </span>
+                      </span>
+                    </div>
+
+                    {/* Color Swatches */}
+                    {dim.type === 'color' ? (
+                      <div className="flex flex-wrap items-center gap-3" role="radiogroup" aria-label={dim.name}>
+                        {dim.options.map((option) => {
+                          const isSelected = currentSelectedVal === option.value;
+                          const availability = evaluateOptionAvailability(
+                            product.variants || [],
+                            selectedAttributes,
+                            dim.name,
+                            option.value
+                          );
+                          const isUnavailable = !availability.exists;
+                          const isOutOfStock = availability.exists && !availability.inStock;
+
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              aria-label={option.value}
+                              disabled={isUnavailable}
+                              onClick={() => {
+                                setSelectedAttributes((prev) => ({
+                                  ...prev,
+                                  [dim.name]: option.value,
+                                }));
+                              }}
+                              title={`${option.value}${isOutOfStock ? ' (Out of stock)' : ''}${isUnavailable ? ' (Unavailable)' : ''}`}
+                              className={`group relative w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                                isSelected
+                                  ? 'ring-2 ring-primary ring-offset-2 scale-105 shadow-sm'
+                                  : 'ring-1 ring-slate-300 hover:ring-slate-400'
+                              } ${
+                                isUnavailable
+                                  ? 'opacity-35 cursor-not-allowed'
+                                  : isOutOfStock
+                                  ? 'opacity-60 cursor-pointer'
+                                  : ''
+                              }`}
+                              style={{ backgroundColor: option.color_hex || '#94a3b8' }}
+                            >
+                              {/* Contrast Checkmark */}
+                              {isSelected && (
+                                <Check
+                                  className={`w-4 h-4 ${
+                                    (option.color_hex || '').toLowerCase() === '#ffffff' ||
+                                    (option.color_hex || '').toLowerCase() === '#f8fafc'
+                                      ? 'text-slate-900'
+                                      : 'text-white'
+                                  } drop-shadow-sm`}
+                                />
+                              )}
+                              {/* Out-of-stock slash line indicator */}
+                              {isOutOfStock && !isSelected && (
+                                <span className="absolute inset-0 m-auto w-full h-0.5 bg-rose-500 rotate-45 pointer-events-none" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      /* Size / Storage / Pack Size / Option Chips */
+                      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={dim.name}>
+                        {dim.options.map((option) => {
+                          const isSelected = currentSelectedVal === option.value;
+                          const availability = evaluateOptionAvailability(
+                            product.variants || [],
+                            selectedAttributes,
+                            dim.name,
+                            option.value
+                          );
+                          const isUnavailable = !availability.exists;
+                          const isOutOfStock = availability.exists && !availability.inStock;
+
+                          return (
+                            <button
+                              key={option.value}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              disabled={isUnavailable}
+                              onClick={() => {
+                                setSelectedAttributes((prev) => ({
+                                  ...prev,
+                                  [dim.name]: option.value,
+                                }));
+                              }}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all border ${
+                                isSelected
+                                  ? 'bg-primary text-white border-primary shadow-sm'
+                                  : isUnavailable
+                                  ? 'bg-slate-100 text-slate-400 border-dashed border-slate-200 cursor-not-allowed opacity-50'
+                                  : isOutOfStock
+                                  ? 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 line-through opacity-70'
+                                  : 'bg-white text-slate-700 border-border hover:border-slate-400'
+                              }`}
+                            >
+                              <span>
+                                {language === 'bn' && option.value_bn ? option.value_bn : option.value}
+                              </span>
+                              {availability.matchedVariant && availability.matchedVariant.priceModifier > 0 && (
+                                <span className="ml-1 opacity-80">
+                                  (+{formatPrice(availability.matchedVariant.priceModifier)})
+                                </span>
+                              )}
+                              {isOutOfStock && !isSelected && (
+                                <span className="ml-1 text-[10px] text-rose-500 font-normal no-underline">
+                                  ({t('Out of stock', 'স্টক নেই')})
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
 
@@ -469,7 +638,7 @@ export const ProductDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                  disabled={quantity <= 1}
+                  disabled={quantity <= 1 || availableStock <= 0}
                   className="p-2 hover:bg-slate-200 text-slate-600 disabled:opacity-40 transition-colors"
                 >
                   <Minus className="w-4 h-4" />
@@ -478,7 +647,7 @@ export const ProductDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setQuantity(Math.min(availableStock, quantity + 1))}
-                  disabled={quantity >= availableStock}
+                  disabled={quantity >= availableStock || availableStock <= 0}
                   className="p-2 hover:bg-slate-200 text-slate-600 disabled:opacity-40 transition-colors"
                 >
                   <Plus className="w-4 h-4" />
@@ -494,18 +663,24 @@ export const ProductDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                disabled={availableStock <= 0}
-                className="neu-button flex-1 py-3.5 px-6 rounded-2xl bg-primary text-white font-bold text-sm shadow-md hover:bg-primary-hover disabled:bg-slate-200 disabled:text-slate-400 flex items-center justify-center gap-2"
+                disabled={!isCombinationValid || availableStock <= 0}
+                className="neu-button flex-1 py-3.5 px-6 rounded-2xl bg-primary text-white font-bold text-sm shadow-md hover:bg-primary-hover disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 <ShoppingBag className="w-5 h-5" />
-                <span>{t('Add to Cart', 'কার্টে যোগ করুন')}</span>
+                <span>
+                  {!isCombinationValid
+                    ? t('Unavailable', 'অনুপলব্ধ')
+                    : availableStock <= 0
+                    ? t('Out of Stock', 'স্টক শেষ')
+                    : t('Add to Cart', 'কার্টে যোগ করুন')}
+                </span>
               </button>
 
               <button
                 type="button"
                 onClick={handleBuyNow}
-                disabled={availableStock <= 0}
-                className="neu-button py-3.5 px-6 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-sm shadow-md disabled:bg-slate-200 disabled:text-slate-400 flex items-center justify-center gap-1.5"
+                disabled={!isCombinationValid || availableStock <= 0}
+                className="neu-button py-3.5 px-6 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-sm shadow-md disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed flex items-center justify-center gap-1.5"
               >
                 <Zap className="w-4 h-4 fill-slate-950" />
                 <span>{t('Buy Now', 'এখনই কিনুন')}</span>

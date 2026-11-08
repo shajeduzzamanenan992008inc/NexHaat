@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { 
@@ -242,6 +242,28 @@ export const Navbar: React.FC = () => {
           p.seller_name.toLowerCase().includes(searchQuery.toLowerCase());
         return matchesDept && matchesQuery;
       }).slice(0, 6);
+
+  // Category prefix suggestions (e.g. "honey" in Fruits & Vegetables)
+  const categorySuggestions = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return [];
+    return categories
+      .filter((c) => c.name.toLowerCase().includes(q) || c.name_bn?.toLowerCase().includes(q) || c.slug.toLowerCase().includes(q))
+      .slice(0, 3);
+  }, [categories, searchQuery]);
+
+  // Distinct brand matches for quick facet jumping
+  const brandSuggestions = useMemo(() => {
+    const q = searchQuery.toLowerCase().trim();
+    if (!q) return [];
+    const set = new Set<string>();
+    products.forEach((p) => {
+      if (p.brand_name && p.brand_name.toLowerCase().includes(q)) {
+        set.add(p.brand_name);
+      }
+    });
+    return Array.from(set).slice(0, 3);
+  }, [products, searchQuery]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -850,12 +872,62 @@ export const Navbar: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  /* Matching Products */
-                  <div>
-                    <div className="p-2 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between text-xs text-muted">
+                  /* Matching Categories, Brands, and Products */
+                  <div className="divide-y divide-slate-100 dark:divide-slate-700">
+                    {/* Category scoped quick jumps */}
+                    {categorySuggestions.length > 0 && (
+                      <div className="p-2 bg-slate-50/70 dark:bg-slate-750/50 flex flex-wrap gap-1.5">
+                        {categorySuggestions.map((cat) => (
+                          <button
+                            key={cat.id}
+                            type="button"
+                            onClick={() => {
+                              saveSearchQuery(searchQuery);
+                              setActiveCategorySlug(cat.slug);
+                              executeSearch(searchQuery);
+                              setIsSearchFocused(false);
+                            }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 hover:border-primary text-slate-700 dark:text-slate-200 hover:text-primary transition-colors text-left"
+                          >
+                            <Search className="w-3 h-3 text-primary shrink-0" />
+                            <span className="font-medium text-muted">"{searchQuery}" {t('in', 'এ')}</span>
+                            <span className="font-bold text-primary">{language === 'bn' && cat.name_bn ? cat.name_bn : cat.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Brand matching chips */}
+                    {brandSuggestions.length > 0 && (
+                      <div className="px-3 py-1.5 bg-blue-50/40 dark:bg-blue-950/20 flex items-center gap-2 text-xs text-muted">
+                        <Tag className="w-3.5 h-3.5 text-primary shrink-0" />
+                        <span className="text-[11px] font-semibold shrink-0">{t('Brand:', 'ব্র্যান্ড:')}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {brandSuggestions.map((brandName) => (
+                            <button
+                              key={brandName}
+                              type="button"
+                              onClick={() => {
+                                saveSearchQuery(brandName);
+                                setSearchQuery(brandName);
+                                executeSearch(brandName);
+                                setIsSearchFocused(false);
+                              }}
+                              className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:text-primary hover:border-primary font-medium text-[11px] transition-colors"
+                            >
+                              {brandName}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Matching Products Header */}
+                    <div className="p-2 flex items-center justify-between text-xs text-muted bg-white dark:bg-slate-800">
                       <span>{t('Matching Products', 'সম্পর্কিত পণ্যসমূহ')}</span>
                       <span className="text-[11px]">{searchSuggestions.length} {t('results', 'ফলাফল')}</span>
                     </div>
+
                     {searchSuggestions.length === 0 ? (
                       <div className="p-4 text-center text-xs text-slate-400">
                         {t('No direct matches found. Press Search to view catalog.', 'কোন সরাসরি পণ্য পাওয়া যায়নি।')}
@@ -882,7 +954,7 @@ export const Navbar: React.FC = () => {
                                 {language === 'bn' && item.name_bn ? item.name_bn : item.name}
                               </p>
                               <p className="text-[11px] text-muted truncate">
-                                {item.seller_name} • {item.unit}
+                                {item.seller_name} {item.brand_name ? `• ${item.brand_name}` : ''} • {item.unit}
                               </p>
                             </div>
                             <div className="text-right shrink-0">
@@ -894,7 +966,8 @@ export const Navbar: React.FC = () => {
                         ))}
                       </div>
                     )}
-                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800 text-center border-t border-slate-100 dark:border-slate-700">
+
+                    <div className="p-2.5 bg-slate-50 dark:bg-slate-800 text-center">
                       <button
                         type="button"
                         onClick={() => executeSearch(searchQuery)}
