@@ -1,9 +1,9 @@
 /// <reference types="vite/client" />
-/// <reference types="vite-plugin-pwa/client" />
-
 
 interface ImportMetaEnv {
   readonly VITE_FLASK_API_ORIGIN?: string;
+  readonly VITE_PWA_DEV?: string;
+  [key: string]: string | boolean | undefined;
 }
 
 interface ImportMeta {

@@ -34,6 +34,12 @@ export interface ProductVariant {
   name_bn?: string;
   priceModifier: number;
   stock: number;
+  sku?: string;
+  price?: number;
+  image?: string;
+  color_hex?: string;
+  attributes?: Record<string, string>;
+  attributes_bn?: Record<string, string>;
 }
 
 export interface FoodDetails {

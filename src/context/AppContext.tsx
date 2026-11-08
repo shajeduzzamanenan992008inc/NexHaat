@@ -718,9 +718,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Cart Management
   const addToCart = async (product: Product, variant?: ProductVariant, quantity = 1) => {
+    const effectiveVariant = variant || (product.variants && product.variants.length > 0
+      ? product.variants.find((v) => v.stock > 0) || product.variants[0]
+      : undefined);
+
     if (flaskUser?.role === 'customer') {
       try {
-        await addMarketplaceCartItem(product, variant, quantity);
+        await addMarketplaceCartItem(product, effectiveVariant, quantity);
       } catch (error) {
         showToast(error instanceof Error ? error.message : t('Unable to update server cart.', 'সার্ভার কার্ট আপডেট করা যায়নি।'), 'error');
         return;
@@ -729,17 +733,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     recordRecentlyViewed(product);
     setCart(prev => {
       const existingIndex = prev.findIndex(
-        item => item.product.id === product.id && item.selectedVariant?.id === variant?.id
+        item => item.product.id === product.id && item.selectedVariant?.id === effectiveVariant?.id
       );
 
       if (existingIndex > -1) {
         const updated = [...prev];
         const newQty = updated[existingIndex].quantity + quantity;
-        const availableStock = variant ? variant.stock : product.stock_quantity;
+        const availableStock = effectiveVariant ? effectiveVariant.stock : product.stock_quantity;
         updated[existingIndex].quantity = Math.min(newQty, availableStock);
         return updated;
       } else {
-        return [...prev, { product, selectedVariant: variant, quantity }];
+        return [...prev, { product, selectedVariant: effectiveVariant, quantity }];
       }
     });
 

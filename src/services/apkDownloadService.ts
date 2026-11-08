@@ -26,6 +26,7 @@ export interface ApkMetadata {
   verified?: boolean;
   buildDate?: string;
   instructions?: string[];
+  unavailableReason?: string;
 }
 
 export interface ApkProgress {

@@ -28,6 +28,7 @@ export const CartDrawer: React.FC = () => {
     products,
     addToCart,
     t,
+    language,
   } = useApp();
 
   const [couponInput, setCouponInput] = useState('');
@@ -137,7 +138,7 @@ export const CartDrawer: React.FC = () => {
                     className="flex gap-3 p-3 rounded-xl border border-slate-100 bg-white shadow-xs hover:border-slate-200 transition-colors"
                   >
                     <img
-                      src={item.product.image}
+                      src={item.selectedVariant?.image || item.product.image}
                       alt={item.product.name}
                       className="w-18 h-18 sm:w-20 sm:h-20 rounded-lg object-cover bg-slate-50 shrink-0"
                     />
@@ -157,9 +158,24 @@ export const CartDrawer: React.FC = () => {
                           </button>
                         </div>
                         {item.selectedVariant && (
-                          <span className="text-[11px] text-primary font-medium">
-                            {item.selectedVariant.name}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                            {item.selectedVariant.color_hex && (
+                              <span
+                                className="w-2.5 h-2.5 rounded-full inline-block border border-slate-300"
+                                style={{ backgroundColor: item.selectedVariant.color_hex }}
+                              />
+                            )}
+                            <span className="text-[11px] text-primary font-medium">
+                              {language === 'bn' && item.selectedVariant.name_bn
+                                ? item.selectedVariant.name_bn
+                                : item.selectedVariant.name}
+                            </span>
+                            {item.selectedVariant.sku && (
+                              <span className="text-[10px] text-muted font-mono">
+                                ({item.selectedVariant.sku})
+                              </span>
+                            )}
+                          </div>
                         )}
                         {item.product.seller_name && (
                           <p className="text-xs text-muted truncate">

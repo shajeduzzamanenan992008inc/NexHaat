@@ -272,6 +272,30 @@ test('catalog filters map to the server query and missing review summaries stay 
   assert.equal(Object.hasOwn(result.products[0], 'review_count'), false);
 });
 
+test('catalog filters correctly serialize brands and expressDelivery query parameters', async () => {
+  let requestedUrl;
+  mockFetch((call) => {
+    requestedUrl = new URL(call.url);
+    return jsonResponse({
+      success: true,
+      data: [apiProduct()],
+      pagination: { page: 1, limit: 12, total: 1 },
+    });
+  });
+
+  await api.fetchMarketplaceCatalogPage({
+    page: 1,
+    limit: 12,
+    sort: 'featured',
+    brands: ['Padma Haat', 'Bengal Crafts'],
+    expressDelivery: true,
+  }, []);
+
+  assert.equal(requestedUrl.pathname, '/api/v1/products');
+  assert.equal(requestedUrl.searchParams.get('brands'), 'Padma Haat,Bengal Crafts');
+  assert.equal(requestedUrl.searchParams.get('express'), '1');
+});
+
 test('catalog rejects invalid backend product prices instead of displaying zero', async () => {
   mockFetch(() => jsonResponse({ success: true, data: [apiProduct({ price: 'invalid' })], pagination: { page: 1, limit: 24, total: 1 } }));
   await expectMarketplaceError(

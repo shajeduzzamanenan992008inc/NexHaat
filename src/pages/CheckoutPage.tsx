@@ -24,6 +24,7 @@ export const CheckoutPage: React.FC = () => {
     applyCoupon,
     removeCoupon,
     t,
+    language,
     flaskUser,
     isFlaskAuthLoading,
     submitMarketplaceCheckout,
@@ -469,7 +470,7 @@ export const CheckoutPage: React.FC = () => {
                   <div key={`${item.product.id}-${item.selectedVariant?.id || 'base'}`} className="pt-2 flex items-center justify-between gap-2 text-xs">
                     <div className="flex items-center gap-2 min-w-0">
                       <img
-                        src={item.product.image}
+                        src={item.selectedVariant?.image || item.product.image}
                         alt={item.product.name}
                         className="w-10 h-10 rounded-lg object-cover bg-slate-50 shrink-0"
                       />
@@ -477,7 +478,7 @@ export const CheckoutPage: React.FC = () => {
                         <p className="font-semibold text-ink truncate">{item.product.name}</p>
                         <p className="text-[11px] text-muted">
                           {item.quantity} × {formatPrice(itemPrice + modifier)}
-                          {item.selectedVariant && ` (${item.selectedVariant.name})`}
+                          {item.selectedVariant && ` (${language === 'bn' && item.selectedVariant.name_bn ? item.selectedVariant.name_bn : item.selectedVariant.name})`}
                         </p>
                       </div>
                     </div>

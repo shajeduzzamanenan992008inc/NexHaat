@@ -51,6 +51,10 @@ interface ApiProduct {
     price: string;
     stock: number;
     sku?: string | null;
+    image?: string | null;
+    color_hex?: string | null;
+    attributes?: Record<string, string>;
+    attributes_bn?: Record<string, string>;
   }>;
 }
 
@@ -292,12 +296,18 @@ export function mapMarketplaceProduct(
     unit_bn: 'টি',
     variants: (item.variants || []).map((variant) => ({
       id: String(variant.id),
+      sku: variant.sku || undefined,
       name: variant.option_name || 'Option',
-      name_bn: variant.option_name || 'অপশন',
+      name_bn: variant.option_value || variant.option_name || 'অপশন',
+      price: Number(variant.price),
       priceModifier: (() => {
         return Number(variant.price) - displayPrice;
       })(),
       stock: variant.stock,
+      image: variant.image || undefined,
+      color_hex: variant.color_hex || undefined,
+      attributes: variant.attributes,
+      attributes_bn: variant.attributes_bn,
     })),
   };
 }
@@ -386,6 +396,8 @@ export interface MarketplaceCatalogQuery {
   inStockOnly?: boolean;
   discountOnly?: boolean;
   sort: 'featured' | 'relevance' | 'newest' | 'price_asc' | 'price_desc';
+  brands?: string[];
+  expressDelivery?: boolean;
 }
 
 export async function fetchMarketplaceCatalogPage(
@@ -408,6 +420,12 @@ export async function fetchMarketplaceCatalogPage(
   }
   if (query.inStockOnly) params.set('in_stock', '1');
   if (query.discountOnly) params.set('discount', '1');
+  if (query.brands && query.brands.length > 0) {
+    params.set('brands', query.brands.join(','));
+  }
+  if (query.expressDelivery) {
+    params.set('express', '1');
+  }
 
   const path = query.categorySlug
     ? `/api/v1/categories/${encodeURIComponent(query.categorySlug)}`

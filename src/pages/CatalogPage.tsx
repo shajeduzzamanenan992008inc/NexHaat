@@ -1,16 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { ProductCard } from '../components/ProductCard';
 import { fetchMarketplaceCatalogPage } from '../lib/marketplaceApi';
 import { Product } from '../types';
 import { 
   Filter, SlidersHorizontal, ArrowUpDown, X, Check, 
-  RotateCcw, Sparkles, ShoppingBag 
+  RotateCcw, Sparkles, ShoppingBag, Tag, Zap, Search as SearchIcon
 } from 'lucide-react';
 
 export const CatalogPage: React.FC = () => {
   const { 
     categories, 
+    products,
     activeCategorySlug, 
     setActiveCategorySlug, 
     searchQuery, 
@@ -27,6 +28,9 @@ export const CatalogPage: React.FC = () => {
   const [minRating, setMinRating] = useState<number>(0);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [discountOnly, setDiscountOnly] = useState<boolean>(false);
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [expressDeliveryOnly, setExpressDeliveryOnly] = useState<boolean>(false);
+  const [brandSearchInput, setBrandSearchInput] = useState<string>('');
   const [sortBy, setSortBy] = useState<'featured' | 'relevance' | 'price_asc' | 'price_desc' | 'newest'>('featured');
   const [isMobileFilterOpen, setIsMobileFilterOpen] = useState<boolean>(false);
   const [catalogProducts, setCatalogProducts] = useState<Product[]>([]);
@@ -37,6 +41,33 @@ export const CatalogPage: React.FC = () => {
   const [catalogRetryKey, setCatalogRetryKey] = useState(0);
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery.trim());
 
+  // Compute available brands with dynamic product count
+  const availableBrands = useMemo(() => {
+    const counts: Record<string, number> = {};
+    products.forEach((p) => {
+      if (p.brand_name) {
+        if (!activeCategorySlug || p.category_slug === activeCategorySlug) {
+          counts[p.brand_name] = (counts[p.brand_name] || 0) + 1;
+        }
+      }
+    });
+    return Object.entries(counts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [products, activeCategorySlug]);
+
+  const filteredAvailableBrands = useMemo(() => {
+    if (!brandSearchInput.trim()) return availableBrands;
+    const query = brandSearchInput.toLowerCase().trim();
+    return availableBrands.filter((b) => b.name.toLowerCase().includes(query));
+  }, [availableBrands, brandSearchInput]);
+
+  const toggleBrand = (brandName: string) => {
+    setSelectedBrands((prev) =>
+      prev.includes(brandName) ? prev.filter((b) => b !== brandName) : [...prev, brandName]
+    );
+  };
+
   const currentCategory = categories.find(c => c.slug === activeCategorySlug);
 
   useEffect(() => {
@@ -46,7 +77,7 @@ export const CatalogPage: React.FC = () => {
 
   useEffect(() => {
     setCatalogPage(1);
-  }, [activeCategorySlug, debouncedSearchQuery, minPrice, maxPrice, minRating, inStockOnly, discountOnly, sortBy]);
+  }, [activeCategorySlug, debouncedSearchQuery, minPrice, maxPrice, minRating, inStockOnly, discountOnly, selectedBrands, expressDeliveryOnly, sortBy]);
 
   useEffect(() => {
     if (!isMarketplaceCatalogReady) return undefined;
@@ -65,6 +96,8 @@ export const CatalogPage: React.FC = () => {
       minRating: minRating || undefined,
       inStockOnly,
       discountOnly,
+      brands: selectedBrands.length > 0 ? selectedBrands : undefined,
+      expressDelivery: expressDeliveryOnly,
       sort: sortBy,
     }, categories, controller.signal)
       .then(({ products: results, total }) => {
@@ -95,6 +128,8 @@ export const CatalogPage: React.FC = () => {
     minRating,
     inStockOnly,
     discountOnly,
+    selectedBrands,
+    expressDeliveryOnly,
     sortBy,
     catalogRetryKey,
   ]);
@@ -107,6 +142,9 @@ export const CatalogPage: React.FC = () => {
     setMinRating(0);
     setInStockOnly(false);
     setDiscountOnly(false);
+    setSelectedBrands([]);
+    setExpressDeliveryOnly(false);
+    setBrandSearchInput('');
     setSortBy('featured');
   };
 
@@ -117,7 +155,9 @@ export const CatalogPage: React.FC = () => {
     maxPrice !== '' || 
     minRating > 0 || 
     inStockOnly || 
-    discountOnly;
+    discountOnly ||
+    selectedBrands.length > 0 ||
+    expressDeliveryOnly;
 
   return (
     <div className="marketplace-catalog space-y-6 pb-12">
@@ -281,9 +321,91 @@ export const CatalogPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Toggles: In Stock & Discounts */}
-          <div className="pt-4 border-t border-slate-100 space-y-2.5">
-            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+          {/* Brands Filter */}
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-xs text-slate-700 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-primary" />
+                <span>{t('Brands', 'ব্র্যান্ডসমূহ')}</span>
+              </h4>
+              {selectedBrands.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedBrands([])}
+                  className="text-[11px] text-primary hover:underline font-semibold"
+                >
+                  {t('Clear', 'মুছুন')} ({selectedBrands.length})
+                </button>
+              )}
+            </div>
+
+            {availableBrands.length > 5 && (
+              <div className="relative mb-2">
+                <input
+                  type="text"
+                  value={brandSearchInput}
+                  onChange={(e) => setBrandSearchInput(e.target.value)}
+                  placeholder={t('Search brands...', 'ব্র্যান্ড খুঁজুন...')}
+                  className="w-full pl-7 pr-2 py-1 text-xs border border-slate-200 dark:border-slate-700 rounded-lg bg-slate-50 dark:bg-slate-800 text-ink dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:border-primary"
+                />
+                <SearchIcon className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2" />
+              </div>
+            )}
+
+            <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
+              {filteredAvailableBrands.length === 0 ? (
+                <p className="text-[11px] text-slate-400 italic py-1">
+                  {t('No brands match your search.', 'কোনো ব্র্যান্ড পাওয়া যায়নি।')}
+                </p>
+              ) : (
+                filteredAvailableBrands.map((b) => {
+                  const isChecked = selectedBrands.includes(b.name);
+                  return (
+                    <label
+                      key={b.name}
+                      className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 hover:text-ink dark:hover:text-white cursor-pointer py-1 px-1.5 rounded-md hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => toggleBrand(b.name)}
+                          className="w-3.5 h-3.5 rounded text-primary focus:ring-primary accent-primary"
+                        />
+                        <span className={`truncate ${isChecked ? 'font-bold text-primary' : 'font-medium'}`}>
+                          {b.name}
+                        </span>
+                      </div>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500 font-semibold shrink-0">
+                        {b.count}
+                      </span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </div>
+
+          {/* Delivery & Availability Toggles */}
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-700 space-y-2.5">
+            <h4 className="font-bold text-xs text-slate-700 dark:text-slate-200 uppercase tracking-wider mb-1">
+              {t('Delivery & Deals', 'ডেলিভারি ও অফার')}
+            </h4>
+
+            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={expressDeliveryOnly}
+                onChange={(e) => setExpressDeliveryOnly(e.target.checked)}
+                className="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"
+              />
+              <span className="flex items-center gap-1.5">
+                <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
+                <span>{t('Express Delivery (24 Hours)', 'দ্রুত ডেলিভারি (২৪ ঘণ্টা)')}</span>
+              </span>
+            </label>
+
+            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={inStockOnly}
@@ -293,7 +415,7 @@ export const CatalogPage: React.FC = () => {
               <span>{t('In Stock Only', 'কেবল মজুদে আছে এমন')}</span>
             </label>
 
-            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 cursor-pointer">
+            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
               <input
                 type="checkbox"
                 checked={discountOnly}
@@ -307,41 +429,98 @@ export const CatalogPage: React.FC = () => {
 
         {/* Products Grid Area */}
         <main className="lg:col-span-3 space-y-4">
-          {/* Top Sort & Active Filters Chips (Desktop) */}
-          <div className="hidden lg:flex items-center justify-between bg-white p-3.5 rounded-2xl border border-border">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-muted font-medium">
+          {/* Active Filters Bar (Desktop & Mobile) */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3.5 rounded-2xl border border-border shadow-xs">
+            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <span className="text-xs text-muted font-medium shrink-0 mr-1">
                 {t('Active Filters:', 'সক্রিয় ফিল্টার:')}
               </span>
 
               {activeCategorySlug && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-primary-light text-primary font-semibold">
-                  <span>{currentCategory?.name}</span>
-                  <button onClick={() => setActiveCategorySlug(null)}>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-primary-light dark:bg-primary/20 text-primary font-semibold">
+                  <span>{currentCategory ? (language === 'bn' ? currentCategory.name_bn : currentCategory.name) : activeCategorySlug}</span>
+                  <button type="button" onClick={() => setActiveCategorySlug(null)} className="hover:text-primary-hover p-0.5">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               )}
 
               {searchQuery && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-amber-100 text-amber-800 font-semibold">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-amber-100 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 font-semibold">
                   <span>"{searchQuery}"</span>
-                  <button onClick={() => setSearchQuery('')}>
+                  <button type="button" onClick={() => setSearchQuery('')} className="hover:text-amber-700 p-0.5">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {selectedBrands.map((brandName) => (
+                <span key={brandName} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-blue-50 dark:bg-blue-950/40 text-blue-800 dark:text-blue-200 font-semibold border border-blue-200 dark:border-blue-800/50">
+                  <Tag className="w-3 h-3 text-primary shrink-0" />
+                  <span>{brandName}</span>
+                  <button type="button" onClick={() => toggleBrand(brandName)} className="hover:text-rose-500 p-0.5">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+
+              {(minPrice !== '' || maxPrice !== '') && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold">
+                  <span>
+                    ৳{minPrice !== '' ? minPrice : '0'} - ৳{maxPrice !== '' ? maxPrice : '∞'}
+                  </span>
+                  <button type="button" onClick={() => { setMinPrice(''); setMaxPrice(''); }} className="hover:text-rose-500 p-0.5">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {minRating > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-200 font-semibold border border-amber-200">
+                  <span>★ {minRating}+</span>
+                  <button type="button" onClick={() => setMinRating(0)} className="hover:text-rose-500 p-0.5">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {expressDeliveryOnly && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200 font-semibold border border-amber-300">
+                  <Zap className="w-3 h-3 text-amber-600 fill-amber-600" />
+                  <span>{t('Express 24h', 'দ্রুত ২৪ঘণ্টা')}</span>
+                  <button type="button" onClick={() => setExpressDeliveryOnly(false)} className="hover:text-rose-500 p-0.5">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              )}
+
+              {inStockOnly && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 font-semibold">
+                  <span>{t('In Stock', 'মজুদ আছে')}</span>
+                  <button type="button" onClick={() => setInStockOnly(false)} className="hover:text-rose-500 p-0.5">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               )}
 
               {discountOnly && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-rose-100 text-danger font-semibold">
-                  <span>{t('Discounts Only', 'ছাড়যুক্ত')}</span>
-                  <button onClick={() => setDiscountOnly(false)}>
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs bg-rose-100 dark:bg-rose-950/40 text-danger font-semibold">
+                  <span>{t('Deals Only', 'ছাড়যুক্ত')}</span>
+                  <button type="button" onClick={() => setDiscountOnly(false)} className="hover:text-rose-500 p-0.5">
                     <X className="w-3 h-3" />
                   </button>
                 </span>
               )}
 
-              {!hasActiveFilters && (
+              {hasActiveFilters ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-bold underline px-1 py-0.5 ml-1 transition-colors"
+                >
+                  {t('Clear all', 'সব মুছুন')}
+                </button>
+              ) : (
                 <span className="text-xs text-slate-400 italic">
                   {t('None (Showing all listings)', 'সকল পণ্য প্রদর্শিত হচ্ছে')}
                 </span>
