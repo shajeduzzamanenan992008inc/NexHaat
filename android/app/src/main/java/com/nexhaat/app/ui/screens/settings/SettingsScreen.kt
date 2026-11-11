@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -35,9 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexhaat.app.R
@@ -202,7 +205,7 @@ fun SettingsScreen(
                 }
             }
 
-            // Card 2: Biometric Sign-In Switch & Test
+            // Card 2: Biometric Authentication Toggle (Fingerprint & Face Unlock)
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
@@ -215,23 +218,43 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text(
-                                text = stringResource(R.string.biometric_auth_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f).padding(end = 12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Fingerprint,
+                                contentDescription = null,
+                                tint = if (uiState.isBiometricEnabled) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                modifier = Modifier.size(28.dp)
                             )
-                            Text(
-                                text = stringResource(R.string.biometric_auth_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Spacer(Modifier.size(12.dp))
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.biometric_toggle_label),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = stringResource(R.string.biometric_toggle_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                         Switch(
                             checked = uiState.isBiometricEnabled,
-                            onCheckedChange = viewModel::setBiometricEnabled,
+                            onCheckedChange = { isChecked ->
+                                viewModel.requestBiometricToggle(isChecked, context as? FragmentActivity)
+                            },
                             enabled = uiState.isAuthenticated &&
-                                uiState.biometricStatus is BiometricAuthStatus.Ready
+                                uiState.biometricStatus is BiometricAuthStatus.Ready,
+                            modifier = Modifier.testTag("biometric_toggle_switch")
                         )
                     }
 
@@ -241,7 +264,7 @@ fun SettingsScreen(
                         Spacer(Modifier.height(16.dp))
                         BiometricPromptButton(
                             biometricPromptHelper = biometricPromptHelper,
-                            buttonText = stringResource(R.string.biometric_prompt_title),
+                            buttonText = stringResource(R.string.biometric_test_button),
                             onSuccess = {
                                 viewModel.revalidateBiometricSession()
                             },

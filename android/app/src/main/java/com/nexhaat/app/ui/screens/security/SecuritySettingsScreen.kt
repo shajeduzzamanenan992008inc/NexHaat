@@ -58,6 +58,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nexhaat.app.R
@@ -161,7 +162,9 @@ fun SecuritySettingsScreen(
 
                         Switch(
                             checked = uiState.isBiometricEnabled,
-                            onCheckedChange = viewModel::toggleBiometric,
+                            onCheckedChange = { isChecked ->
+                                viewModel.requestBiometricToggle(isChecked, context as? FragmentActivity)
+                            },
                             enabled = uiState.isBiometricSupported,
                             modifier = Modifier.testTag("biometric_switch")
                         )

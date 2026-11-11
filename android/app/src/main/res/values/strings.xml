@@ -90,6 +90,14 @@
     <string name="status_none_enrolled">No Fingerprint or Face Enrolled</string>
     <string name="status_hardware_unavailable">Sensor Temporarily Unavailable</string>
     <string name="setup_biometrics_in_settings">Configure Biometrics in Android Settings</string>
+    <string name="biometric_toggle_label">Fingerprint &amp; Face Unlock</string>
+    <string name="biometric_toggle_desc">Use fingerprint or face recognition for signing into the app securely.</string>
+    <string name="biometric_prompt_confirm_title">Confirm Fingerprint / Face</string>
+    <string name="biometric_prompt_confirm_subtitle">Verify your biometric identity to enable sign-in</string>
+    <string name="biometric_prompt_confirm_desc">Touch the fingerprint sensor or glance at the camera to enable biometric sign-in for NexHaat.</string>
+    <string name="biometric_enabled_success">Biometric unlock (fingerprint / face) is enabled for this account on this device.</string>
+    <string name="biometric_disabled_success">Biometric unlock is disabled.</string>
+    <string name="biometric_test_button">Test Fingerprint / Face Unlock</string>
     <string name="proceed_to_checkout">Proceed to Checkout</string>
     <string name="deals">Deals</string>
     <string name="flash_deals">Flash Deals &amp; Discounts</string>

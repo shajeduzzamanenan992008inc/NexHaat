@@ -25,6 +25,7 @@ import {
   Play,
   RotateCcw,
 } from 'lucide-react';
+import { OTPVerificationModal } from './OTPVerificationModal';
 
 interface OrderTrackingVisualizerProps {
   order: Order;
@@ -42,6 +43,7 @@ export const OrderTrackingVisualizer: React.FC<OrderTrackingVisualizerProps> = (
   const { t, updateOrderStatus } = useApp();
   const [showTimelineDetails, setShowTimelineDetails] = useState<boolean>(false);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
+  const [showDeliveryOtpModal, setShowDeliveryOtpModal] = useState<boolean>(false);
 
   const tracking = evaluateOrderTracking(order, timelineEvents);
   const isCancelled = tracking.isCancelled;
@@ -510,9 +512,18 @@ export const OrderTrackingVisualizer: React.FC<OrderTrackingVisualizerProps> = (
                   {order.delivery_otp || order.order_number.slice(-4) || '4829'}
                 </span>
               </div>
-              <span className="text-[11px] text-muted">
-                {t('Share this OTP with rider upon parcel inspection', 'পার্সেল পাওয়ার পর রাইডারকে এই পিন দিন')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-muted">
+                  {t('Share this OTP with rider upon parcel inspection', 'পার্সেল পাওয়ার পর রাইডারকে এই পিন দিন')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowDeliveryOtpModal(true)}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition shadow-xs"
+                >
+                  {t('Verify Handover', 'হ্যান্ডওভার যাচাই')}
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -631,6 +642,24 @@ export const OrderTrackingVisualizer: React.FC<OrderTrackingVisualizerProps> = (
           )}
         </div>
       )}
+
+      {/* Delivery Handover OTP Verification Modal */}
+      <OTPVerificationModal
+        isOpen={showDeliveryOtpModal}
+        onClose={() => setShowDeliveryOtpModal(false)}
+        codeLength={4}
+        expectedCode={order.delivery_otp || order.order_number.slice(-4) || '4829'}
+        destinationText={order.customer_phone || t('customer phone', 'গ্রাহকের ফোন')}
+        title={t('Delivery Handover Verification', 'ডেলিভারি হ্যান্ডওভার যাচাইকরণ')}
+        subtitle={t('Enter the 4-digit OTP provided by customer upon parcel inspection.', 'পার্সেল হস্তান্তরের সময় গ্রাহকের ৪-সংখ্যার OTP দিন।')}
+        onSuccess={() => {
+          if (onStatusChange) {
+            onStatusChange('delivered');
+          } else {
+            updateOrderStatus(order.id, 'delivered');
+          }
+        }}
+      />
     </div>
   );
 };

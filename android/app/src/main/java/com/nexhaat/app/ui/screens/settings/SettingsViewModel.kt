@@ -1,5 +1,6 @@
 package com.nexhaat.app.ui.screens.settings
 
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexhaat.app.data.biometric.BiometricAuthStatus
@@ -54,6 +55,80 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun requestBiometricToggle(enabled: Boolean, activity: FragmentActivity?) {
+        val user = (sessionManager.state.value as? SessionState.Authenticated)?.user
+        if (user == null) {
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                isAuthenticated = false,
+                userNotice = "Sign in before enabling biometric session unlock."
+            )
+            return
+        }
+
+        if (!enabled) {
+            sessionManager.setBiometricPreference(user.id, false)
+            biometricStorage.clearBiometricPreference()
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                userNotice = "Biometric unlock is disabled."
+            )
+            return
+        }
+
+        if (biometricPromptHelper.getBiometricStatus() !is BiometricAuthStatus.Ready) {
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                userNotice = "Biometrics are not available or not enrolled on this device."
+            )
+            return
+        }
+
+        if (activity != null) {
+            // Prepare hardware key for enrollment
+            if (!sessionManager.setBiometricPreference(user.id, true)) {
+                _uiState.value = _uiState.value.copy(
+                    isBiometricEnabled = false,
+                    userNotice = "Failed to initialize biometric hardware key."
+                )
+                return
+            }
+
+            biometricPromptHelper.showBiometricPrompt(
+                activity = activity,
+                title = "Confirm Fingerprint / Face",
+                subtitle = "Verify your biometric identity to enable sign-in",
+                description = "Touch the fingerprint sensor or glance at the camera to enable biometric sign-in for NexHaat.",
+                negativeButtonText = "Cancel",
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = true,
+                        isAuthenticated = true,
+                        userNotice = "Biometric unlock (fingerprint / face) is enabled for this account on this device."
+                    )
+                },
+                onError = { error ->
+                    sessionManager.setBiometricPreference(user.id, false)
+                    biometricStorage.clearBiometricPreference()
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = false,
+                        userNotice = if (error is BiometricError.UserCanceled) null else error.message
+                    )
+                },
+                onFailed = {
+                    sessionManager.setBiometricPreference(user.id, false)
+                    biometricStorage.clearBiometricPreference()
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = false,
+                        userNotice = "Biometric authentication failed. Toggle remained off."
+                    )
+                }
+            )
+        } else {
+            setBiometricEnabled(true)
+        }
+    }
+
     fun setBiometricEnabled(enabled: Boolean) {
         val user = (sessionManager.state.value as? SessionState.Authenticated)?.user
         if (user == null) {
@@ -82,7 +157,7 @@ class SettingsViewModel @Inject constructor(
             isBiometricEnabled = enabled,
             isAuthenticated = true,
             userNotice = if (enabled) {
-                "Biometric unlock is enabled for this account on this device."
+                "Biometric unlock (fingerprint / face) is enabled for this account on this device."
             } else {
                 "Biometric unlock is disabled."
             }

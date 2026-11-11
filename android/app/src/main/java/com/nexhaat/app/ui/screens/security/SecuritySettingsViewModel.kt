@@ -1,18 +1,22 @@
 package com.nexhaat.app.ui.screens.security
 
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nexhaat.app.data.biometric.BiometricAuthStatus
+import com.nexhaat.app.data.biometric.BiometricError
 import com.nexhaat.app.data.biometric.BiometricPromptHelper
 import com.nexhaat.app.data.biometric.BiometricStorage
 import com.nexhaat.app.data.remote.NetworkResult
 import com.nexhaat.app.data.remote.dto.TotpSetupDto
 import com.nexhaat.app.data.repository.AuthRepository
 import com.nexhaat.app.data.session.SessionManager
+import com.nexhaat.app.data.session.SessionState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -37,6 +41,9 @@ class SecuritySettingsViewModel @Inject constructor(
     private val sessionManager: SessionManager
 ) : ViewModel() {
 
+    val biometricHelper: BiometricPromptHelper
+        get() = biometricPromptHelper
+
     private val _uiState = MutableStateFlow(
         SecuritySettingsUiState(
             isBiometricSupported = biometricPromptHelper.getBiometricStatus() is BiometricAuthStatus.Ready,
@@ -44,6 +51,19 @@ class SecuritySettingsViewModel @Inject constructor(
         )
     )
     val uiState: StateFlow<SecuritySettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            sessionManager.state.collect { sessionState ->
+                val user = (sessionState as? SessionState.Authenticated)?.user
+                _uiState.value = _uiState.value.copy(
+                    isBiometricEnabled = user?.let { biometricStorage.isBiometricEnabledForUser(it.id) }
+                        ?: biometricStorage.isBiometricEnabled(),
+                    isBiometricSupported = biometricPromptHelper.getBiometricStatus() is BiometricAuthStatus.Ready
+                )
+            }
+        }
+    }
 
     fun setVerificationCode(code: String) {
         val filtered = code.filter { it.isDigit() }.take(6)
@@ -106,14 +126,94 @@ class SecuritySettingsViewModel @Inject constructor(
         }
     }
 
-    fun toggleBiometric(enabled: Boolean) {
-        val userId = biometricStorage.getBiometricUserId() ?: 1
-        if (enabled) {
-            sessionManager.setBiometricPreference(userId, true)
-            _uiState.value = _uiState.value.copy(isBiometricEnabled = true)
-        } else {
+    fun requestBiometricToggle(enabled: Boolean, activity: FragmentActivity?) {
+        val user = (sessionManager.state.value as? SessionState.Authenticated)?.user
+        if (user == null) {
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                error = "Sign in before configuring biometric settings."
+            )
+            return
+        }
+
+        if (!enabled) {
+            sessionManager.setBiometricPreference(user.id, false)
             biometricStorage.clearBiometricPreference()
-            _uiState.value = _uiState.value.copy(isBiometricEnabled = false)
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                successMessage = "Biometric authentication disabled."
+            )
+            return
+        }
+
+        if (biometricPromptHelper.getBiometricStatus() !is BiometricAuthStatus.Ready) {
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                error = "Biometrics are not available or enrolled on this device."
+            )
+            return
+        }
+
+        if (activity != null) {
+            if (!sessionManager.setBiometricPreference(user.id, true)) {
+                _uiState.value = _uiState.value.copy(
+                    isBiometricEnabled = false,
+                    error = "Could not initialize secure biometric hardware."
+                )
+                return
+            }
+
+            biometricPromptHelper.showBiometricPrompt(
+                activity = activity,
+                title = "Confirm Fingerprint / Face",
+                subtitle = "Verify your biometric identity to enable sign-in",
+                description = "Touch the fingerprint sensor or glance at the camera to enable biometric sign-in for NexHaat.",
+                negativeButtonText = "Cancel",
+                onSuccess = {
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = true,
+                        successMessage = "Biometric unlock enabled for signing into the app!"
+                    )
+                },
+                onError = { error ->
+                    sessionManager.setBiometricPreference(user.id, false)
+                    biometricStorage.clearBiometricPreference()
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = false,
+                        error = if (error is BiometricError.UserCanceled) null else error.message
+                    )
+                },
+                onFailed = {
+                    sessionManager.setBiometricPreference(user.id, false)
+                    biometricStorage.clearBiometricPreference()
+                    _uiState.value = _uiState.value.copy(
+                        isBiometricEnabled = false,
+                        error = "Biometric authentication failed. Try again."
+                    )
+                }
+            )
+        } else {
+            toggleBiometric(true)
+        }
+    }
+
+    fun toggleBiometric(enabled: Boolean) {
+        val user = (sessionManager.state.value as? SessionState.Authenticated)?.user
+        val userId = user?.id ?: biometricStorage.getBiometricUserId() ?: 1
+        if (enabled) {
+            val success = sessionManager.setBiometricPreference(userId, true)
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = success,
+                successMessage = if (success) "Biometric unlock enabled." else null,
+                error = if (!success) "Could not enable biometric unlock for session." else null
+            )
+        } else {
+            sessionManager.setBiometricPreference(userId, false)
+            biometricStorage.clearBiometricPreference()
+            _uiState.value = _uiState.value.copy(
+                isBiometricEnabled = false,
+                successMessage = "Biometric authentication disabled."
+            )
         }
     }
 

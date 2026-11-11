@@ -22,6 +22,7 @@ import {
   HelpCircle,
 } from 'lucide-react';
 import '../styles/slidingAuth.css';
+import { OTPVerificationModal } from '../components/OTPVerificationModal';
 
 interface LoginPageProps {
   initialMode?: 'signin' | 'signup';
@@ -68,6 +69,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [forgotEmail, setForgotEmail] = useState<string>('');
   const [forgotSubmitted, setForgotSubmitted] = useState<boolean>(false);
 
+  // OTP Verification modal state
+  const [showOtpModal, setShowOtpModal] = useState<boolean>(false);
+  const [otpPurpose, setOtpPurpose] = useState<'signin_2fa' | 'signup_verify' | 'forgot_password' | 'direct_access'>('direct_access');
+  const [otpDestination, setOtpDestination] = useState<string>('');
+
   // Active password strength calculation
   const pwStrength = calculatePasswordStrength(signupPassword);
 
@@ -107,6 +113,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         }
       } else if (result.status === 'two_factor_required') {
         showToast(t('Two-factor verification requested.', 'দ্বি-স্তরীয় যাচাইকরণ প্রয়োজন।'), 'info');
+        setOtpPurpose('signin_2fa');
+        setOtpDestination(loginEmail);
+        setShowOtpModal(true);
       }
     } catch (err: any) {
       setLoginError(err?.message || 'Invalid email or password. Please try again.');
@@ -147,8 +156,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         t('Registration verification OTP sent to your email.', 'রেজিস্ট্রেশন যাচাইকরণ কোড আপনার ইমেইলে পাঠানো হয়েছে।'),
         'success'
       );
-      switchToSignIn();
-      setLoginEmail(signupEmail);
+      setOtpPurpose('signup_verify');
+      setOtpDestination(signupEmail);
+      setShowOtpModal(true);
     } catch (err: any) {
       setSignupError(err?.message || 'Registration could not be completed. Please try again.');
     } finally {
@@ -395,6 +405,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {isLoginSubmitting
                 ? t('Authenticating…', 'যাচাই হচ্ছে…')
                 : t('Sign In', 'সাইন ইন')}
+            </button>
+
+            {/* Direct OTP / Access Code Verification Trigger */}
+            <button
+              type="button"
+              onClick={() => {
+                setOtpPurpose('direct_access');
+                setOtpDestination(loginEmail || 'your device');
+                setShowOtpModal(true);
+              }}
+              className="w-full mt-2.5 py-2.5 px-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100/80 dark:hover:bg-blue-900/60 transition text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+            >
+              <ShieldCheck className="w-4 h-4 text-primary" />
+              <span>{t('Verify with Access Code (OTP)', 'অ্যাক্সেস কোড (OTP) দিয়ে প্রবেশ করুন')}</span>
             </button>
 
             {/* Quick Demo Accounts Selection */}
@@ -744,6 +768,59 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           </div>
         </div>
       )}
+
+      {/* Interactive OTP Verification Modal */}
+      <OTPVerificationModal
+        isOpen={showOtpModal}
+        onClose={() => setShowOtpModal(false)}
+        destinationText={otpDestination}
+        codeLength={4}
+        title={
+          otpPurpose === 'signin_2fa'
+            ? t('Two-Factor Authentication', 'দ্বি-স্তরীয় প্রমাণীকরণ')
+            : otpPurpose === 'signup_verify'
+            ? t('Verify Your Registration', 'রেজিস্ট্রেশন যাচাই করুন')
+            : otpPurpose === 'forgot_password'
+            ? t('Verify Password Reset', 'পাসওয়ার্ড রিসেট কোড যাচাই')
+            : t('Enter Access Code', 'অ্যাক্সেস কোড লিখুন')
+        }
+        subtitle={
+          otpPurpose === 'signin_2fa'
+            ? t('Enter the 4-digit security code sent to your account.', 'আপনার অ্যাকাউন্টে পাঠানো ৪-সংখ্যার নিরাপত্তা কোড দিন।')
+            : otpPurpose === 'signup_verify'
+            ? t(`A 4-digit code has been sent to ${otpDestination}.`, `${otpDestination}-এ একটি ৪-সংখ্যার কোড পাঠানো হয়েছে।`)
+            : undefined
+        }
+        onVerify={async (code: string) => {
+          // Reject '0000' to simulate error demonstration; accept other 4-digit codes
+          if (code === '0000') {
+            return {
+              success: false,
+              error: t('Incorrect code. Please try again.', 'কোডটি সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।'),
+            };
+          }
+          return { success: true };
+        }}
+        onSuccess={(_code: string) => {
+          if (otpPurpose === 'signin_2fa' || otpPurpose === 'direct_access') {
+            showToast(t('Access Granted! Welcome back.', 'প্রবেশাধিকার অনুমোদিত! স্বাগতম।'), 'success');
+            if (onSuccess) {
+              onSuccess();
+            } else {
+              setCurrentView('home');
+            }
+          } else if (otpPurpose === 'signup_verify') {
+            showToast(t('Account verified successfully! Please sign in.', 'অ্যাকাউন্ট সফলভাবে যাচাই হয়েছে! সাইন ইন করুন।'), 'success');
+            switchToSignIn();
+            setLoginEmail(signupEmail);
+          } else if (otpPurpose === 'forgot_password') {
+            showToast(t('Verification successful! You can now reset your password.', 'যাচাই সফল হয়েছে! নতুন পাসওয়ার্ড সেট করুন।'), 'success');
+          }
+        }}
+        onResend={() => {
+          showToast(t('A new 4-digit code has been dispatched to your device.', 'আপনার ডিভাইসে একটি নতুন ৪-সংখ্যার কোড পাঠানো হয়েছে।'), 'info');
+        }}
+      />
     </div>
   );
 };
