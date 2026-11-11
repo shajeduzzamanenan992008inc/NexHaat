@@ -168,7 +168,9 @@ export function createMarketplaceRouter(): Router {
       items = items.filter(
         (p) =>
           p.name.toLowerCase().includes(q) ||
+          (p.localized_name && p.localized_name.toLowerCase().includes(q)) ||
           p.description.toLowerCase().includes(q) ||
+          (p.localized_description && p.localized_description.toLowerCase().includes(q)) ||
           (p.brand_name && p.brand_name.toLowerCase().includes(q)) ||
           (p.seller_name && p.seller_name.toLowerCase().includes(q)),
       );

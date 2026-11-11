@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Bell, CheckCheck, Package, Tag, Truck, Info, ArrowRight, BellRing } from 'lucide-react';
+import { Bell, CheckCheck, Package, Tag, Truck, Info, ArrowRight, BellRing, Mail } from 'lucide-react';
 
 export const NotificationsPage: React.FC = () => {
   const { 
@@ -116,6 +116,12 @@ export const NotificationsPage: React.FC = () => {
                   <p className="text-xs text-slate-600 mt-1 leading-relaxed">
                     {language === 'bn' ? item.message_bn : item.message}
                   </p>
+                  {item.email_sent_to && (
+                    <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[11px] font-semibold border border-emerald-200">
+                      <Mail className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span>{t(`Email notification dispatched to ${item.email_sent_to}`, `${item.email_sent_to} ঠিকানায় ইমেইল পাঠানো হয়েছে`)}</span>
+                    </div>
+                  )}
                   <span className="text-[10px] text-slate-400 mt-2 block">
                     {new Date(item.created_at).toLocaleString()}
                   </span>

@@ -12,7 +12,7 @@ import {
   Plus, Minus, ArrowLeft, MessageSquarePlus, Layers, 
   Sparkles, HelpCircle, Send, Check, Eye,
   ThumbsUp, CheckSquare, Square, Zap, RefreshCw, Store, Scale,
-  Bell, BellRing, ImageOff, AlertCircle
+  Bell, BellRing, ImageOff, AlertCircle, Mail
 } from 'lucide-react';
 import { 
   calculateBundlePrice, 
@@ -375,31 +375,42 @@ export const ProductDetailPage: React.FC = () => {
             </div>
 
             {/* Price Alert Action Strip */}
-            <div className="pt-2 border-t border-border/70 flex items-center justify-between text-xs">
+            <div className="pt-2 border-t border-border/70 flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-muted flex items-center gap-1.5">
                 <Bell className="w-3.5 h-3.5 text-amber-500" />
                 <span>{t('Want to buy at a lower price?', 'কম মূল্যে কিনতে চান?')}</span>
               </span>
-              <button
-                type="button"
-                onClick={() => setIsPriceAlertModalOpen(true)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-xs ${
-                  existingAlert && existingAlert.is_active
-                    ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-300'
-                    : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary'
-                }`}
-              >
-                {existingAlert && existingAlert.is_active ? (
-                  <BellRing className="w-3.5 h-3.5 text-amber-600 animate-bounce" />
-                ) : (
-                  <Bell className="w-3.5 h-3.5" />
+              <div className="flex items-center gap-1.5">
+                {existingAlert && existingAlert.is_active && existingAlert.notify_email && existingAlert.email && (
+                  <span 
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-semibold"
+                    title={`Email notifications subscribed: ${existingAlert.email}`}
+                  >
+                    <Mail className="w-3 h-3 text-emerald-600" />
+                    <span className="max-w-[120px] truncate">{existingAlert.email}</span>
+                  </span>
                 )}
-                <span>
-                  {existingAlert && existingAlert.is_active
-                    ? `${t('Alert: ', 'সতর্কতা: ')}${formatPrice(existingAlert.target_price)}`
-                    : t('Set Price Alert', 'মূল্য সতর্কতা')}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setIsPriceAlertModalOpen(true)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                    existingAlert && existingAlert.is_active
+                      ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-300 border border-amber-300'
+                      : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary'
+                  }`}
+                >
+                  {existingAlert && existingAlert.is_active ? (
+                    <BellRing className="w-3.5 h-3.5 text-amber-600 animate-bounce" />
+                  ) : (
+                    <Bell className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {existingAlert && existingAlert.is_active
+                      ? `${t('Alert: ', 'সতর্কতা: ')}${formatPrice(existingAlert.target_price)}`
+                      : t('Set Price Alert', 'মূল্য সতর্কতা')}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 

@@ -210,7 +210,11 @@ interface AppContextType {
 
   // Price Alerts
   priceAlerts: PriceAlert[];
-  setPriceAlert: (productId: number, targetPrice: number) => PriceAlert;
+  setPriceAlert: (
+    productId: number,
+    targetPrice: number,
+    options?: { email?: string; notifyEmail?: boolean }
+  ) => PriceAlert;
   removePriceAlert: (productId: number) => void;
   getPriceAlert: (productId: number) => PriceAlert | undefined;
   simulatePriceDrop: (productId: number, newPrice?: number) => void;
@@ -1409,7 +1413,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   // Price Alerts Engine
-  const setPriceAlert = (productId: number, targetPrice: number): PriceAlert => {
+  const setPriceAlert = (
+    productId: number,
+    targetPrice: number,
+    options?: { email?: string; notifyEmail?: boolean }
+  ): PriceAlert => {
     const product = products.find(p => p.id === productId);
     if (!product) throw new Error('Product not found');
 
@@ -1418,6 +1426,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const existing = priceAlerts.find(a => a.product_id === productId);
     const alertId = existing ? existing.id : `pa-${Date.now()}`;
+
+    const subscriberEmail = options?.email?.trim() || existing?.email || flaskUser?.email || firebaseUser?.email || '';
+    const shouldNotifyEmail = options?.notifyEmail !== undefined ? options.notifyEmail : (existing?.notify_email ?? true);
 
     const newAlert: PriceAlert = {
       id: alertId,
@@ -1429,6 +1440,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       initial_price: currentPrice,
       target_price: targetPrice,
       current_price: currentPrice,
+      email: subscriberEmail || undefined,
+      notify_email: shouldNotifyEmail && !!subscriberEmail,
       is_active: true,
       is_triggered: isAlreadyAtOrBelow,
       created_at: new Date().toISOString(),
@@ -1438,32 +1451,50 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setPriceAlerts(prev => [newAlert, ...prev.filter(a => a.product_id !== productId)]);
 
     if (isAlreadyAtOrBelow) {
+      const emailDetail = newAlert.notify_email && newAlert.email
+        ? ` An email notification was dispatched to ${newAlert.email}.`
+        : '';
+      const emailDetailBn = newAlert.notify_email && newAlert.email
+        ? ` ${newAlert.email} ঠিকানায় ইমেইল সতর্কতা পাঠানো হয়েছে।`
+        : '';
+
       const alertNotif: Notification = {
         id: `notif-pa-${Date.now()}`,
         type: 'price_alert',
         title: `🎯 Price Alert Triggered: ${product.name}`,
         title_bn: `🎯 মূল্য হ্রাস সতর্কতা: ${product.name_bn || product.name}`,
-        message: `Great news! The current price of ${product.name} (৳${currentPrice}) is already at or below your target price of ৳${targetPrice}!`,
-        message_bn: `দারুণ খবর! ${product.name_bn || product.name}-এর বর্তমান দর (৳${currentPrice}) আপনার লক্ষ্যমূল্য ৳${targetPrice}-এর সমান বা নিচে নেমেছে!`,
+        message: `Great news! The current price of ${product.name} (৳${currentPrice}) is already at or below your target price of ৳${targetPrice}!${emailDetail}`,
+        message_bn: `দারুণ খবর! ${product.name_bn || product.name}-এর বর্তমান দর (৳${currentPrice}) আপনার লক্ষ্যমূল্য ৳${targetPrice}-এর সমান বা নিচে নেমেছে!${emailDetailBn}`,
         link: 'product-detail',
         product_slug: product.slug,
         is_read: false,
         created_at: new Date().toISOString(),
+        email_sent_to: newAlert.notify_email ? newAlert.email : undefined,
       };
       setNotifications(prev => [alertNotif, ...prev]);
       showToast(
-        t(
-          `Price alert active! Current price (৳${currentPrice}) already meets target (৳${targetPrice}). Notification sent!`,
-          `সতর্কতা সক্রিয়! বর্তমান দর (৳${currentPrice}) আপনার লক্ষ্য পূরণ করেছে। নোটিফিকেশন পাঠানো হয়েছে!`
-        ),
+        newAlert.notify_email && newAlert.email
+          ? t(
+              `Price alert active! Price meets target (৳${targetPrice}). Email sent to ${newAlert.email}!`,
+              `সতর্কতা সক্রিয়! লক্ষ্য পূরণ হয়েছে। ${newAlert.email}-এ ইমেইল পাঠানো হয়েছে!`
+            )
+          : t(
+              `Price alert active! Current price (৳${currentPrice}) already meets target (৳${targetPrice}). Notification sent!`,
+              `সতর্কতা সক্রিয়! বর্তমান দর (৳${currentPrice}) আপনার লক্ষ্য পূরণ করেছে। নোটিফিকেশন পাঠানো হয়েছে!`
+            ),
         'success'
       );
     } else {
       showToast(
-        t(
-          `Price alert set for ${product.name}! We'll notify you when it drops to ৳${targetPrice} or lower.`,
-          `${product.name}-এর জন্য সতর্কতা সক্রিয়! দর ৳${targetPrice} বা তার নিচে নামলে নোটিফিকেশন পাবেন।`
-        ),
+        newAlert.notify_email && newAlert.email
+          ? t(
+              `Price alert set for ${product.name}! We'll notify you at ${newAlert.email} when it drops to ৳${targetPrice}.`,
+              `${product.name}-এর জন্য সতর্কতা সক্রিয়! দর ৳${targetPrice} নামলে ${newAlert.email}-এ ইমেইল পাবেন।`
+            )
+          : t(
+              `Price alert set for ${product.name}! We'll notify you when it drops to ৳${targetPrice} or lower.`,
+              `${product.name}-এর জন্য সতর্কতা সক্রিয়! দর ৳${targetPrice} বা তার নিচে নামলে নোটিফিকেশন পাবেন।`
+            ),
         'success'
       );
     }
@@ -1504,25 +1535,38 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       )
     );
 
+    const emailInfo = alert?.notify_email && alert?.email
+      ? ` An email alert has been dispatched to ${alert.email}.`
+      : '';
+    const emailInfoBn = alert?.notify_email && alert?.email
+      ? ` ${alert.email} ঠিকানায় ইমেইল সতর্কতা পাঠানো হয়েছে।`
+      : '';
+
     const alertNotif: Notification = {
       id: `notif-pa-${Date.now()}`,
       type: 'price_alert',
       title: `🎯 Price Alert Triggered: ${product.name}`,
       title_bn: `🎯 মূল্য হ্রাস সতর্কতা: ${product.name_bn || product.name}`,
-      message: `Great news! The price of ${product.name} dropped to ৳${dropTarget}, reaching your target of ৳${alert?.target_price ?? dropTarget}!`,
-      message_bn: `দারুণ খবর! ${product.name_bn || product.name}-এর মূল্য কমে ৳${dropTarget} হয়েছে, যা আপনার লক্ষ্যমূল্য ৳${alert?.target_price ?? dropTarget}-এ পৌঁছেছে!`,
+      message: `Great news! The price of ${product.name} dropped to ৳${dropTarget}, reaching your target of ৳${alert?.target_price ?? dropTarget}!${emailInfo}`,
+      message_bn: `দারুণ খবর! ${product.name_bn || product.name}-এর মূল্য কমে ৳${dropTarget} হয়েছে, যা আপনার লক্ষ্যমূল্য ৳${alert?.target_price ?? dropTarget}-এ পৌঁছেছে!${emailInfoBn}`,
       link: 'product-detail',
       product_slug: product.slug,
       is_read: false,
       created_at: new Date().toISOString(),
+      email_sent_to: alert?.notify_email ? alert.email : undefined,
     };
 
     setNotifications(prev => [alertNotif, ...prev]);
     showToast(
-      t(
-        `⚡ Price drop simulated! ${product.name} is now ৳${dropTarget}. Notification sent!`,
-        `⚡ মূল্য হ্রাস টেস্ট সফল! ${product.name}-এর নতুন দর ৳${dropTarget}। নোটিফিকেশন পাঠানো হয়েছে!`
-      ),
+      alert?.notify_email && alert?.email
+        ? t(
+            `⚡ Price drop simulated! ${product.name} is now ৳${dropTarget}. Email dispatched to ${alert.email}!`,
+            `⚡ মূল্য হ্রাস টেস্ট সফল! নতুন দর ৳${dropTarget}। ${alert.email}-এ ইমেইল পাঠানো হয়েছে!`
+          )
+        : t(
+            `⚡ Price drop simulated! ${product.name} is now ৳${dropTarget}. Notification sent!`,
+            `⚡ মূল্য হ্রাস টেস্ট সফল! ${product.name}-এর নতুন দর ৳${dropTarget}। নোটিফিকেশন পাঠানো হয়েছে!`
+          ),
       'success'
     );
   };

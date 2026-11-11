@@ -184,6 +184,8 @@ export interface PriceAlert {
   initial_price: number;
   target_price: number;
   current_price: number;
+  email?: string;
+  notify_email?: boolean;
   is_active: boolean;
   is_triggered: boolean;
   created_at: string;
@@ -201,6 +203,7 @@ export interface Notification {
   product_slug?: string;
   is_read: boolean;
   created_at: string;
+  email_sent_to?: string;
 }
 
 export interface Promotion {

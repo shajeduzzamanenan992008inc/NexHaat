@@ -363,3 +363,36 @@ test('network failures use a safe normalized marketplace error', async () => {
     return true;
   });
 });
+
+test('fetchSearchSuggestions maps debounced query parameters and returns parsed products', async () => {
+  let requestedUrl;
+  mockFetch((call) => {
+    requestedUrl = new URL(call.url);
+    return jsonResponse({
+      success: true,
+      data: [
+        apiProduct({ id: 101, name: 'Padma Ilish', price: '1200.00', display_price: '1100.00' }),
+      ],
+      pagination: { total: 1, page: 1, limit: 6 },
+    });
+  });
+
+  const categories = [{ id: 3, name: 'Fresh Fish', slug: 'fish', description: '' }];
+  const emptyResult = await api.fetchSearchSuggestions('', categories);
+  assert.deepEqual(emptyResult, { products: [], total: 0 });
+
+  const result = await api.fetchSearchSuggestions('Padma', categories, {
+    categorySlug: 'fish',
+    limit: 6,
+  });
+
+  assert.equal(requestedUrl.pathname, '/api/v1/categories/fish');
+  assert.equal(requestedUrl.searchParams.get('q'), 'Padma');
+  assert.equal(requestedUrl.searchParams.get('limit'), '6');
+  assert.equal(requestedUrl.searchParams.get('sort'), 'relevance');
+  assert.equal(result.products.length, 1);
+  assert.equal(result.products[0].name, 'Padma Ilish');
+  assert.equal(result.products[0].price, 1200);
+  assert.equal(result.products[0].discount_price, 1100);
+  assert.equal(result.total, 1);
+});

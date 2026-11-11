@@ -443,6 +443,57 @@ export async function fetchMarketplaceCatalogPage(
   };
 }
 
+export interface SearchSuggestionsResult {
+  products: Product[];
+  total: number;
+}
+
+export async function fetchSearchSuggestions(
+  query: string,
+  categories: Category[],
+  options?: {
+    categorySlug?: string | null;
+    limit?: number;
+    signal?: AbortSignal;
+  },
+): Promise<SearchSuggestionsResult> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    return { products: [], total: 0 };
+  }
+
+  const limit = options?.limit ?? 6;
+  const params = new URLSearchParams({
+    q: trimmed,
+    limit: String(limit),
+    sort: 'relevance',
+  });
+
+  const categorySlug = options?.categorySlug && options.categorySlug !== 'all' ? options.categorySlug : null;
+  const path = categorySlug
+    ? `/api/v1/categories/${encodeURIComponent(categorySlug)}`
+    : '/api/v1/products';
+
+  const response = await requestApi<ApiProduct[]>(`${path}?${params.toString()}`, {
+    signal: options?.signal,
+  });
+
+  const data = response.data;
+  if (!Array.isArray(data)) {
+    return { products: [], total: 0 };
+  }
+
+  const categoryById = new Map(categories.map((c) => [c.id, c]));
+  const products = data.map((item) =>
+    mapMarketplaceProduct(item, categoryById.get(item.category_id)),
+  );
+
+  return {
+    products,
+    total: response.pagination?.total ?? products.length,
+  };
+}
+
 export async function addMarketplaceCartItem(
   product: Product,
   variant: CartItem['selectedVariant'],
