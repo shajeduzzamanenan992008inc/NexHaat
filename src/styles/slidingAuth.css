@@ -1,0 +1,507 @@
+/* =========================================================================
+   NexHaat Sliding Auth - Animation & Color System
+   Adapted from the template to match NexHaat's brand (Emerald, Azure, Deep Blue)
+   ========================================================================= */
+
+@keyframes nexhaatAnimatedBg {
+  0% {
+    background-position: 0% 50%;
+  }
+  25% {
+    background-position: 50% 100%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  75% {
+    background-position: 50% 0%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes nexhaatFloatBlob {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(35px, -25px) scale(1.08);
+  }
+  100% {
+    transform: translate(-30px, 30px) scale(0.95);
+  }
+}
+
+@keyframes nexhaatTitlePopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nexhaatFormItemSlideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nexhaatSocialPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nexhaatSocialRingColorShift {
+  0% {
+    border-color: rgba(5, 150, 105, 0.35);
+    box-shadow: 0 0 0 rgba(5, 150, 105, 0);
+  }
+  50% {
+    border-color: rgba(37, 99, 235, 0.45);
+    box-shadow: 0 0 14px rgba(37, 99, 235, 0.25);
+  }
+  100% {
+    border-color: rgba(16, 185, 129, 0.5);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+  }
+}
+
+@keyframes nexhaatButtonGradientShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes nexhaatGhostBorderShift {
+  0% {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+  }
+  50% {
+    border-color: #a7f3d0;
+    box-shadow: 0 0 16px rgba(167, 243, 208, 0.5);
+  }
+  100% {
+    border-color: #7dd3fc;
+    box-shadow: 0 0 16px rgba(125, 211, 252, 0.5);
+  }
+}
+
+@keyframes nexhaatInputFieldBorderShift {
+  0% {
+    border-color: rgba(5, 150, 105, 0.4);
+    box-shadow: 0 0 0 1px rgba(5, 150, 105, 0.15);
+  }
+  50% {
+    border-color: rgba(37, 99, 235, 0.4);
+    box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.15);
+  }
+  100% {
+    border-color: rgba(16, 185, 129, 0.4);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.15);
+  }
+}
+
+@keyframes nexhaatSubtitleColorShift {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+/* Page wrapper with background gradient and floating blobs */
+.nexhaat-auth-page {
+  position: relative;
+  min-height: calc(100vh - 120px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  overflow: hidden;
+  background: linear-gradient(130deg, #07182b, #0c2742, #064e3b, #07182b);
+  background-size: 320% 320%;
+  animation: nexhaatAnimatedBg 22s ease infinite;
+  border-radius: 1.5rem;
+  margin: 0.5rem 0 2rem;
+}
+
+.nexhaat-auth-page::before {
+  content: '';
+  position: absolute;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(16, 185, 129, 0.32) 0%, rgba(5, 150, 105, 0.05) 70%, transparent 100%);
+  top: -120px;
+  left: -80px;
+  filter: blur(80px);
+  pointer-events: none;
+  animation: nexhaatFloatBlob 24s ease-in-out infinite alternate;
+}
+
+.nexhaat-auth-page::after {
+  content: '';
+  position: absolute;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, rgba(37, 99, 235, 0.05) 70%, transparent 100%);
+  bottom: -80px;
+  right: -80px;
+  filter: blur(85px);
+  pointer-events: none;
+  animation: nexhaatFloatBlob 28s ease-in-out infinite alternate-reverse;
+}
+
+/* Main Sliding Container */
+.nexhaat-sliding-container {
+  background-color: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 20px 45px -10px rgba(7, 24, 43, 0.25), 0 10px 20px -5px rgba(0, 0, 0, 0.1);
+  position: relative;
+  overflow: hidden;
+  width: 900px;
+  max-width: 100%;
+  min-height: 670px;
+  z-index: 10;
+  transition: all 0.4s ease;
+}
+
+:root.dark .nexhaat-sliding-container {
+  background-color: #0b1f3a;
+  box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.5), 0 0 25px rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Form containers */
+.nexhaat-form-container {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  transition: all 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 1.75rem 2.25rem;
+  background-color: #ffffff;
+  overflow-y: auto;
+}
+
+:root.dark .nexhaat-form-container {
+  background-color: #0b1f3a;
+  color: #f3f6fc;
+}
+
+.nexhaat-sign-in-container {
+  left: 0;
+  width: 50%;
+  z-index: 2;
+}
+
+.nexhaat-sign-up-container {
+  left: 0;
+  width: 50%;
+  opacity: 0;
+  z-index: 1;
+}
+
+/* Sliding logic when right panel is active */
+.nexhaat-sliding-container.right-panel-active .nexhaat-sign-in-container {
+  transform: translateX(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nexhaat-sliding-container.right-panel-active .nexhaat-sign-up-container {
+  transform: translateX(100%);
+  opacity: 1;
+  z-index: 5;
+  pointer-events: auto;
+  animation: nexhaatShow 0.6s;
+}
+
+@keyframes nexhaatShow {
+  0%,
+  49.99% {
+    opacity: 0;
+    z-index: 1;
+  }
+  50%,
+  100% {
+    opacity: 1;
+    z-index: 5;
+  }
+}
+
+/* Overlay Container */
+.nexhaat-overlay-container {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  overflow: hidden;
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+  z-index: 100;
+}
+
+.nexhaat-sliding-container.right-panel-active .nexhaat-overlay-container {
+  transform: translateX(-100%);
+}
+
+.nexhaat-overlay {
+  background: linear-gradient(135deg, #059669 0%, #0d9488 35%, #2563eb 80%, #10b981 100%);
+  background-repeat: no-repeat;
+  background-size: cover;
+  color: #ffffff;
+  position: relative;
+  left: -100%;
+  height: 100%;
+  width: 200%;
+  transform: translateX(0);
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.nexhaat-sliding-container.right-panel-active .nexhaat-overlay {
+  transform: translateX(50%);
+}
+
+.nexhaat-overlay-panel {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 0 40px;
+  text-align: center;
+  top: 0;
+  height: 100%;
+  width: 50%;
+  transform: translateX(0);
+  transition: transform 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.nexhaat-overlay-left {
+  transform: translateX(-20%);
+}
+
+.nexhaat-sliding-container.right-panel-active .nexhaat-overlay-left {
+  transform: translateX(0);
+}
+
+.nexhaat-overlay-right {
+  right: 0;
+  transform: translateX(0);
+}
+
+.nexhaat-sliding-container.right-panel-active .nexhaat-overlay-right {
+  transform: translateX(20%);
+}
+
+/* Gradient Titles and Subtitles */
+.nexhaat-gradient-title {
+  background: linear-gradient(90deg, #059669, #0284c7, #10b981, #059669);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: nexhaatTitlePopIn 0.5s ease both, nexhaatSubtitleColorShift 4s linear infinite;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.nexhaat-form-subtitle {
+  background: linear-gradient(90deg, #059669, #2563eb, #10b981, #059669);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: nexhaatSubtitleColorShift 4s linear infinite;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Social Icon Container */
+.nexhaat-social-link {
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 9999px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  width: 42px;
+  height: 42px;
+  background: #ffffff;
+  color: #1e293b;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  animation: nexhaatSocialPopIn 0.4s ease both, nexhaatSocialRingColorShift 4s ease-in-out infinite alternate;
+}
+
+:root.dark .nexhaat-social-link {
+  background: #102947;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f3f6fc;
+}
+
+.nexhaat-social-link:hover {
+  transform: translateY(-3px) scale(1.08);
+  border-color: #059669;
+  box-shadow: 0 8px 18px -3px rgba(5, 150, 105, 0.35);
+}
+
+/* Action button with NexHaat Emerald & Azure Gradient */
+.nexhaat-btn-primary {
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #059669, #0284c7, #10b981, #059669);
+  background-size: 200% 200%;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.75rem 2.5rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: transform 120ms ease, box-shadow 0.25s ease;
+  box-shadow: 0 4px 14px 0 rgba(5, 150, 105, 0.39);
+  animation: nexhaatButtonGradientShift 5s ease-in-out infinite;
+  cursor: pointer;
+}
+
+.nexhaat-btn-primary:hover {
+  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.5);
+  transform: translateY(-1px);
+}
+
+.nexhaat-btn-primary:active {
+  transform: scale(0.97);
+}
+
+/* Ghost button on overlay */
+.nexhaat-btn-ghost {
+  border-radius: 9999px;
+  border: 2px solid #ffffff;
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 0.75rem 2.5rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+  animation: nexhaatGhostBorderShift 2.5s linear infinite;
+  cursor: pointer;
+}
+
+.nexhaat-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+.nexhaat-btn-ghost:active {
+  transform: scale(0.97);
+}
+
+/* Input field styling */
+.nexhaat-input-field {
+  background-color: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  padding: 0.625rem 1rem;
+  transition: all 0.25s ease;
+  animation: nexhaatInputFieldBorderShift 3.5s linear infinite;
+}
+
+:root.dark .nexhaat-input-field {
+  background-color: #102947;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.nexhaat-input-field:focus-within {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.2);
+  background-color: #ffffff;
+}
+
+:root.dark .nexhaat-input-field:focus-within {
+  background-color: #0b1f3a;
+  border-color: #10b981;
+}
+
+/* Password strength bar */
+.nexhaat-pw-strength-bar {
+  height: 5px;
+  background-color: #e2e8f0;
+  border-radius: 9999px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+:root.dark .nexhaat-pw-strength-bar {
+  background-color: #1e293b;
+}
+
+/* Reduced motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .nexhaat-auth-page,
+  .nexhaat-auth-page::before,
+  .nexhaat-auth-page::after,
+  .nexhaat-gradient-title,
+  .nexhaat-form-subtitle,
+  .nexhaat-social-link,
+  .nexhaat-btn-primary,
+  .nexhaat-btn-ghost,
+  .nexhaat-input-field {
+    animation: none !important;
+  }
+}
+
+/* Mobile responsive reflow (< 768px) */
+@media (max-width: 768px) {
+  .nexhaat-sliding-container {
+    min-height: auto;
+    padding-bottom: 1.5rem;
+  }
+
+  .nexhaat-form-container {
+    position: static;
+    width: 100% !important;
+    opacity: 1 !important;
+    transform: none !important;
+    padding: 1.75rem 1.25rem;
+    display: none;
+  }
+
+  .nexhaat-form-container.mobile-active {
+    display: flex;
+    animation: nexhaatFormItemSlideIn 0.3s ease forwards;
+  }
+
+  .nexhaat-overlay-container {
+    display: none !important;
+  }
+}

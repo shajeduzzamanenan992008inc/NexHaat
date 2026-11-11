@@ -1,4 +1,4 @@
-import { Category, Product, Promotion, Review, Notification, User, ProductQuestion, SponsoredCampaign } from '../types';
+import type { Category, Product, Promotion, Review, Notification, User, ProductQuestion, SponsoredCampaign } from '../types/index.ts';
 
 export const INITIAL_USERS: Record<string, User> = {
   customer: {

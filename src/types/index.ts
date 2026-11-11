@@ -103,7 +103,7 @@ export interface CartItem {
   quantity: number;
 }
 
-export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+export type OrderStatus = 'pending' | 'confirmed' | 'processing' | 'shipped' | 'out_for_delivery' | 'delivered' | 'cancelled';
 
 export interface OrderItem {
   product_id: number;
@@ -136,6 +136,7 @@ export interface Order {
   payment_method: 'cod' | 'bkash' | 'nagad' | 'card';
   payment_status: 'paid' | 'pending';
   status: OrderStatus;
+  delivery_status?: 'unassigned' | 'assigned' | 'picked_up' | 'out_for_delivery' | 'delivered' | 'failed';
   items: OrderItem[];
   subtotal: number;
   delivery_fee: number;
@@ -144,6 +145,8 @@ export interface Order {
   total_amount: number;
   rider_name?: string;
   rider_phone?: string;
+  delivery_otp?: string;
+  estimated_delivery_time?: string;
   return_status?: 'none' | 'requested' | 'approved' | 'rejected' | 'refunded';
   return_reason?: string;
   return_refund_ref?: string;

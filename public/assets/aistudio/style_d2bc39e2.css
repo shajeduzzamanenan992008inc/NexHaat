@@ -1,0 +1,725 @@
+﻿@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Montserrat', sans-serif;
+    background: linear-gradient(120deg, #0b1220, #1f3a85, #0b1220);
+    background-size: 320% 320%;
+    animation: animatedBackground 20s ease infinite;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    min-height: 100vh;
+    overflow: hidden;
+    position: relative;
+}
+
+body::before,
+body::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(110px);
+    opacity: 0.65;
+    pointer-events: none;
+}
+
+body::before {
+    width: 420px;
+    height: 420px;
+    background: rgba(99, 102, 241, 0.35);
+    top: -120px;
+    left: -100px;
+    animation: floatBlob 22s ease-in-out infinite alternate;
+}
+
+body::after {
+    width: 320px;
+    height: 320px;
+    background: rgba(56, 189, 248, 0.28);
+    bottom: -90px;
+    right: -90px;
+    animation: floatBlob 26s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes animatedBackground {
+    0% { background-position: 0% 50%; }
+    25% { background-position: 50% 100%; }
+    50% { background-position: 100% 50%; }
+    75% { background-position: 50% 0%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes floatBlob {
+    0% { transform: translate(0, 0) scale(1); }
+    50% { transform: translate(35px, -25px) scale(1.05); }
+    100% { transform: translate(-30px, 30px) scale(0.95); }
+}
+
+h1 {
+    font-weight: 700;
+    margin: 0 0 10px;
+    color: #333;
+}
+
+@keyframes titlePopIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes formItemSlideIn {
+    0% {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes socialPopIn {
+    0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.8);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes socialRingColorShift {
+    0% {
+        border-color: rgba(106, 17, 203, 0.35);
+        box-shadow: 0 0 0 rgba(106, 17, 203, 0);
+    }
+    50% {
+        border-color: rgba(37, 117, 252, 0.55);
+        box-shadow: 0 0 14px rgba(37, 117, 252, 0.28);
+    }
+    100% {
+        border-color: rgba(0, 201, 167, 0.5);
+        box-shadow: 0 0 14px rgba(0, 201, 167, 0.26);
+    }
+}
+
+@keyframes socialIconHueShift {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(360deg); }
+}
+
+@keyframes signInColorShift {
+    0% {
+        background-position: 0% 50%;
+    }
+    100% {
+        background-position: 200% 50%;
+    }
+}
+
+@keyframes buttonGradientShift {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+@keyframes buttonBorderShift {
+    0% { border-color: #6a11cb; }
+    50% { border-color: #2575fc; }
+    100% { border-color: #00c9a7; }
+}
+
+@keyframes ghostBorderShift {
+    0% {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    }
+    50% {
+        border-color: #7dd3fc;
+        box-shadow: 0 0 12px rgba(125, 211, 252, 0.45);
+    }
+    100% {
+        border-color: #6ee7b7;
+        box-shadow: 0 0 12px rgba(110, 231, 183, 0.45);
+    }
+}
+
+@keyframes ghostBackgroundShift {
+    0% {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+    50% {
+        background-color: rgba(173, 216, 255, 0.2);
+    }
+    100% {
+        background-color: rgba(163, 255, 227, 0.2);
+    }
+}
+
+@keyframes ghostTextShift {
+    0% {
+        color: #ffffff;
+    }
+    50% {
+        color: #7dd3fc;
+    }
+    100% {
+        color: #6ee7b7;
+    }
+}
+
+@keyframes inputFieldBorderShift {
+    0% {
+        background-color: rgba(238, 238, 238, 0.95);
+        border-color: rgba(106, 17, 203, 0.95);
+        box-shadow: 0 0 0 1px rgba(106, 17, 203, 0.28), 0 0 12px rgba(106, 17, 203, 0.2);
+    }
+    33% {
+        background-color: rgba(238, 245, 255, 0.95);
+        border-color: rgba(52, 152, 255, 0.95);
+        box-shadow: 0 0 0 1px rgba(52, 152, 255, 0.3), 0 0 12px rgba(52, 152, 255, 0.2);
+    }
+    66% {
+        background-color: rgba(238, 250, 241, 0.95);
+        border-color: rgba(46, 204, 113, 0.95);
+        box-shadow: 0 0 0 1px rgba(46, 204, 113, 0.3), 0 0 12px rgba(46, 204, 113, 0.2);
+    }
+    100% {
+        background-color: rgba(238, 238, 238, 0.95);
+        border-color: rgba(106, 17, 203, 0.95);
+        box-shadow: 0 0 0 1px rgba(106, 17, 203, 0.28), 0 0 12px rgba(106, 17, 203, 0.2);
+    }
+}
+
+@keyframes inputBorderShift {
+    0% {
+        box-shadow: inset 0 0 0 1px rgba(106, 17, 203, 0.15);
+    }
+    50% {
+        box-shadow: inset 0 0 0 1px rgba(37, 117, 252, 0.25);
+    }
+    100% {
+        box-shadow: inset 0 0 0 1px rgba(0, 201, 167, 0.2);
+    }
+}
+
+@keyframes formBorderShift {
+    0% {
+        border-color: rgba(106, 17, 203, 0.55);
+        box-shadow: inset 0 0 0 1px rgba(106, 17, 203, 0.22);
+    }
+    33% {
+        border-color: rgba(37, 117, 252, 0.55);
+        box-shadow: inset 0 0 0 1px rgba(37, 117, 252, 0.22);
+    }
+    66% {
+        border-color: rgba(0, 201, 167, 0.55);
+        box-shadow: inset 0 0 0 1px rgba(0, 201, 167, 0.22);
+    }
+    100% {
+        border-color: rgba(106, 17, 203, 0.55);
+        box-shadow: inset 0 0 0 1px rgba(106, 17, 203, 0.22);
+    }
+}
+
+@keyframes linkColorShift {
+    0% { color: #6a11cb; }
+    50% { color: #2575fc; }
+    100% { color: #00a99d; }
+}
+
+@keyframes forgotTextColorShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+@keyframes subtitleColorShift {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+p {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0.5px;
+    margin: 20px 0 30px;
+    color: #fff;
+}
+
+span {
+    font-size: 12px;
+    color: #777;
+    margin-bottom: 15px;
+}
+
+.form-subtitle {
+    background: linear-gradient(90deg, #6a11cb, #2575fc, #00c9a7, #6a11cb);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: formItemSlideIn 0.45s ease forwards, subtitleColorShift 3s linear infinite;
+}
+
+a {
+    color: #333;
+    font-size: 14px;
+    text-decoration: none;
+    margin: 15px 0;
+    transition: color 0.3s ease;
+}
+
+a.forgot-password:hover {
+    color: #6a11cb;
+    text-decoration: underline;
+}
+
+a.forgot-password {
+    background: linear-gradient(90deg, #6a11cb, #2575fc, #00c9a7, #6a11cb);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+}
+
+button {
+    border-radius: 30px;
+    border: 1px solid #6a11cb;
+    background: linear-gradient(90deg, #6a11cb, #2575fc, #00c9a7, #6a11cb);
+    background-size: 200% 200%;
+    color: #FFFFFF;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 12px 45px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: transform 80ms ease-in, box-shadow 0.3s ease;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+button:hover {
+    box-shadow: 0 8px 15px rgba(17, 24, 39, 0.25);
+}
+
+button:active {
+    transform: scale(0.95);
+}
+
+button.ghost {
+    background: transparent;
+    border-color: #FFFFFF;
+    border-width: 2px;
+    box-shadow: none;
+    animation: ghostBorderShift 2.2s linear infinite;
+}
+
+form {
+    background-color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0 50px;
+    height: 100%;
+    text-align: center;
+    border: 2px solid rgba(106, 17, 203, 0.55);
+    animation: formBorderShift 3.2s linear infinite;
+}
+
+input {
+    background-color: #eee;
+    border: none;
+    padding: 12px 15px;
+    margin: 8px 0;
+    width: 100%;
+    border-radius: 8px;
+    outline: none;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+input:focus {
+    background-color: #e2e8f0;
+    transform: translateY(-2px);
+}
+
+.social-container {
+    margin: 15px 0;
+}
+
+.social-container a {
+    border: 1px solid #DDDDDD;
+    border-radius: 50%;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 5px;
+    height: 40px;
+    width: 40px;
+    color: #333;
+    background: #ffffff;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    animation: socialPopIn 0.45s ease both, socialRingColorShift 3.8s ease-in-out infinite alternate;
+}
+
+.social-container a:nth-child(1) { animation-delay: 0.12s, 0s; }
+.social-container a:nth-child(2) { animation-delay: 0.18s, 0.35s; }
+.social-container a:nth-child(3) { animation-delay: 0.24s, 0.7s; }
+
+.social-icon {
+    width: 16px;
+    height: 16px;
+    display: block;
+    transition: transform 0.25s ease;
+    animation: socialIconHueShift 6s linear infinite;
+}
+
+.social-container a:hover {
+    border-color: #6a11cb;
+    box-shadow: 0 8px 16px rgba(106, 17, 203, 0.22);
+    transform: translateY(-3px) scale(1.06);
+}
+
+.social-container a:hover .social-icon {
+    transform: scale(1.12);
+}
+
+.social-container a[data-provider="google"] {
+    color: #333;
+}
+
+.social-container a[data-provider="apple"],
+.social-container a[data-provider="github"] {
+    color: #111827;
+}
+
+/* =========================================
+   CONTAINER & SLIDING LOGIC
+   ========================================= */
+.container {
+    background-color: #fff;
+    border-radius: 20px;
+    box-shadow: 0 14px 28px rgba(0,0,0,0.1), 0 10px 10px rgba(0,0,0,0.1);
+    position: relative;
+    overflow: hidden;
+    width: 768px;
+    max-width: 100%;
+    min-height: 480px;
+}
+
+.form-container {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    transition: all 0.6s ease-in-out;
+}
+
+.form-container h1 {
+    animation: titlePopIn 0.6s ease both;
+}
+
+.form-container form > * {
+    opacity: 0;
+    animation: formItemSlideIn 0.45s ease forwards;
+}
+
+.form-container form > .input-field {
+    opacity: 1;
+    animation: formItemSlideIn 0.45s ease forwards, inputFieldBorderShift 2.8s linear infinite;
+}
+
+.form-container form > :nth-child(1) { animation-delay: 0.05s; }
+.form-container form > :nth-child(2) { animation-delay: 0.1s; }
+.form-container form > :nth-child(3) { animation-delay: 0.15s; }
+.form-container form > :nth-child(4) { animation-delay: 0.2s; }
+.form-container form > :nth-child(5) { animation-delay: 0.25s; }
+.form-container form > :nth-child(6) { animation-delay: 0.3s; }
+.form-container form > :nth-child(7) { animation-delay: 0.35s; }
+.form-container form > :nth-child(8) { animation-delay: 0.4s; }
+.form-container form > :nth-child(9) { animation-delay: 0.45s; }
+.form-container form > :nth-child(10) { animation-delay: 0.5s; }
+
+/* Keep subtitle gradient color animation after generic child animation override. */
+.form-container form > .form-subtitle {
+    animation: formItemSlideIn 0.45s ease forwards, subtitleColorShift 3s linear infinite;
+}
+
+#loginForm .input-field:nth-of-type(1) { animation-delay: 0.2s, 0s; }
+#loginForm .input-field:nth-of-type(2) { animation-delay: 0.25s, 0s; }
+#signupForm .input-field:nth-of-type(1) { animation-delay: 0.2s, 0s; }
+#signupForm .input-field:nth-of-type(2) { animation-delay: 0.25s, 0s; }
+#signupForm .input-field:nth-of-type(3) { animation-delay: 0.3s, 0s; }
+
+.container:not(.right-panel-active) .sign-up-container form > * {
+    animation: none;
+    opacity: 0;
+}
+
+.container.right-panel-active .sign-up-container form > * {
+    animation: formItemSlideIn 0.45s ease forwards;
+}
+
+.container.right-panel-active .sign-up-container form > .form-subtitle {
+    animation: formItemSlideIn 0.45s ease forwards, subtitleColorShift 3s linear infinite;
+}
+
+.container.right-panel-active .sign-up-container form > .input-field {
+    animation: formItemSlideIn 0.45s ease forwards, inputFieldBorderShift 2.8s linear infinite;
+}
+
+.container.right-panel-active .sign-up-container form > button {
+    animation: formItemSlideIn 0.45s ease 0.4s forwards, buttonGradientShift 3.4s ease-in-out infinite, buttonBorderShift 3.4s ease-in-out infinite;
+}
+
+.container.right-panel-active .sign-up-container h1 {
+    animation: titlePopIn 0.6s ease both, signInColorShift 2.8s linear infinite;
+}
+
+.sign-in-container h1 {
+    background: linear-gradient(90deg, #6a11cb, #2575fc, #00c9a7, #6a11cb);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: formItemSlideIn 0.45s ease 0.05s forwards, signInColorShift 2.8s linear infinite;
+}
+
+.sign-up-container h1 {
+    background: linear-gradient(90deg, #6a11cb, #2575fc, #00c9a7, #6a11cb);
+    background-size: 200% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    animation: titlePopIn 0.6s ease both, signInColorShift 2.8s linear infinite;
+}
+
+.form-container form > button {
+    animation: formItemSlideIn 0.45s ease 0.4s forwards, buttonGradientShift 3.4s ease-in-out infinite, buttonBorderShift 3.4s ease-in-out infinite;
+}
+
+.form-container form > a.forgot-password {
+    animation: formItemSlideIn 0.45s ease 0.3s forwards, forgotTextColorShift 2.8s linear infinite;
+}
+
+/* Sign In sits on the left */
+.sign-in-container {
+    left: 0;
+    width: 50%;
+    z-index: 2;
+}
+
+/* Sign Up sits on the left underneath, but will slide right */
+.sign-up-container {
+    left: 0;
+    width: 50%;
+    opacity: 0;
+    z-index: 1;
+}
+
+/* When 'right-panel-active' is applied to the main container via JS: 
+  1. Move Sign In to the right
+  2. Move Sign Up to the right, fade it in, and bring it to the front
+*/
+.container.right-panel-active .sign-in-container {
+    transform: translateX(100%);
+}
+
+.container.right-panel-active .sign-up-container {
+    transform: translateX(100%);
+    opacity: 1;
+    z-index: 5;
+    animation: show 0.6s;
+}
+
+@keyframes show {
+    0%, 49.99% { opacity: 0; z-index: 1; }
+    50%, 100% { opacity: 1; z-index: 5; }
+}
+
+/* =========================================
+   OVERLAY STYLING & ANIMATION
+   ========================================= */
+.overlay-container {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 50%;
+    height: 100%;
+    overflow: hidden;
+    transition: transform 0.6s ease-in-out;
+    z-index: 100;
+}
+
+.container.right-panel-active .overlay-container {
+    transform: translateX(-100%);
+}
+
+.overlay {
+    background: linear-gradient(to right, #6a11cb, #2575fc);
+    background-repeat: no-repeat;
+    background-size: cover;
+    background-position: 0 0;
+    color: #FFFFFF;
+    position: relative;
+    left: -100%;
+    height: 100%;
+    width: 200%; /* Double width so it can slide */
+    transform: translateX(0);
+    transition: transform 0.6s ease-in-out;
+}
+
+.container.right-panel-active .overlay {
+    transform: translateX(50%);
+}
+
+.overlay-panel {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 0 40px;
+    text-align: center;
+    top: 0;
+    height: 100%;
+    width: 50%;
+    transform: translateX(0);
+    transition: transform 0.6s ease-in-out;
+}
+
+.overlay-left {
+    transform: translateX(-20%);
+}
+
+.container.right-panel-active .overlay-left {
+    transform: translateX(0);
+}
+
+.overlay-right {
+    right: 0;
+    transform: translateX(0);
+}
+
+.container.right-panel-active .overlay-right {
+    transform: translateX(20%);
+}
+/* Icons inside inputs */
+.input-field {
+    background-color: #eee;
+    margin: 8px 0;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid rgba(106, 17, 203, 0.95);
+    display: flex;
+    align-items: center;
+    padding: 0 15px;
+    animation: inputFieldBorderShift 2.8s linear infinite;
+}
+
+.input-field i {
+    color: #888;
+}
+
+.input-field input {
+    background: transparent;
+    margin: 0;
+    flex: 1;
+    border: 0;
+    outline: 0;
+}
+
+.toggle-password {
+    border: 0;
+    background: transparent;
+    color: #888;
+    cursor: pointer;
+    padding: 0;
+    margin-left: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.toggle-password[aria-pressed="true"] {
+    color: #2575fc;
+}
+
+.toggle-password:focus-visible {
+    outline: 2px solid rgba(106, 17, 203, 0.45);
+    outline-offset: 3px;
+}
+
+/* Password Strength Meter */
+.pw-strength {
+    width: 100%;
+    height: 4px;
+    background-color: #e0e0e0;
+    margin: 5px 0;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.pw-bar {
+    width: 0%;
+    height: 100%;
+    transition: width 0.4s ease, background-color 0.4s ease;
+}
+
+/* Terms and Conditions checkbox */
+.terms {
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    margin-top: 10px;
+    gap: 5px;
+}
+
+.terms input {
+    width: auto;
+    margin: 0;
+}
+
+.terms label span {
+    color: #6a11cb;
+    cursor: pointer;
+    font-weight: 600;
+}
+.site-link {
+    margin-top: 18px;
+    color: #fff;
+    font-size: 13px;
+}
+
+.site-link a {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.site-link a:hover {
+    color: #e2e8f0;
+}
+
+.login-error {
+    color: #e11d48;
+    font-size: 0.92rem;
+    margin: 10px 0 0;
+    min-height: 1.2em;
+}

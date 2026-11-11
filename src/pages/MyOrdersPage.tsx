@@ -10,19 +10,21 @@ import {
 } from '../lib/orderFilters';
 import { 
   Package, Clock, CheckCircle2, XCircle, RotateCcw, 
-  ChevronDown, ChevronUp, ShoppingBag, Truck, Phone, AlertCircle,
+  ChevronDown, ChevronUp, ShoppingBag, Truck, Bike, Phone, AlertCircle,
   Search, X, SlidersHorizontal, Calendar, ArrowUpDown, Filter
 } from 'lucide-react';
 import {
   fetchMarketplaceOrderTimeline,
   OrderTimelineEvent,
 } from '../lib/marketplaceApi';
+import { OrderTrackingVisualizer } from '../components/OrderTrackingVisualizer';
 
 export const MyOrdersPage: React.FC = () => {
   const { 
     orders, 
     cancelOrder, 
     requestOrderReturn, 
+    updateOrderStatus,
     addToCart, 
     products, 
     formatPrice, 
@@ -122,11 +124,18 @@ export const MyOrdersPage: React.FC = () => {
             <span>{t('Cancelled', 'বাতিল')}</span>
           </span>
         );
+      case 'out_for_delivery':
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
+            <Bike className="w-3.5 h-3.5" />
+            <span>{t('Out for Delivery', 'ডেলিভারিতে রয়েছে')}</span>
+          </span>
+        );
       case 'shipped':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">
             <Truck className="w-3.5 h-3.5" />
-            <span>{t('Out with Rider', 'রাইডারের কাছে')}</span>
+            <span>{t('In Transit', 'চলমান')}</span>
           </span>
         );
       case 'processing':
@@ -158,7 +167,7 @@ export const MyOrdersPage: React.FC = () => {
     { id: 'all', label: t('All Orders', 'সব অর্ডার'), count: statusCounts.all },
     { id: 'pending', label: t('Pending', 'অপেক্ষমাণ'), count: statusCounts.pending },
     { id: 'processing', label: t('Processing', 'প্রক্রিয়াধীন'), count: statusCounts.processing + statusCounts.confirmed },
-    { id: 'shipped', label: t('In Transit', 'চলমান'), count: statusCounts.shipped },
+    { id: 'shipped', label: t('In Transit', 'চলমান'), count: statusCounts.shipped + statusCounts.out_for_delivery },
     { id: 'delivered', label: t('Delivered', 'ডেলিভারিকৃত'), count: statusCounts.delivered },
     { id: 'cancelled', label: t('Cancelled', 'বাতিলকৃত'), count: statusCounts.cancelled },
   ];
@@ -402,6 +411,11 @@ export const MyOrdersPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Real-time Order Tracking Visualization - Compact Progress Bar */}
+                <div className="p-4 sm:p-5 bg-white border-b border-slate-100">
+                  <OrderTrackingVisualizer order={order} compact={true} />
+                </div>
+
                 {/* Expanded Details */}
                 {isExpanded && (
                   <div className="p-5 sm:p-6 space-y-5">
@@ -418,28 +432,18 @@ export const MyOrdersPage: React.FC = () => {
                       </div>
                     )}
 
-                    {/* Rider info if out with rider */}
-                    {order.rider_name && (
-                      <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 text-xs flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <Truck className="w-4 h-4 text-primary" />
-                          <div>
-                            <span className="font-bold text-ink">{t('Assigned Express Rider:', 'নিযুক্ত এক্সপ্রেস রাইডার:')}</span>
-                            <span className="text-slate-600 ml-1">{order.rider_name}</span>
-                          </div>
-                        </div>
-                        <a
-                          href={`tel:${order.rider_phone}`}
-                          className="px-3 py-1 rounded-lg bg-primary text-white text-[11px] font-bold flex items-center gap-1"
-                        >
-                          <Phone className="w-3 h-3" />
-                          <span>{t('Call Rider', 'ফোন করুন')}</span>
-                        </a>
-                      </div>
-                    )}
+                    {/* Real-time Order Tracking Visualization - Full Interactive 5-Step Stepper */}
+                    <OrderTrackingVisualizer
+                      order={order}
+                      timelineEvents={timelines[order.order_number]}
+                      onStatusChange={(newStatus) => updateOrderStatus(order.order_number, newStatus)}
+                    />
 
                     {/* Item list */}
                     <div className="divide-y divide-slate-100">
+                      <h4 className="text-xs font-black uppercase text-slate-500 tracking-wider pb-2">
+                        {t('Ordered Items', 'অর্ডারকৃত পণ্যসমূহ')} ({order.items.length})
+                      </h4>
                       {order.items.map((item, idx) => (
                         <div key={idx} className="py-2.5 flex items-center justify-between gap-3 text-xs">
                           <div className="flex items-center gap-3">
@@ -458,61 +462,6 @@ export const MyOrdersPage: React.FC = () => {
                           <span className="font-bold text-ink">{formatPrice(item.total_price)}</span>
                         </div>
                       ))}
-                    </div>
-
-                    {/* Order tracking timeline */}
-                    <div className="rounded-2xl border border-slate-100 bg-slate-50/60 p-4">
-                      <h4 className="text-xs font-black text-ink uppercase tracking-wide mb-3">
-                        {t('Order Tracking Timeline', 'অর্ডার ট্র্যাকিং টাইমলাইন')}
-                      </h4>
-                      {timelineLoading[order.order_number] ? (
-                        <p className="text-xs text-muted" role="status">
-                          {t('Loading timeline…', 'টাইমলাইন লোড হচ্ছে…')}
-                        </p>
-                      ) : timelineErrors[order.order_number] ? (
-                        <p className="text-xs text-danger" role="alert">
-                          {timelineErrors[order.order_number]}
-                        </p>
-                      ) : (timelines[order.order_number] || []).length === 0 ? (
-                        <p className="text-xs text-muted">
-                          {t('No tracking events recorded yet.', 'এখনো কোনো ট্র্যাকিং ইভেন্ট নেই।')}
-                        </p>
-                      ) : (
-                        <ol className="space-y-3">
-                          {(timelines[order.order_number] || []).map((event) => (
-                            <li
-                              key={event.id}
-                              className="relative pl-5 border-l-2 border-slate-200 motion-safe:transition-colors"
-                            >
-                              <span
-                                className="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full bg-primary"
-                                aria-hidden="true"
-                              />
-                              <p className="text-xs font-bold text-ink">
-                                {event.description ||
-                                  (event.new_status || event.event_type).replace(/_/g, ' ')}
-                              </p>
-                              <p className="text-[11px] text-muted">
-                                {new Date(event.created_at).toLocaleString()}
-                                {event.actor_role ? ` • ${event.actor_role}` : ''}
-                              </p>
-                              {(event.carrier || event.tracking_reference) && (
-                                <p className="text-[11px] text-slate-600">
-                                  {[event.carrier, event.tracking_reference]
-                                    .filter(Boolean)
-                                    .join(' • ')}
-                                </p>
-                              )}
-                              {event.estimated_delivery_at && (
-                                <p className="text-[11px] text-slate-600">
-                                  {t('Estimated delivery:', 'আনুমানিক ডেলিভারি:')}{' '}
-                                  {new Date(event.estimated_delivery_at).toLocaleDateString()}
-                                </p>
-                              )}
-                            </li>
-                          ))}
-                        </ol>
-                      )}
                     </div>
 
                     {/* Address & payment details */}

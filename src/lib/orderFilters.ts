@@ -21,6 +21,7 @@ export interface OrderStatusCounts {
   confirmed: number;
   processing: number;
   shipped: number;
+  out_for_delivery: number;
   delivered: number;
   cancelled: number;
   active: number;
@@ -36,12 +37,13 @@ export function getOrderStatusCounts(orders: Order[]): OrderStatusCounts {
     confirmed: 0,
     processing: 0,
     shipped: 0,
+    out_for_delivery: 0,
     delivered: 0,
     cancelled: 0,
     active: 0,
   };
 
-  const activeStatuses: OrderStatus[] = ['pending', 'confirmed', 'processing', 'shipped'];
+  const activeStatuses: OrderStatus[] = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery'];
 
   for (const order of orders) {
     if (order.status in counts) {
@@ -74,7 +76,7 @@ export function filterOrders(orders: Order[], options: OrderFilterOptions = {}):
       // 1. Status Filter
       if (status !== 'all') {
         if (status === 'active') {
-          const activeStatuses: OrderStatus[] = ['pending', 'confirmed', 'processing', 'shipped'];
+          const activeStatuses: OrderStatus[] = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery'];
           if (!activeStatuses.includes(order.status)) return false;
         } else if (order.status !== status) {
           return false;

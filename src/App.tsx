@@ -46,6 +46,9 @@ const AdminPortalPage = React.lazy(() =>
 const SupportPage = React.lazy(() =>
   import('./pages/SupportPage').then(({ SupportPage }) => ({ default: SupportPage })),
 );
+const LoginPage = React.lazy(() =>
+  import('./pages/LoginPage').then(({ LoginPage }) => ({ default: LoginPage })),
+);
 
 import { SplashScreen } from './components/SplashScreen';
 import { ScrollProgressBar } from './components/ScrollProgressBar';
@@ -97,6 +100,8 @@ const AppContent: React.FC = () => {
         return <AdminPortalPage />;
       case 'support':
         return <SupportPage />;
+      case 'login':
+        return <LoginPage />;
       default:
         return <HomePage />;
     }

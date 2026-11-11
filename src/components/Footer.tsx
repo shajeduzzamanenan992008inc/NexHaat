@@ -114,6 +114,11 @@ export const Footer: React.FC = () => {
                 {t('Order Tracking', 'অর্ডার ট্র্যাকিং')}
               </button>
             </li>
+            <li>
+              <button onClick={() => setCurrentView('login')} className="marketplace-footer-link">
+                {t('Account Login / Sign Up', 'অ্যাকাউন্ট লগইন / সাইন আপ')}
+              </button>
+            </li>
           </ul>
         </div>
 

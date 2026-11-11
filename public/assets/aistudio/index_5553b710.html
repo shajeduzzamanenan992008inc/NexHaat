@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enan Web — Login</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon.png" type="image/png">
+    <link rel="alternate icon" href="favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="container" id="container">
+        
+        <div class="form-container sign-in-container">
+            <form id="loginForm">
+                <h1>Sign in</h1>
+                <div class="social-container">
+                    <a href="#" class="social" data-provider="google" aria-label="Sign in with Google">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.8 3.2 14.6 2.2 12 2.2 6.8 2.2 2.6 6.4 2.6 11.6s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z"/>
+                            <path fill="#4285F4" d="M3.5 7.7l3.2 2.4C7.5 8.3 9.6 6.6 12 6.6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.8 3.2 14.6 2.2 12 2.2 8.3 2.2 5 4.3 3.5 7.7z"/>
+                            <path fill="#FBBC05" d="M12 21c2.5 0 4.6-.8 6.1-2.2l-2.8-2.3c-.8.6-1.9 1.1-3.3 1.1-2.4 0-4.4-1.6-5.2-3.8l-3.2 2.5C5 19.1 8.2 21 12 21z"/>
+                            <path fill="#34A853" d="M3.5 7.7C2.9 8.8 2.6 10.2 2.6 11.6s.3 2.8.9 3.9l3.2-2.5c-.2-.5-.3-1-.3-1.5s.1-1 .3-1.5L3.5 7.7z"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="social" data-provider="apple" aria-label="Sign in with Apple">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M16.2 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.6-1.6-3.1-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.5-.8-2.5-.8-1.3 0-2.5.7-3.1 1.8-1.3 2.2-.3 5.4.9 7.1.6.9 1.3 1.9 2.3 1.9 1 0 1.3-.6 2.4-.6 1.1 0 1.4.6 2.4.6 1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-1.9-.7-1.9-2.1zM14 6.7c.5-.6.9-1.5.8-2.3-.8 0-1.7.5-2.2 1.1-.5.5-.9 1.5-.8 2.3.9.1 1.7-.4 2.2-1.1z"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="social" data-provider="github" aria-label="Sign in with GitHub">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M12 .5C5.6.5.5 5.7.5 12.2c0 5.2 3.4 9.6 8.1 11.1.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.3 1.8 1.3 1.1 1.9 2.8 1.4 3.5 1.1.1-.8.4-1.4.8-1.7-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2 1-.3 2-.4 3-.4s2.1.1 3 .4c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.3 2.8.1 3.1.8.9 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6 4.7-1.6 8.1-5.9 8.1-11.1C23.5 5.7 18.4.5 12 .5z"/>
+                        </svg>
+                    </a>
+                </div>
+                <span class="form-subtitle">or use your account</span>
+                <div class="input-field">
+                    <i class="fas fa-at"></i>
+                    <input type="email" id="loginEmail" placeholder="Email" required />
+                </div>
+
+                <div class="input-field">
+                    <i class="fas fa-key"></i>
+                    <input type="password" id="loginPassword" placeholder="Password" required />
+                    <button type="button" class="toggle-password" data-target="loginPassword" aria-label="Show password" aria-pressed="false">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+                <a href="#" class="forgot-password">Forgot your password?</a>
+                <p class="login-error" id="loginError"></p>
+                <button type="submit">Sign In</button>
+            </form>
+        </div>
+
+        <div class="form-container sign-up-container">
+            <form id="signupForm">
+                <h1>Create Account</h1>
+                <div class="social-container">
+                    <a href="#" class="social" data-provider="google" aria-label="Sign up with Google">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.5 3.9-5.5 3.9-3.3 0-6-2.7-6-6s2.7-6 6-6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.8 3.2 14.6 2.2 12 2.2 6.8 2.2 2.6 6.4 2.6 11.6s4.2 9.4 9.4 9.4c5.4 0 9-3.8 9-9.2 0-.6-.1-1.1-.2-1.6H12z"/>
+                            <path fill="#4285F4" d="M3.5 7.7l3.2 2.4C7.5 8.3 9.6 6.6 12 6.6c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.8 3.2 14.6 2.2 12 2.2 8.3 2.2 5 4.3 3.5 7.7z"/>
+                            <path fill="#FBBC05" d="M12 21c2.5 0 4.6-.8 6.1-2.2l-2.8-2.3c-.8.6-1.9 1.1-3.3 1.1-2.4 0-4.4-1.6-5.2-3.8l-3.2 2.5C5 19.1 8.2 21 12 21z"/>
+                            <path fill="#34A853" d="M3.5 7.7C2.9 8.8 2.6 10.2 2.6 11.6s.3 2.8.9 3.9l3.2-2.5c-.2-.5-.3-1-.3-1.5s.1-1 .3-1.5L3.5 7.7z"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="social" data-provider="apple" aria-label="Sign up with Apple">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M16.2 12.8c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.6-1.6-3.1-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.5-.8-2.5-.8-1.3 0-2.5.7-3.1 1.8-1.3 2.2-.3 5.4.9 7.1.6.9 1.3 1.9 2.3 1.9 1 0 1.3-.6 2.4-.6 1.1 0 1.4.6 2.4.6 1 0 1.7-.9 2.3-1.8.7-1 1-2 1-2.1-.1 0-1.9-.7-1.9-2.1zM14 6.7c.5-.6.9-1.5.8-2.3-.8 0-1.7.5-2.2 1.1-.5.5-.9 1.5-.8 2.3.9.1 1.7-.4 2.2-1.1z"/>
+                        </svg>
+                    </a>
+                    <a href="#" class="social" data-provider="github" aria-label="Sign up with GitHub">
+                        <svg class="social-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <path fill="currentColor" d="M12 .5C5.6.5.5 5.7.5 12.2c0 5.2 3.4 9.6 8.1 11.1.6.1.8-.3.8-.6v-2.3c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.8 1.3 1.8 1.3 1.1 1.9 2.8 1.4 3.5 1.1.1-.8.4-1.4.8-1.7-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2 1-.3 2-.4 3-.4s2.1.1 3 .4c2.3-1.5 3.3-1.2 3.3-1.2.7 1.6.3 2.8.1 3.1.8.9 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.4 5.8.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6 4.7-1.6 8.1-5.9 8.1-11.1C23.5 5.7 18.4.5 12 .5z"/>
+                        </svg>
+                    </a>
+                </div>
+                <span class="form-subtitle">or use your email for registration with Google, GitHub, or Apple</span>
+
+                <div class="input-field">
+                    <i class="fas fa-id-badge"></i>
+                    <input type="text" id="signupName" placeholder="Full Name" required />
+                </div>
+
+                <div class="input-field">
+                    <i class="fas fa-at"></i>
+                    <input type="email" id="signupEmail" placeholder="Email" required />
+                </div>
+
+                <div class="input-field">
+                    <i class="fas fa-shield-halved"></i>
+                    <input type="password" id="signupPass" placeholder="Password" required />
+                    <button type="button" class="toggle-password" data-target="signupPass" aria-label="Show password" aria-pressed="false">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+
+                <div class="pw-strength">
+                    <div class="pw-bar" id="pwBar"></div>
+                </div>
+                <span id="pwText" style="font-size: 10px; margin-top: -5px;">Strength: Enter password</span>
+
+                <div class="terms">
+                    <input type="checkbox" id="terms" required>
+                    <label for="terms">I agree to the <span>Terms & Conditions</span></label>
+                </div>
+
+                <button type="submit">Sign Up</button>
+            </form>
+        </div>
+
+        <div class="overlay-container">
+            <div class="overlay">
+                <div class="overlay-panel overlay-left">
+                    <h1>Welcome Back!</h1>
+                    <p>To keep connected with us please login with your personal info.</p>
+                    <button class="ghost" id="signIn">Sign In</button>
+                </div>
+                <div class="overlay-panel overlay-right">
+                    <h1>Hello, Friend!</h1>
+                    <p>Enter your personal details and start your journey with us.</p>
+                    <button class="ghost" id="signUp">Sign Up</button>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

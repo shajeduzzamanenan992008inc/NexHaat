@@ -615,10 +615,15 @@ export const Navbar: React.FC = () => {
               )}
             </div>
 
-            {/* Google Firebase Auth */}
             <button
               type="button"
-              onClick={() => setIsFlaskAuthPanelOpen(true)}
+              onClick={() => {
+                if (flaskUser) {
+                  setIsFlaskAuthPanelOpen(true);
+                } else {
+                  setCurrentView('login');
+                }
+              }}
               className="marketplace-action-button flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-md border border-blue-200 bg-white/10 px-2 py-1 text-xs font-semibold text-white transition-colors hover:bg-white/20"
               title="Sign in with the authoritative Flask marketplace session"
               aria-label={flaskUser ? `Marketplace account: ${flaskUser.email}` : t('NexHaat Login', 'NexHaat লগইন')}

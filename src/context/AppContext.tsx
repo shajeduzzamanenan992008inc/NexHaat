@@ -63,7 +63,8 @@ export type AppView =
   | 'seller-portal' 
   | 'rider-portal' 
   | 'admin-portal' 
-  | 'support';
+  | 'support'
+  | 'login';
 
 interface ToastMessage {
   id: string;
@@ -219,7 +220,14 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Navigation
-  const [currentView, setCurrentView] = useState<AppView>('home');
+  const [currentView, setCurrentView] = useState<AppView>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const v = params.get('view');
+      if (v) return v as AppView;
+    } catch {}
+    return 'home';
+  });
   const [selectedProductSlug, setSelectedProductSlug] = useState<string | null>(null);
   const [activeCategorySlug, setActiveCategorySlug] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -539,9 +547,136 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saved ? JSON.parse(saved) : [];
   });
 
+  const INITIAL_SAMPLE_ORDERS: Order[] = [
+  {
+    id: 'ord-live-01',
+    order_number: 'NH-2026-4829',
+    created_at: new Date(Date.now() - 45 * 60 * 1000).toISOString(),
+    customer_name: 'Tanvir Rahman',
+    customer_phone: '+8801711223344',
+    customer_email: 'tanvir.rahman@example.com',
+    delivery_address: {
+      division: 'Dhaka',
+      district: 'Dhaka',
+      thana: 'Dhanmondi',
+      street: 'Flat 4B, House 18, Road 7',
+    },
+    delivery_speed: 'express',
+    payment_method: 'bkash',
+    payment_status: 'paid',
+    status: 'shipped',
+    delivery_status: 'out_for_delivery',
+    rider_name: 'Kamal Hossain',
+    rider_phone: '+8801819556677',
+    delivery_otp: '4829',
+    items: [
+      {
+        product_id: 1,
+        product_name: 'Fresh Himsagar Mango (হিমসাগর আম)',
+        seller_id: 1,
+        seller_name: 'Dhaka Fresh & Agro Haat',
+        image: 'https://images.unsplash.com/photo-1553279768-865429fa0078?auto=format&fit=crop&w=400&q=80',
+        unit_price: 340,
+        quantity: 2,
+        total_price: 680,
+      },
+      {
+        product_id: 5,
+        product_name: 'Pure Sundarban Honey (সুন্দরবনের প্রাকৃতিক মধু)',
+        seller_id: 1,
+        seller_name: 'Dhaka Fresh & Agro Haat',
+        image: 'https://images.unsplash.com/photo-1587049352846-4a222e784d38?auto=format&fit=crop&w=400&q=80',
+        unit_price: 620,
+        quantity: 1,
+        total_price: 620,
+      },
+    ],
+    subtotal: 1300,
+    delivery_fee: 60,
+    discount_amount: 50,
+    total_amount: 1310,
+  },
+  {
+    id: 'ord-live-02',
+    order_number: 'NH-2026-3190',
+    created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+    customer_name: 'Tanvir Rahman',
+    customer_phone: '+8801711223344',
+    customer_email: 'tanvir.rahman@example.com',
+    delivery_address: {
+      division: 'Dhaka',
+      district: 'Dhaka',
+      thana: 'Dhanmondi',
+      street: 'Flat 4B, House 18, Road 7',
+    },
+    delivery_speed: 'standard',
+    payment_method: 'cod',
+    payment_status: 'pending',
+    status: 'processing',
+    delivery_status: 'unassigned',
+    items: [
+      {
+        product_id: 3,
+        product_name: 'Premium Kalijeera Rice (কালিজিরা সুগন্ধি চাল)',
+        seller_id: 2,
+        seller_name: 'Bengal Organics',
+        image: 'https://images.unsplash.com/photo-1586201375761-83865001e31c?auto=format&fit=crop&w=400&q=80',
+        unit_price: 180,
+        quantity: 3,
+        total_price: 540,
+      },
+    ],
+    subtotal: 540,
+    delivery_fee: 50,
+    discount_amount: 0,
+    total_amount: 590,
+  },
+  {
+    id: 'ord-live-03',
+    order_number: 'NH-2026-1052',
+    created_at: new Date(Date.now() - 28 * 60 * 60 * 1000).toISOString(),
+    customer_name: 'Tanvir Rahman',
+    customer_phone: '+8801711223344',
+    customer_email: 'tanvir.rahman@example.com',
+    delivery_address: {
+      division: 'Dhaka',
+      district: 'Dhaka',
+      thana: 'Dhanmondi',
+      street: 'Flat 4B, House 18, Road 7',
+    },
+    delivery_speed: 'express',
+    payment_method: 'card',
+    payment_status: 'paid',
+    status: 'delivered',
+    delivery_status: 'delivered',
+    items: [
+      {
+        product_id: 2,
+        product_name: 'Organic Deshi Eggs (দেশি মুরগির ডিম - ১২ পিস)',
+        seller_id: 1,
+        seller_name: 'Dhaka Fresh & Agro Haat',
+        image: 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?auto=format&fit=crop&w=400&q=80',
+        unit_price: 210,
+        quantity: 2,
+        total_price: 420,
+      },
+    ],
+    subtotal: 420,
+    delivery_fee: 60,
+    discount_amount: 0,
+    total_amount: 480,
+  },
+];
+
   const [orders, setOrders] = useState<Order[]>(() => {
     const saved = localStorage.getItem("nexhaat_orders");
-    return saved ? JSON.parse(saved) : [];
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+    }
+    return INITIAL_SAMPLE_ORDERS;
   });
 
   const [lastConfirmedOrder, setLastConfirmedOrder] = useState<Order | null>(null);
@@ -1092,19 +1227,30 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ) => {
     setOrders(prev =>
       prev.map(ord => {
-        if (ord.order_number === orderNumber) {
+        if (ord.order_number === orderNumber || ord.id === orderNumber) {
+          const delivery_status =
+            status === 'out_for_delivery'
+              ? 'out_for_delivery'
+              : status === 'delivered'
+                ? 'delivered'
+                : status === 'shipped'
+                  ? 'picked_up'
+                  : status === 'processing'
+                    ? 'assigned'
+                    : 'unassigned';
           return {
             ...ord,
             status,
-            rider_name: riderInfo?.name ?? ord.rider_name,
-            rider_phone: riderInfo?.phone ?? ord.rider_phone,
+            delivery_status,
+            rider_name: riderInfo?.name ?? (status === 'out_for_delivery' ? (ord.rider_name || 'Kamal Hossain') : ord.rider_name),
+            rider_phone: riderInfo?.phone ?? (status === 'out_for_delivery' ? (ord.rider_phone || '+8801819556677') : ord.rider_phone),
             payment_status: status === 'delivered' ? 'paid' : ord.payment_status,
           };
         }
         return ord;
       })
     );
-    showToast(t(`Order ${orderNumber} updated to ${status}`, `অর্ডার স্ট্যাটাস আপডেট: ${status}`));
+    showToast(t(`Order updated to ${status}`, `অর্ডার স্ট্যাটাস আপডেট: ${status}`));
   };
 
   // Products CRUD

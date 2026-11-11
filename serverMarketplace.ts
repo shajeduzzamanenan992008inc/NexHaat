@@ -1,4 +1,4 @@
-import { Router, Request, Response } from 'express';
+import { Router, type Request, type Response } from 'express';
 import { INITIAL_CATEGORIES, INITIAL_PRODUCTS } from './src/data/mockData.ts';
 
 export function createMarketplaceRouter(): Router {
@@ -590,6 +590,61 @@ export function createMarketplaceRouter(): Router {
     res.json({
       success: true,
       data: [],
+    });
+  });
+
+  // Order tracking timeline
+  router.get('/orders/:orderNumber/timeline', (req: Request, res: Response) => {
+    const orderNumber = req.params.orderNumber;
+    const now = Date.now();
+    res.json({
+      success: true,
+      data: {
+        order_number: orderNumber,
+        status: 'shipped',
+        delivery_status: 'out_for_delivery',
+        events: [
+          {
+            id: 1,
+            event_type: 'created',
+            new_status: 'confirmed',
+            description: 'Order placed and verified by NexHaat',
+            actor_role: 'system',
+            created_at: new Date(now - 80 * 60 * 1000).toISOString(),
+          },
+          {
+            id: 2,
+            event_type: 'status',
+            previous_status: 'confirmed',
+            new_status: 'processing',
+            description: 'Seller packaged the products with cold-chain care',
+            actor_role: 'seller',
+            created_at: new Date(now - 55 * 60 * 1000).toISOString(),
+          },
+          {
+            id: 3,
+            event_type: 'delivery',
+            previous_status: 'processing',
+            new_status: 'shipped',
+            description: 'Package picked up from seller hub for transit',
+            carrier: 'NexHaat Express Fleet',
+            tracking_reference: `NX-EXP-${orderNumber.slice(-4)}`,
+            actor_role: 'rider',
+            created_at: new Date(now - 30 * 60 * 1000).toISOString(),
+          },
+          {
+            id: 4,
+            event_type: 'delivery',
+            previous_status: 'shipped',
+            new_status: 'out_for_delivery',
+            description: 'Express rider is heading towards recipient address',
+            carrier: 'NexHaat Express',
+            tracking_reference: `NX-EXP-${orderNumber.slice(-4)}`,
+            actor_role: 'rider',
+            created_at: new Date(now - 12 * 60 * 1000).toISOString(),
+          },
+        ],
+      },
     });
   });
 
