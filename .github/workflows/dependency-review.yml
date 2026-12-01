@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Check dependency changes for known vulnerabilities
-        uses: actions/dependency-review-action@v5.0.0
+        uses: actions/dependency-review-action@v5.0.1
         with:
           fail-on-severity: moderate
           show-patched-versions: true
