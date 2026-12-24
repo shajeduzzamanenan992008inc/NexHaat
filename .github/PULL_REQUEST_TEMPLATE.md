@@ -1,41 +1,35 @@
 ## Summary
-<!-- What problem does this solve and for whom? -->
+
+Describe what changed and why.
 
 ## Scope
-- [ ] Scope is focused and unrelated changes are excluded.
-- [ ] Existing NexHaat behavior and established 3D visual design are preserved unless the PR explicitly changes them.
 
-## Architecture and data
-- [ ] API/schema/database/event contracts were reviewed.
-- [ ] Migration, compatibility, and rollback implications are documented.
-- [ ] Customer, seller, and admin data isolation was considered.
-- [ ] Financial, inventory, payment, and order invariants were preserved.
+- [ ] Bug fix
+- [ ] Feature
+- [ ] Refactor
+- [ ] Security / privacy
+- [ ] Documentation
+- [ ] Infrastructure / CI/CD
+- [ ] Other
 
-## Security and privacy
-- [ ] Server-side authentication and authorization are enforced.
-- [ ] Inputs, outputs, uploads, webhooks, and external tool calls are validated.
-- [ ] No secrets, credentials, or unnecessary personal data are included.
-- [ ] Logs and artifacts do not expose sensitive information.
+## Verification
 
-## Quality
-- [ ] Relevant unit/integration/E2E tests were added or updated.
-- [ ] Relevant lint, type-check, and build checks passed.
-- [ ] Accessibility, responsive behavior, and reduced-motion behavior were considered.
-- [ ] Performance impact was considered for heavy UI, queries, and network calls.
+List the exact commands, environments, and results. Do not claim checks that were not run.
 
-## Operations
-- [ ] CI and security workflow results were reviewed.
-- [ ] Deployment, monitoring, and rollback impact is documented.
-- [ ] Required documentation/runbooks were updated.
-
-## Evidence
-**Commands/checks actually run:**
-
-**Results:**
-
-**Checks not run and why:**
+- [ ] Unit / integration / end-to-end tests
+- [ ] Lint / format / type checks
+- [ ] Build / package verification
+- [ ] Security / dependency review (when relevant)
+- [ ] Manual UX / device / browser verification (when relevant)
 
 ## Risk and rollout
-**Risk:** LOW / MEDIUM / HIGH / CRITICAL
 
-**Known limitations or follow-up work:**
+Describe compatibility, data migrations, operational impact, feature flags, rollout, monitoring, and rollback/forward-recovery.
+
+## Security and privacy
+
+Describe changed trust boundaries, permissions, data handling, secrets, and threat-model considerations. Confirm no secrets or private customer data are included.
+
+## Evidence
+
+Add screenshots, logs with sensitive data redacted, benchmarks, or other supporting evidence where relevant.

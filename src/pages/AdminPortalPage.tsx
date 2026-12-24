@@ -37,6 +37,8 @@ export const AdminPortalPage: React.FC = () => {
     { category: 'Electronics & Gadgets', rate: 8.5 },
     { category: 'Fashion & Handloom', rate: 10.0 },
   ]);
+  const [editingCommissionIdx, setEditingCommissionIdx] = useState<number | null>(null);
+  const [editingCommissionValue, setEditingCommissionValue] = useState<string>('');
 
   const auditEvents = [
     { id: 1, action: 'Order Placed', details: 'Order NH-2026-8821 confirmed with bKash payment', time: '10 mins ago' },
@@ -46,12 +48,15 @@ export const AdminPortalPage: React.FC = () => {
     { id: 5, action: 'Rider Settlement', details: 'Kamal Hossain cleared ৳2,800 COD cash at Mirpur Hub', time: '3 hrs ago' },
   ];
 
-  const handleUpdateCommission = (idx: number, newRate: number) => {
-    setCommissions(prev => {
-      const copy = [...prev];
-      copy[idx].rate = newRate;
-      return copy;
-    });
+  const handleUpdateCommission = (idx: number, rawValue: string) => {
+    const parsed = Number(rawValue);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 50) {
+      showToast('Enter a commission rate between 0% and 50%.', 'warning');
+      return;
+    }
+    setCommissions(prev => prev.map((entry, i) => (i === idx ? { ...entry, rate: Number(parsed.toFixed(2)) } : entry)));
+    setEditingCommissionIdx(null);
+    setEditingCommissionValue('');
     showToast('Commission rate updated successfully');
   };
 
@@ -270,17 +275,66 @@ export const AdminPortalPage: React.FC = () => {
                 {commissions.map((comm, idx) => (
                   <tr key={comm.category}>
                     <td className="py-2.5 px-3 font-bold text-ink">{comm.category}</td>
-                    <td className="py-2.5 px-3 font-semibold text-primary">{comm.rate}%</td>
+                    <td className="py-2.5 px-3 font-semibold text-primary">
+                      {editingCommissionIdx === idx ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={0}
+                            max={50}
+                            step={0.1}
+                            value={editingCommissionValue}
+                            onChange={(e) => setEditingCommissionValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleUpdateCommission(idx, editingCommissionValue);
+                              if (e.key === 'Escape') {
+                                setEditingCommissionIdx(null);
+                                setEditingCommissionValue('');
+                              }
+                            }}
+                            aria-label={`Commission rate for ${comm.category}`}
+                            className="w-20 px-2 py-1 rounded-lg border border-primary bg-white text-xs font-bold text-ink focus:outline-hidden"
+                            autoFocus
+                          />
+                          <span className="text-slate-500">%</span>
+                        </div>
+                      ) : (
+                        `${comm.rate}%`
+                      )}
+                    </td>
                     <td className="py-2.5 px-3 text-right">
-                      <button
-                        onClick={() => {
-                          const val = prompt(`New commission rate for ${comm.category} (%):`, String(comm.rate));
-                          if (val !== null) handleUpdateCommission(idx, Number(val) || comm.rate);
-                        }}
-                        className="text-xs text-primary font-bold hover:underline"
-                      >
-                        Adjust Rate
-                      </button>
+                      {editingCommissionIdx === idx ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateCommission(idx, editingCommissionValue)}
+                            className="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-bold hover:bg-primary-hover"
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingCommissionIdx(null);
+                              setEditingCommissionValue('');
+                            }}
+                            className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-[11px] font-bold hover:bg-slate-100"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingCommissionIdx(idx);
+                            setEditingCommissionValue(String(comm.rate));
+                          }}
+                          className="text-xs text-primary font-bold hover:underline"
+                        >
+                          Adjust Rate
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

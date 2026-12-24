@@ -172,6 +172,7 @@ def report_review(user, review, reason):
             existing.resolved_at = None
             existing.resolved_by_id = None
             db.session.commit()
+            return existing
         raise ReviewError(gettext("You already reported this review."))
     report = ReviewReport(review_id=review.id, reporter_user_id=user.id, reason=clean_reason)
     db.session.add(report)

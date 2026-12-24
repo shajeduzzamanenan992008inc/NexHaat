@@ -109,6 +109,7 @@ export function createConcurrencyLimit(
     lease.unref();
 
     response.once('finish', release);
+    response.once('close', release);
     next();
   };
 }

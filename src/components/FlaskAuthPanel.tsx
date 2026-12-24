@@ -127,9 +127,21 @@ export const FlaskAuthPanel: React.FC<FlaskAuthPanelProps> = ({ onClose }) => {
     }
     try {
       await startFlaskRegistration(requestBody);
-      redirectToFlaskRegistrationVerification();
+      if (import.meta.env.VITE_FLASK_API_ORIGIN?.trim()) {
+        redirectToFlaskRegistrationVerification();
+        return;
+      }
+      setSuccessMsg(
+        t(
+          'Account created! Sign in with your email and password to continue.',
+          'অ্যাকাউন্ট তৈরি হয়েছে! এগিয়ে যেতে আপনার ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।',
+        ),
+      );
+      setMode('login');
+      setPassword('');
     } catch (requestError) {
       setError(requestError instanceof FlaskAuthError ? requestError.message : 'Registration failed. Please try again.');
+    } finally {
       setIsSubmitting(false);
     }
   };

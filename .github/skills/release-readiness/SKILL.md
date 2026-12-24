@@ -1,19 +1,19 @@
 ---
 name: release-readiness
-description: Run a pre-release readiness review for a NexHaat release.
+description: Run a pre-release readiness review for a project release candidate.
 disable-model-invocation: true
 ---
-Review the requested NexHaat release candidate.
+
+Review the requested release candidate. Do not deploy.
 
 Verify:
-- exact commit SHA and clean/understood working tree;
-- CI, CodeQL, dependency review, and config-validation results;
-- database migration and rollback safety;
-- authentication, authorization, tenant isolation, and commerce invariants;
-- secrets and environment-file exclusion;
-- SBOM/provenance availability and artifact identity;
-- production Environment protection and Azure OIDC configuration;
-- monitoring, health checks, incident contact, and rollback readiness.
+- exact commit SHA, intended branch/tag, and working-tree state;
+- actual CI, test, security, dependency, and configuration results;
+- build artifact identity, digest, provenance, and source commit;
+- database/schema migrations and forward/rollback safety;
+- authentication, authorization, privacy, and domain invariants relevant to the change;
+- secrets/configuration handling and environment isolation;
+- production environment restrictions, reviewers, and deployment identity;
+- monitoring, health checks, runbooks, incident escalation, and rollback/recovery.
 
-Do not deploy. Return GO / CONDITIONAL GO / NO-GO with evidence, blockers, owners,
-and explicit unverified items. Never convert missing evidence into a pass.
+Return GO / CONDITIONAL GO / NO-GO with evidence, blockers, owners, and explicitly unverified items. Never convert missing evidence into a pass.

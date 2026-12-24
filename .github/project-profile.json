@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "project": {
+    "name": "NexHaat",
+    "description": "Bangladesh-first multilingual multi-vendor e-commerce marketplace (Flask backend, React/Vite web app, Express/Gemini auxiliary service, and Android Kotlin/Compose client).",
+    "type": "monorepo",
+    "criticality": "high",
+    "languages": ["python", "typescript", "javascript", "kotlin"],
+    "platforms": ["web", "android", "server"],
+    "deploymentTargets": ["azure-webapp-nexhaat", "azure-webapp-nexhut", "android-apk"]
+  },
+  "governance": {
+    "dataClassification": ["customer-pii", "commerce-transactions", "seller-records", "security-audit"],
+    "securityBaseline": "strict",
+    "accessibilityRequired": true,
+    "changeApprovalRequiredForProduction": true
+  },
+  "ci": {
+    "enabled": true,
+    "noChecksPolicy": "fail",
+    "checks": [
+      "python -m compileall -q app migrations tests run.py wsgi.py",
+      "python -m flask --app run.py db heads",
+      "python -m pytest -q",
+      "python -m ruff check .",
+      "npm ci",
+      "npm run lint",
+      "npm run test",
+      "npm run build",
+      "python scripts/validate_repository_structure.py --fail-on-review"
+    ]
+  }
+}

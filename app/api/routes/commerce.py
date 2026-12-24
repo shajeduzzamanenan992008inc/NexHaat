@@ -110,6 +110,8 @@ def add_cart_item():
     if not product or not product.is_available or not product.category.is_active:
         raise ApiError("Product is unavailable.", "NOT_FOUND", 404)
     variant_id = payload.get("variant_id")
+    if isinstance(variant_id, bool) or (variant_id is not None and not isinstance(variant_id, int)):
+        raise ApiError("variant_id must be an integer.", "VALIDATION_ERROR", 422)
     active_variants = [variant for variant in product.variants if variant.is_active]
     variant = next((item for item in active_variants if item.id == variant_id), None)
     if active_variants and variant is None:
@@ -522,7 +524,10 @@ def _seller_product_payload(payload, product=None):
             Decimal(str(payload["discount_price"]))
             if payload.get("discount_price") not in (None, "") else None
         )
-        stock = int(payload.get("stock_quantity", 0))
+        raw_stock = payload.get("stock_quantity", 0)
+        if isinstance(raw_stock, bool) or not isinstance(raw_stock, int):
+            raise TypeError("stock_quantity must be an integer")
+        stock = raw_stock
     except (InvalidOperation, TypeError, ValueError) as error:
         raise ApiError("Enter valid price and stock values.", "VALIDATION_ERROR", 422) from error
     if (

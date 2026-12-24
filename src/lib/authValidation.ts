@@ -83,7 +83,7 @@ export function calculatePasswordStrength(password: string): PasswordStrength {
   }
 
   let score = 0;
-  if (password.length >= 6) score += 1;
+  if (password.length >= 8) score += 1;
   if (password.length >= 10) score += 1;
   if (/[A-Z]/.test(password) && /[a-z]/.test(password)) score += 1;
   if (/[0-9]/.test(password)) score += 1;
@@ -183,8 +183,8 @@ export function validateSignupForm(data: {
 
   if (!data.password) {
     errors.password = 'Password is required.';
-  } else if (data.password.length < 6) {
-    errors.password = 'Password must be at least 6 characters.';
+  } else if (data.password.length < 8) {
+    errors.password = 'Password must be at least 8 characters.';
   }
 
   if (!data.termsAccepted) {

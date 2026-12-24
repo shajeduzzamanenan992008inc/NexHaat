@@ -1,29 +1,25 @@
-# NexHaat Copilot Specialist Agents
+# Universal Enterprise Specialist Agents
 
-All agents follow `.github/copilot-instructions.md`. Start with read-only inspection,
-give each agent a bounded scope, and require evidence in its report.
+All agents should follow `.github/copilot-instructions.md`. Choose only the specialist relevant to the task; the main agent owns scope, integration, and the final report.
 
 | Agent | Use it for |
 |---|---|
-| `dependency-guardian` | Dependency inventory, alerts, update PRs, supply-chain compatibility |
-| `security-architect` | Threat modeling, application security, security design review |
-| `quality-engineer` | Test strategy, regression analysis, acceptance evidence |
-| `architecture-reviewer` | Modules, system boundaries, architecture decision records |
-| `release-guardian` | Release readiness, migration/rollback, deployment review |
-| `database-steward` | Schema, migrations, data integrity, tenant isolation, recovery |
-| `performance-reliability` | Profiling, reliability, capacity evidence, observability |
-| `ai-safety` | LLM, prompt injection, RAG, MCP, model/tool governance |
-| `api-identity` | API contracts, authentication, authorization, webhook security |
+| `architecture-reviewer` | System design, architecture boundaries, scalability, ADRs, and trade-offs |
+| `ai-safety` | AI/LLM systems, retrieval, agents, prompt injection, and tool governance |
+| `api-identity` | API contracts, authentication, authorization, sessions, and integrations |
+| `database-steward` | Schemas, migrations, integrity, query behavior, backup, and recovery |
+| `dependency-guardian` | Dependency vulnerabilities, licensing, compatibility, and supply chain |
+| `performance-reliability` | Profiling, capacity, resilience, observability, and recovery |
+| `quality-engineer` | Test strategy, acceptance evidence, regression, and release quality |
+| `release-guardian` | Artifact identity, rollout, deployment safety, and rollback |
+| `security-architect` | Threat modeling, privacy, security design, and risk remediation |
 
-## Recommended coordination
-1. Main Copilot session owns task scope and integration.
-2. REA maps current source and affected dependencies.
-3. One or two relevant specialists review the change in parallel when useful.
-4. Quality Engineer identifies tests; Security Architect reviews relevant trust boundaries.
-5. Release Guardian reviews only when release/deployment is in scope.
-6. Main session reconciles findings, implements the bounded change, runs tests, and
-   reports evidence.
+## Coordination model
+1. The main session defines the task, constraints, and approval boundary.
+2. Perform read-only repository discovery before implementation.
+3. Delegate one bounded review to a relevant specialist when useful; do not invoke all agents for every task.
+4. The Quality Engineer identifies verification; the Security Architect reviews trust boundaries when risk warrants it.
+5. The Release Guardian is involved only when packaging, deployment, or production readiness is in scope.
+6. The main session reconciles findings, reviews diffs, runs available checks, and reports evidence.
 
-Do not ask every agent to review every task. Avoid duplicated analysis and token cost.
-External REA/MCP agents must receive the instructions explicitly unless automatic
-loading is verified.
+Agents do not automatically possess permissions, tools, credentials, repository context, or production access. Verify each capability and grant the least privilege needed.

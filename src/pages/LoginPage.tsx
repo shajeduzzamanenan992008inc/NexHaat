@@ -152,13 +152,24 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         role: 'customer',
       });
 
+      if (import.meta.env.VITE_FLASK_API_ORIGIN?.trim()) {
+        showToast(
+          t('Registration verification OTP sent to your email.', 'রেজিস্ট্রেশন যাচাইকরণ কোড আপনার ইমেইলে পাঠানো হয়েছে।'),
+          'success',
+        );
+        setOtpPurpose('signup_verify');
+        setOtpDestination(signupEmail);
+        setShowOtpModal(true);
+        return;
+      }
+
       showToast(
-        t('Registration verification OTP sent to your email.', 'রেজিস্ট্রেশন যাচাইকরণ কোড আপনার ইমেইলে পাঠানো হয়েছে।'),
-        'success'
+        t('Account created! Please sign in with your new credentials.', 'অ্যাকাউন্ট তৈরি হয়েছে! আপনার নতুন ইমেইল ও পাসওয়ার্ড দিয়ে সাইন ইন করুন।'),
+        'success',
       );
-      setOtpPurpose('signup_verify');
-      setOtpDestination(signupEmail);
-      setShowOtpModal(true);
+      setLoginEmail(signupEmail);
+      setLoginPassword('');
+      switchToSignIn();
     } catch (err: any) {
       setSignupError(err?.message || 'Registration could not be completed. Please try again.');
     } finally {

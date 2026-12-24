@@ -1,22 +1,16 @@
-# NexHaat Backup and Restore Readiness
+# Backup and Restore Runbook
 
-This is a planning and verification checklist; it does not create backups by itself.
+## Backup policy
+- Define protected assets, data owners, backup scope, frequency, retention, encryption, access roles, and offsite/immutable copies where required.
+- Keep backup credentials separate from application credentials and restrict restore permissions.
+- Record backup job status, integrity verification, failures, and retention expiry.
 
-## Before an incident
-- Identify every stateful system and its owner.
-- Document backup frequency, retention, encryption, access control, and restore procedure.
-- Define recovery point and recovery time objectives from business requirements.
-- Ensure backups are isolated from normal application credentials.
-- Schedule restore drills with synthetic or approved masked data.
-- Verify database, uploaded media, object storage, configuration, and encryption-key recovery.
+## Restore procedure
+1. Obtain incident/change authorization and identify the restore point and target environment.
+2. Verify backup integrity and provenance before restore.
+3. Restore to an isolated target first when practical; protect existing data and avoid accidental overwrite.
+4. Validate schema, data integrity, dependent services, access controls, and application health.
+5. Reconcile writes/events created after the restore point using an approved process.
+6. Record recovery time, data loss window, verification evidence, and deviations from RPO/RTO.
 
-## During recovery
-- Declare incident and assign an authorized incident lead.
-- Determine the last known-good backup and consistency boundary.
-- Avoid restoring over current production data without an explicit plan.
-- Validate schema, row counts, referential integrity, and critical commerce state.
-- Reconcile payment provider and order events before reopening checkout.
-
-## Evidence
-Record backup ID, timestamp, restore duration, validation results, missing data,
-and the approving owner. Never claim restore readiness from backup existence alone.
+A successful backup job is not proof of recoverability. Perform scheduled restore tests and record outcomes.

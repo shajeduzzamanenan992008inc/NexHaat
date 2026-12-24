@@ -1,13 +1,11 @@
-# NexHaat Security Incident Runbook
+# Security Incident Runbook
 
-- Treat suspected credential exposure, unauthorized access, payment abuse, tenant
-  boundary failure, data exfiltration, and malicious dependency compromise as urgent.
-- Preserve logs, timestamps, affected SHAs, alert IDs, and relevant request IDs.
-- Do not paste credentials or personal records into issues, chat, or agent prompts.
-- Restrict access or revoke/rotate credentials only through an authorized owner and
-  the documented provider process.
-- Assess whether customer, seller, staff, or payment data may be affected.
-- Identify affected code, dependencies, workflows, secrets, and time window.
-- Contain first; patch and deploy only after review and approval.
-- Follow applicable legal, contractual, provider, and organizational notification rules.
-- Record evidence, actions, residual risk, and follow-up controls.
+1. **Triage:** record discovery time, affected systems, suspected data, indicators, and incident owner.
+2. **Contain:** use approved account/session revocation, network isolation, feature disablement, or credential rotation with least disruption. Preserve evidence.
+3. **Investigate:** identify initial access, persistence, lateral movement, data access/exfiltration, affected identities, and the incident time window.
+4. **Protect data:** do not copy sensitive records into tickets or chat. Follow the organization's privacy, legal, and notification process.
+5. **Recover:** restore from trusted images/backups, rotate credentials under a coordinated plan, patch the root cause, and verify integrity.
+6. **Monitor:** check for recurrence, suspicious access, queued events, and downstream consequences.
+7. **Close:** document facts, evidence, impact, notifications, controls changed, residual risk, and tracked prevention actions.
+
+Do not perform unauthorized exploitation, destroy evidence, publish incident details prematurely, or claim a breach/non-breach without appropriate evidence and review.

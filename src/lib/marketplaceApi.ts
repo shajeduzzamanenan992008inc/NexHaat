@@ -83,6 +83,9 @@ interface ApiOrder {
   discount_amount: string;
   promotion_code?: string | null;
   items_subtotal: string;
+  delivery_status?: string | null;
+  return_status?: 'requested' | 'approved' | 'rejected' | null;
+  return_reason?: string | null;
   created_at: string;
   items: Array<{
     product_id: number;
@@ -186,11 +189,24 @@ function isApiProduct(value: unknown): value is ApiProduct {
     && (value.variants === undefined || (Array.isArray(value.variants) && value.variants.every(validVariant)));
 }
 
-function isApiOrder(value: unknown): value is ApiOrder {
+const VALID_API_ORDER_STATUSES = new Set([
+  'pending',
+  'confirmed',
+  'processing',
+  'shipped',
+  'out_for_delivery',
+  'delivered',
+  'cancelled',
+]);
+
+function isApiOrder(value: unknown, requirePending = false): value is ApiOrder {
   if (!isRecord(value) || !Array.isArray(value.items)) return false;
+  const statusValid = requirePending
+    ? value.status === 'pending'
+    : typeof value.status === 'string' && VALID_API_ORDER_STATUSES.has(value.status);
   return typeof value.id === 'number'
     && typeof value.order_number === 'string'
-    && value.status === 'pending'
+    && statusValid
     && (value.payment_method === 'cod' || value.payment_method === 'sslcommerz')
     && (value.payment_status === undefined || value.payment_status === null || isMarketplacePaymentStatus(value.payment_status))
     && typeof value.customer_name === 'string'
@@ -246,7 +262,7 @@ function isOptionalNullableString(value: unknown): value is string | null | unde
 }
 
 function checkoutOrders(value: unknown): ApiOrder[] {
-  if (!Array.isArray(value) || value.length === 0 || !value.every(isApiOrder)) {
+  if (!Array.isArray(value) || value.length === 0 || !value.every((item) => isApiOrder(item, true))) {
     throw invalidResponse('The server returned invalid checkout orders.');
   }
   return value;
@@ -591,7 +607,7 @@ export async function fetchMarketplaceWishlist(): Promise<number[]> {
 }
 
 function mapOrder(item: ApiOrder): Order {
-  const status: OrderStatus = ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled'].includes(item.status)
+  const status: OrderStatus = ['pending', 'confirmed', 'processing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled'].includes(item.status)
     ? item.status as OrderStatus
     : 'pending';
   return {
@@ -606,6 +622,9 @@ function mapOrder(item: ApiOrder): Order {
     payment_method: item.payment_method === 'sslcommerz' ? 'card' : 'cod',
     payment_status: item.payment_status === 'paid' ? 'paid' : 'pending',
     status,
+    ...(item.delivery_status ? { delivery_status: item.delivery_status as Order['delivery_status'] } : {}),
+    ...(item.return_status ? { return_status: item.return_status } : {}),
+    ...(item.return_reason ? { return_reason: item.return_reason } : {}),
     items: item.items.map((orderItem) => ({
       product_id: orderItem.product_id,
       product_name: orderItem.name,
@@ -627,7 +646,10 @@ function mapOrder(item: ApiOrder): Order {
 
 export async function fetchMarketplaceOrders(): Promise<Order[]> {
   const response = await requestApi<ApiOrder[]>('/api/v1/orders');
-  return (response.data || []).map(mapOrder);
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid orders.');
+  }
+  return response.data.filter((item) => isApiOrder(item, false)).map(mapOrder);
 }
 
 export interface OrderTimelineEvent {
@@ -820,4 +842,32 @@ export async function markMarketplaceNotificationRead(id: string): Promise<void>
 
 export async function markAllMarketplaceNotificationsRead(): Promise<void> {
   await requestApi('/api/v1/notifications/read-all', { method: 'POST' });
+}
+
+export interface SupportTicket {
+  id: number;
+  ticket_number: string;
+  subject: string;
+  message: string;
+  status: 'open' | 'in_review' | 'resolved';
+  created_at: string;
+}
+
+export async function fetchSupportTickets(): Promise<SupportTicket[]> {
+  const response = await requestApi<{ tickets: SupportTicket[] }>('/api/v1/support/tickets');
+  if (!isRecord(response.data) || !Array.isArray(response.data.tickets)) {
+    throw invalidResponse('The server returned invalid support tickets.');
+  }
+  return response.data.tickets;
+}
+
+export async function submitSupportTicket(subject: string, message: string): Promise<SupportTicket> {
+  const response = await requestApi<SupportTicket>('/api/v1/support/tickets', {
+    method: 'POST',
+    body: JSON.stringify({ subject, message }),
+  });
+  if (!isRecord(response.data) || typeof response.data.ticket_number !== 'string') {
+    throw invalidResponse('The server did not return a valid support ticket.');
+  }
+  return response.data;
 }

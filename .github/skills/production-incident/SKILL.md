@@ -1,15 +1,13 @@
 ---
 name: production-incident
-description: Triage a NexHaat production incident safely and preserve evidence.
+description: Triage a production incident safely and preserve evidence.
 disable-model-invocation: true
 ---
-Triage the supplied NexHaat incident.
 
-First establish impact, affected journeys, time window, current deployment SHA,
-recent changes, observed symptoms, and available logs/metrics. Separate customer
-impact from technical symptoms. Protect customer data and credentials.
+Triage the supplied production incident.
 
-Recommend containment before speculative repair. Do not run destructive commands,
-change production settings, rotate credentials, restore backups, or deploy fixes
-without explicit authorization. Preserve evidence and provide a rollback decision
-tree, communication update, owner, and verification checklist.
+First establish impact, affected workflows/services, time window, environment, current release identity, recent changes, symptoms, and available logs/metrics. Separate observed facts from hypotheses. Protect private data and credentials.
+
+Recommend containment before speculative repair. Prefer bounded read-only investigation and reversible mitigations. Do not run destructive commands, alter production settings, rotate credentials, restore backups, or deploy fixes without explicit authorization.
+
+Return impact, timeline, evidence, containment options, risk, next verification steps, owner, rollback/recovery decision tree, and a concise communications update.

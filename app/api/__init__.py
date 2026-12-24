@@ -18,6 +18,7 @@ from .routes.catalog import catalog_api
 from .routes.commerce import commerce_api
 from .routes.health import health_api
 from .routes.notifications import notifications_api
+from .routes.support import support_api
 from .routes.wishlist import wishlist_api
 
 api_bp = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -47,6 +48,7 @@ api_bp.register_blueprint(commerce_api)
 api_bp.register_blueprint(notifications_api)
 api_bp.register_blueprint(wishlist_api)
 api_bp.register_blueprint(banners_api)
+api_bp.register_blueprint(support_api)
 
 
 def register_api(app):

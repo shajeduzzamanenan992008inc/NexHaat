@@ -35,6 +35,8 @@ def list_wishlist():
 def add_wishlist_item():
     user = _current_user()
     product_id = _payload().get("product_id")
+    if isinstance(product_id, bool):
+        raise ApiError("A valid product_id is required.", "VALIDATION_ERROR", 422)
     try:
         product_id = int(product_id)
     except (TypeError, ValueError):

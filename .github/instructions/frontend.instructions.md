@@ -1,21 +1,15 @@
 ---
-applyTo: "**/*.{js,jsx,ts,tsx,css,scss}"
+applyTo: "**/*.{html,htm,css,scss,sass,less,js,jsx,ts,tsx,vue,svelte,astro}"
 ---
 
-# NexHaat frontend instructions
+# Frontend engineering instructions
 
-- Inspect the existing design system, route structure, state model, and component
-  conventions before making UI changes.
-- Preserve NexHaat's established 3D direction, color palette, typography, branding,
-  and layout language. Do not redesign by default.
-- Build accessible, responsive interfaces with semantic HTML, keyboard support,
-  visible focus, labels, and useful validation feedback.
-- Treat client-side state as presentation state, never as proof of authorization,
-  payment success, inventory availability, or final price.
-- Do not put secrets, privileged API keys, or authorization decisions in browser code.
-- Keep loading, empty, error, retry, and success states explicit.
-- Avoid unnecessary global state, duplicate components, layout shifts, and large
-  client-side bundles.
-- Respect reduced-motion settings; 3D effects must not block essential task completion.
-- Inspect all changed views at mobile and desktop widths where browser tooling exists.
-- Add or update tests using the project's actual test framework; do not invent scripts.
+- Inspect the current design system, routing, component conventions, rendering model, state management, and browser support before changing UI code.
+- Preserve established product identity and interaction patterns unless a redesign is explicitly requested.
+- Use semantic HTML, accessible names, keyboard support, visible focus, suitable contrast, and responsive layouts.
+- Handle loading, empty, error, offline, permission, retry, and success states explicitly.
+- Keep authorization and authoritative business state on trusted server-side boundaries.
+- Validate untrusted input and encode output for its rendering context.
+- Avoid unnecessary dependencies, duplicated state, expensive rendering, layout shifts, and oversized bundles.
+- Respect reduced motion, localization, time zones, and platform-specific behavior.
+- Add/update tests with the repository's actual test framework and inspect affected views where tooling exists.

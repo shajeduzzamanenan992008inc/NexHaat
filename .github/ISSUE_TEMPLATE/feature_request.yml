@@ -1,39 +1,46 @@
 name: Feature request
-description: Propose a NexHaat product or engineering improvement.
+description: Propose a valuable product or engineering improvement.
 title: "[Feature]: "
-labels: ["enhancement", "needs-triage"]
+labels: ["enhancement", "triage"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Problem or opportunity
-      description: Who has this problem and why does it matter?
+      label: Problem / opportunity
+      description: Who experiences this problem and in what context?
     validations:
       required: true
   - type: textarea
     id: outcome
     attributes:
       label: Desired outcome
-      description: Explain the behavior and measurable acceptance criteria.
-    validations:
-      required: true
-  - type: dropdown
-    id: persona
-    attributes:
-      label: Primary user
-      options:
-        - Customer
-        - Seller
-        - Administrator
-        - Operations/support
-        - Developer/platform
-        - Multiple / unknown
+      description: Describe measurable user or business value, if known.
     validations:
       required: true
   - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Include workflows, interfaces, constraints, or alternatives.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] ...
+        - [ ] ...
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Expected impact
+      options:
+        - User experience
+        - Security / privacy
+        - Reliability / performance
+        - Developer productivity
+        - Business / operations
+        - Other / not sure
+  - type: textarea
     id: risks
     attributes:
-      label: Security, data, performance, and design considerations
-      description: Include seller isolation, payment/data integrity, accessibility, and existing NexHaat design where relevant.
-    validations:
-      required: false
+      label: Risks, dependencies, or open questions

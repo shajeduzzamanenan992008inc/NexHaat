@@ -1,23 +1,15 @@
 ---
-applyTo: ".github/workflows/*.yml"
+applyTo: ".github/workflows/*.{yml,yaml}"
 ---
 
-# NexHaat GitHub Actions instructions
+# GitHub Actions engineering instructions
 
-- Use least-privilege permissions at workflow and job scope.
-- Prefer read-only permissions; grant `id-token: write` only to the deployment job
-  that needs Azure OIDC.
-- Pin third-party actions to verified full-length commit SHAs and keep the release
-  version in a comment. Do not invent or copy an unverified SHA.
-- Keep actions updated through Dependabot and review breaking changes before merging.
-- Do not use `pull_request_target` for untrusted code.
-- A `workflow_run` workflow that has secrets or write permissions must never check out
-  or execute code from an untrusted PR/fork. Gate by event, branch, conclusion, and
-  trusted repository context.
-- Set timeouts, concurrency controls, explicit artifact names, short artifact
-  retention, and `persist-credentials: false` when checkout credentials are unused.
-- Do not expose secrets in logs, artifacts, caches, shell tracing, or job outputs.
-- Production deploys must use the exact verified commit/artifact, a protected
-  environment, least-privileged OIDC, and a documented rollback path.
-- Treat a workflow edit as production-sensitive infrastructure. Review its triggers,
-  contexts, permissions, expressions, artifact flows, and secrets access.
+- Use least-privilege workflow and job permissions; prefer `contents: read` and scope write access to the one job that needs it.
+- Pin third-party actions to a verified full-length commit SHA or an approved immutable workflow lockfile; include a release comment and verify the SHA against the official upstream repository.
+- Keep action versions updated through Dependabot, then review upstream changes before merging.
+- Do not use `pull_request_target` to execute untrusted code. Do not expose secrets to fork/pull-request code.
+- Treat privileged `workflow_run` workflows as a separate trust boundary; never check out or execute untrusted PR code in a privileged context.
+- Set job timeouts, concurrency, explicit artifact names, appropriate retention, and `persist-credentials: false` when checkout credentials are unused.
+- Do not echo secrets, enable shell tracing around secrets, or put credentials in artifacts, caches, or job outputs.
+- Production deployment must use the exact verified artifact/commit, a protected environment, short-lived identity where possible, and a documented rollback/recovery path.
+- Review workflow triggers, expressions, contexts, permissions, artifacts, and shell quoting as security-sensitive code.

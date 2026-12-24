@@ -27,6 +27,8 @@ export const SellerPortalPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'overview' | 'products' | 'orders' | 'ads'>('overview');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isAdModalOpen, setIsAdModalOpen] = useState(false);
+  const [editingStockId, setEditingStockId] = useState<number | null>(null);
+  const [editingStockValue, setEditingStockValue] = useState<string>('');
 
   // New product form states
   const [name, setName] = useState('');
@@ -106,10 +108,24 @@ export const SellerPortalPage: React.FC = () => {
   };
 
   const handleBulkUploadCSV = () => {
-    showToast(t('Processing CSV inventory file...', 'ইনভেন্টরি সিএসভি ফাইল প্রসেস হচ্ছে...'), 'info');
-    setTimeout(() => {
-      showToast(t('12 products imported & stock synchronized successfully!', '১২টি পণ্য সফলভাবে ইমপোর্ট সম্পন্ন হয়েছে!'), 'success');
-    }, 1200);
+    showToast(
+      t(
+        'Bulk CSV upload is unavailable in this local workspace. Use "Add Product" to create listings.',
+        'এই লোকাল ওয়ার্কস্পেসে বাল্ক সিএসভি আপলোড চালু নেই। পণ্য যুক্ত করতে "নতুন পণ্য" ব্যবহার করুন।',
+      ),
+      'info',
+    );
+  };
+
+  const handleSaveStock = (product: Product) => {
+    const parsed = Number.parseInt(editingStockValue, 10);
+    if (!Number.isSafeInteger(parsed) || parsed < 0) {
+      showToast(t('Enter a valid stock quantity (0 or greater).', 'সঠিক স্টক সংখ্যা লিখুন (০ বা তার বেশি)।'), 'warning');
+      return;
+    }
+    updateProduct({ ...product, stock_quantity: parsed });
+    setEditingStockId(null);
+    setEditingStockValue('');
   };
 
   return (
@@ -253,27 +269,68 @@ export const SellerPortalPage: React.FC = () => {
                       {p.discount_price ? formatPrice(p.discount_price) : '-'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
-                        p.stock_quantity > 10 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                      }`}>
-                        {p.stock_quantity} left
-                      </span>
+                      {editingStockId === p.id ? (
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={0}
+                            step={1}
+                            value={editingStockValue}
+                            onChange={(e) => setEditingStockValue(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleSaveStock(p);
+                              if (e.key === 'Escape') {
+                                setEditingStockId(null);
+                                setEditingStockValue('');
+                              }
+                            }}
+                            aria-label={`Stock quantity for ${p.name}`}
+                            className="w-20 px-2 py-1 rounded-lg border border-primary bg-white text-xs font-bold text-ink focus:outline-hidden"
+                            autoFocus
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleSaveStock(p)}
+                            className="px-2 py-1 rounded-lg bg-primary text-white text-[10px] font-bold hover:bg-primary-hover"
+                          >
+                            {t('Save', 'সংরক্ষণ')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingStockId(null);
+                              setEditingStockValue('');
+                            }}
+                            className="px-2 py-1 rounded-lg border border-slate-200 text-slate-600 text-[10px] font-bold hover:bg-slate-100"
+                          >
+                            {t('Cancel', 'বাতিল')}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                          p.stock_quantity > 10 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                        }`}>
+                          {p.stock_quantity} left
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-2">
                         <button
+                          type="button"
                           onClick={() => {
-                            const newStock = prompt(`Update stock for ${p.name}:`, String(p.stock_quantity));
-                            if (newStock !== null) {
-                              updateProduct({ ...p, stock_quantity: Number(newStock) || 0 });
-                            }
+                            setEditingStockId(p.id);
+                            setEditingStockValue(String(p.stock_quantity));
                           }}
+                          aria-label={`Edit stock for ${p.name}`}
                           className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:text-primary hover:bg-slate-50"
                         >
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => deleteProduct(p.id)}
+                          aria-label={`Delete ${p.name}`}
                           className="p-1.5 rounded-lg border border-rose-200 text-danger hover:bg-rose-50"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

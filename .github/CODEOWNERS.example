@@ -1,11 +1,13 @@
-# TEMPLATE ONLY — do not rename to CODEOWNERS until every placeholder is replaced.
-# Replace @YOUR_GITHUB_USERNAME and team names with real GitHub users/teams.
-# Invalid or nonexistent owners can cause review requests to fail.
+# TEMPLATE ONLY. Copy to .github/CODEOWNERS and replace placeholders with real owners.
+# CODEOWNERS uses GitHub usernames or teams; do not activate this file unchanged.
 
-# All repository changes
-* @YOUR_GITHUB_USERNAME
+# Global fallback:
+* @YOUR-TEAM
 
-# Security and deployment-sensitive configuration
-/.github/workflows/ @YOUR_GITHUB_USERNAME
-/.github/agents/ @YOUR_GITHUB_USERNAME
-/SECURITY.md @YOUR_GITHUB_USERNAME
+# Security-sensitive configuration:
+/.github/ @YOUR-PLATFORM-TEAM
+/.github/workflows/ @YOUR-PLATFORM-TEAM @YOUR-SECURITY-TEAM
+
+# Example ownership by product area (edit or delete):
+/src/ @YOUR-ENGINEERING-TEAM
+/docs/ @YOUR-DOCS-TEAM

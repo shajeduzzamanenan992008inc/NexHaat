@@ -1,163 +1,78 @@
-# NexHaat Security Hardening — Required Repository Setup
+# Enterprise GitHub Security Hardening Guide
 
-This guide distinguishes configuration files from GitHub account/repository settings.
-Committing YAML does not automatically enable every GitHub security feature.
+This document is a configuration checklist, not a claim that security controls are already enabled. GitHub features and plan entitlements change; verify availability in the target organization's current GitHub settings and official documentation.
 
-## A. Enable GitHub security features
+## 1. Repository security settings
 
-Open the NexHaat repository → **Settings → Security / Advanced Security** and review:
+Review and enable where available and appropriate:
 
-1. Dependency Graph.
-2. Dependabot Alerts.
-3. Dependabot Security Updates.
-4. Secret Scanning.
-5. Push Protection.
-6. Code Scanning / Code Security for CodeQL.
+- Dependency Graph and Dependabot Alerts.
+- Dependabot Security Updates.
+- Secret Scanning and Push Protection.
+- Code Scanning / CodeQL or an approved alternative.
+- Private vulnerability reporting.
+- Rulesets / branch protection and required pull-request reviews.
+- Restrict GitHub Actions to approved actions and reusable workflows.
+- Require full-length SHA pins or approved immutable action lockfiles where supported.
 
-Availability depends on repository visibility, account/organization plan, and GitHub
-product entitlements. Public repositories have broader free security feature access;
-some private-repository features require an eligible paid security plan.
+Native repository settings cannot be activated by committing this ZIP. An authorized repository/org owner must configure them.
 
-## B. Protect the default branch
+## 2. Default branch protection
 
-Create a repository Ruleset or branch protection rule for `main`:
+For the actual default branch (do not assume it is `main`):
 
-- Require pull requests for changes.
-- Require the CI checks actually produced by this repository.
-- Require Dependency Review on dependency-changing PRs.
-- Require CodeQL once the repository is eligible and its workflow succeeds.
-- Require conversation resolution.
-- Block force pushes and branch deletion.
-- Restrict bypass permissions to the smallest necessary set.
-- Do not mark checks as required until they have completed successfully at least once.
+- Require pull requests and the appropriate number of independent approvals.
+- Require review from code owners for sensitive paths where applicable.
+- Require only checks that exist, are stable, and have completed successfully.
+- Require conversation resolution and signed commits if organizational policy requires them.
+- Block force pushes and branch deletion; restrict bypass to a minimal audited group.
+- Apply rules consistently to administrators where practical.
+- Revisit required checks when workflows, matrix names, or project stack change.
 
-Select exact check names from the completed GitHub Actions runs; matrix jobs can have
-expanded names such as `Tests (Python 3.14)`.
+## 3. GitHub Actions controls
 
-## C. Protect the Production environment
+- Grant `GITHUB_TOKEN` the minimum permissions needed; set them explicitly at workflow and job scope.
+- Pin every third-party action to a verified full-length commit SHA or use an approved immutable workflow dependency lockfile.
+- Verify action origin, maintainers, source code, transitive dependencies, and requested permissions.
+- Do not pass secrets to pull-request workflows or untrusted forks.
+- Avoid privileged `pull_request_target`; never execute untrusted PR code in privileged `workflow_run` contexts.
+- Use protected environments, required reviewers, branch/tag restrictions, and OIDC/short-lived credentials for deployment when supported.
+- Set timeouts, concurrency, artifact retention, and safe cache scopes.
+- Separate build/test from deployment and verify exact artifact/commit identity.
 
-Create a GitHub Environment named exactly:
+## 4. Secrets and identity
 
-`production`
+- Store credentials in GitHub Environments or an approved secret manager; scope secrets to the smallest environment/job.
+- Prefer short-lived workload identity federation over long-lived cloud keys when the provider supports it.
+- Rotate exposed credentials through a coordinated incident/change process; do not simply delete values from the latest commit and assume history is safe.
+- Never print secrets, include them in issue reports, or put them in artifacts/caches.
+- Use dedicated identities for automation and periodically review access grants.
 
-Configure:
-- Deployment branch/tag rule: protected `main` only.
-- Required reviewers for production deployments where the repository plan supports it.
-- Prevent self-review where a second reviewer is available.
-- Store production-only secrets in the environment if you intentionally migrate them
-  from repository secrets, then update the workflow references accordingly.
+## 5. Supply chain
 
-On GitHub Free, required reviewers and some protection rules are available for public
-repositories; private-repository availability depends on plan.
+- Commit lockfiles where supported and install reproducibly in CI.
+- Enable Dependabot/renovate or an approved dependency update process for all actual ecosystems.
+- Review vulnerabilities for exploitability and runtime reachability, not severity alone.
+- Assess dependency license obligations and provenance before distribution.
+- Produce SBOMs/provenance attestations when product risk, customers, or policy requires them.
+- Protect release signing keys and verify artifact digests before publication/deployment.
 
-## D. Azure OIDC change — IMPORTANT
+## 6. Production operations
 
-The upgraded deployment workflow references the GitHub Environment `production`.
-When a GitHub Environment is used, the OIDC subject commonly changes from a branch
-subject such as:
+- Use separate development, test, staging, and production environments where warranted.
+- Require approval for production changes and data-destructive operations.
+- Define backup scope, retention, encryption, restore tests, recovery owner, RPO, and RTO.
+- Monitor errors, latency, saturation, security signals, data integrity, and critical user journeys.
+- Maintain incident response, security incident, release, migration, and restore runbooks.
 
-`repo:OWNER/REPOSITORY:ref:refs/heads/main`
+## 7. Evidence and review
 
-to an environment subject:
-
-`repo:OWNER/REPOSITORY:environment:production`
-
-The Azure Entra ID federated credential must trust the exact subject emitted by the
-workflow. Before expecting deployment to work, add/update the federated credential
-for the real NexHaat owner/repository and `production` environment. Verify the issuer,
-audience (`api://AzureADTokenExchange` where applicable), subject, tenant, client,
-and subscription. Do not paste credential values into chat or commit them.
-
-Existing secret names in the workflow are preserved. This ZIP does not verify that
-the Azure federated credential or secret values are valid.
-
-## E. Deployment gate behavior
-
-Automatic production deployment now starts only when:
-- The workflow named `CI` completes successfully.
-- The completed CI run was caused by a `push`.
-- The pushed branch is `main`.
-
-The privileged workflow does not check out pull-request code. It checks out the exact
-main commit associated with the successful CI run and repeats production build/test
-verification before packaging.
-
-A manual deploy can be requested only from `main` and requires the exact confirmation
-string `DEPLOY-PRODUCTION`; the same production build/test verification runs again.
-The `production` Environment rules remain an independent protection layer.
-
-## F. CodeQL and Dependency Review eligibility
-
-- CodeQL scans Python, JavaScript/TypeScript, and GitHub Actions workflow code.
-- Dependency Review checks newly introduced vulnerable dependencies in pull requests.
-- Private repositories may need the appropriate GitHub Code Security / Advanced
-  Security entitlement for code scanning or dependency review.
-- GitHub-hosted `ubuntu-latest` runners are used. Node 24-based action releases require
-  a sufficiently recent Actions runner; GitHub-hosted runners are maintained by GitHub.
-- Native secret scanning and push protection are repository settings, not workflows
-  created by this ZIP.
-
-## G. Action pinning policy
-
-The primary first-party actions in CI and CodeQL are pinned to verified full commit
-SHAs with release comments. Artifact and Dependency Review actions are pinned to exact
-release tags in this package; Dependabot watches GitHub Actions updates. GitHub
-recommends full-length commit SHA pinning as the strongest immutable reference.
-When changing a pin, verify the SHA belongs to the official action repository and
-review the release before updating it.
-
-## H. First validation sequence
-
-1. Back up the current `.github` folder and `SECURITY.md`.
-2. Install this archive on a feature branch, not directly on `main`.
-3. Review the complete diff, especially the changed Azure deployment workflow.
-4. Confirm the root `requirements.txt`, `package-lock.json`, Python app paths, and
-   npm scripts still match the repository.
-5. Run the CI workflow.
-6. Confirm CodeQL and Dependency Review are eligible and successful.
-7. Configure the `production` environment and Azure OIDC federated subject.
-8. Test deployment in a safe environment before production.
-9. Enable required status checks only after successful runs.
-10. Review the first release and verify application health and rollback readiness.
+Record the control owner, scope, setting, date verified, evidence link, exceptions, and review date. A checklist is not evidence of control operation. Do not claim SOC 2, ISO 27001, GDPR, HIPAA, PCI DSS, or any other compliance status solely from repository settings; use qualified legal/compliance/security review.
 
 ## Official references
 
-- Repository security quickstart: https://docs.github.com/en/code-security/getting-started/quickstart-for-securing-your-repository
-- Secret scanning: https://docs.github.com/en/code-security/how-tos/secure-your-secrets/detect-secret-leaks/enable-secret-scanning
-- Push protection: https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection
-- Secure use of GitHub Actions: https://docs.github.com/en/actions/reference/security/secure-use
-- Environments and deployment protection: https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments
-- CodeQL workflow configuration: https://docs.github.com/en/code-security/reference/code-scanning/workflow-configuration-options
-- Dependency Review Action: https://github.com/actions/dependency-review-action
-
-
-## I. SBOM and signed provenance
-
-- `sbom-provenance.yml` creates an SPDX JSON SBOM and a source snapshot from the
-  exact successful CI-tested `main` SHA, then uploads the files for 14 days.
-- The provenance job generates an SBOM attestation for the snapshot and SBOM.
-- Public repositories can use artifact attestations on current GitHub plans.
-- Private/internal repositories require GitHub Enterprise Cloud for artifact
-  attestations. The private-repository job is skipped unless the repository variable
-  `NEXHAAT_ENABLE_PRIVATE_ATTESTATIONS` is explicitly set to `true` by an authorized
-  owner after entitlement verification.
-- The SBOM artifact is not the deployed Azure package. It is a supply-chain inventory
-  and source snapshot for traceability. Do not confuse these artifacts.
-- SBOM generation is not a vulnerability scan; use CodeQL, Dependency Review,
-  Dependabot Alerts, and approved security testing for their respective purposes.
-
-## J. Configuration validation
-
-The config validation job parses `.github` YAML and Copilot Markdown frontmatter.
-It also blocks mutable action references, `write-all`, and `pull_request_target`.
-It is a lightweight guardrail, not a full semantic validator, action sandbox, or
-proof that a workflow is safe. A human must still review workflow changes.
-
-## K. Action runtime and pin maintenance
-
-- GitHub-hosted runners are used. Node 24 actions require a sufficiently recent
-  Actions runner; self-hosted runners must be upgraded before using these actions.
-- Reviewed Azure action references are Azure Login v3.1.0 and Web Apps Deploy v3.0.7.
-- Recheck action releases and security advisories before updating pins. Dependabot
-  monitors action version changes, but a human must verify the upstream repository,
-  release integrity, permissions, and behavior before merging.
+- [GitHub secure use of Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+- [GitHub repository rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets)
+- [Dependabot supported ecosystems](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories)
+- [GitHub secret scanning](https://docs.github.com/en/code-security/secret-scanning/introduction/about-secret-scanning)
+- [GitHub Code Scanning](https://docs.github.com/en/code-security/code-scanning/introduction-to-code-scanning/about-code-scanning)

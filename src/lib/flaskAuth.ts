@@ -139,6 +139,7 @@ export async function loginWithFlask(email: string, password: string): Promise<L
     );
   }
 
+  csrfToken = null;
   return {
     status: 'authenticated',
     user: payload.data as FlaskUser,

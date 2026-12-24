@@ -90,10 +90,14 @@ def reply(case_id):
         if case.status not in {"open", "pending", "closed"}:
             abort(400)
         case.updated_at = now
-        if is_staff and case.user_id:
-            notify(case.user_id, gettext("The NexHaat team replied to support request %(subject)s.", subject=case.subject[:80]),
-                   type="system", link=url_for("support.customer_case", case_id=case.id))
         db.session.commit()
+        if is_staff and case.user_id:
+            notify(
+                case.user_id,
+                gettext("The NexHaat team replied to support request %(subject)s.", subject=case.subject[:80]),
+                type="system",
+                link=url_for("support.customer_case", case_id=case.id),
+            )
         flash(gettext("Your reply was sent."), "success")
     if is_staff:
         return redirect(url_for("support.staff_case", case_id=case.id))

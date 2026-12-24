@@ -16,7 +16,7 @@ import {
   auth, googleProvider, signInWithPopup, fbSignOut, 
   onAuthStateChanged, FirebaseUser, db, handleFirestoreError, OperationType 
 } from '../lib/firebase';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   FlaskAuthError,
   FlaskUser,
@@ -288,23 +288,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setFirebaseUser(user);
       setIsFirebaseAuthLoading(false);
       if (user) {
-        showToast(`Google Auth verified: ${user.displayName || user.email}`, 'success');
         try {
-          await setDoc(doc(db, 'users', user.uid), {
-            userId: user.uid,
-            name: user.displayName || 'Google User',
-            email: user.email || '',
-            role: currentRole,
-            isPrime: isPrimeMember,
-            createdAt: new Date().toISOString(),
-          }, { merge: true });
+          const userRef = doc(db, 'users', user.uid);
+          const existing = await getDoc(userRef);
+          if (existing.exists()) {
+            await setDoc(
+              userRef,
+              {
+                userId: user.uid,
+                name: user.displayName || 'Google User',
+                email: user.email || '',
+              },
+              { merge: true },
+            );
+          } else {
+            await setDoc(userRef, {
+              userId: user.uid,
+              name: user.displayName || 'Google User',
+              email: user.email || '',
+              role: 'customer',
+              isPrime: false,
+              createdAt: new Date().toISOString(),
+            });
+          }
         } catch (err) {
           handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
         }
       }
     });
     return () => unsubscribe();
-  }, [currentRole, isPrimeMember]);
+  }, []);
 
   const isSigningInRef = useRef<boolean>(false);
 
@@ -449,13 +462,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, []);
 
   const [cart, setCart] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem('nexhaat_cart');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('nexhaat_cart');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
 
   const [savedForLater, setSavedForLater] = useState<CartItem[]>(() => {
-    const saved = localStorage.getItem('nexhaat_saved_later');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('nexhaat_saved_later');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
 
   // Reconcile the guest cart with the server-side customer cart after sign-in.
@@ -547,8 +570,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [recentlyViewed, setRecentlyViewed] = useState<Product[]>([]);
 
   const [wishlist, setWishlist] = useState<number[]>(() => {
-    const saved = localStorage.getItem('nexhaat_wishlist');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('nexhaat_wishlist');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
 
   const INITIAL_SAMPLE_ORDERS: Order[] = [
@@ -1138,21 +1166,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       created_at: new Date().toISOString(),
     };
     setNotifications(prev => [orderNotification, ...prev]);
-
-    // Persist to Cloud Firestore
-    if (auth.currentUser) {
-      setDoc(doc(db, 'orders', newOrder.id), {
-        id: newOrder.id,
-        orderNumber: newOrder.order_number,
-        userId: auth.currentUser.uid,
-        totalAmount: newOrder.total_amount,
-        status: newOrder.status,
-        paymentMethod: newOrder.payment_method,
-        createdAt: newOrder.created_at,
-      }).catch(err => {
-        handleFirestoreError(err, OperationType.CREATE, `orders/${newOrder.id}`);
-      });
-    }
 
     return newOrder;
   };
