@@ -147,7 +147,7 @@ def test_current_scan_replaces_stale_conflict_data(_: Path) -> None:
     """A fresh Gate 1 facts shape must include a currentScan and a
     normalizedMarkerLines list that reflects the supplied marker text, even when
     a previously persisted status recorded a long stale conflict list."""
-    stale_list = [f"<<<<<<< HEAD" for _ in range(5)]
+    stale_list = ["<<<<<<< HEAD" for _ in range(5)]
     fresh_blob = _lines(
         "<<<<<<< HEAD",
         "print('ours')",

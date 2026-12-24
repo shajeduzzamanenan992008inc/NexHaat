@@ -48,7 +48,7 @@ import zipfile
 import zlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 EXPECTED_PACKAGE = "com.nexhaat.app"
 APK_MAGIC = b"PK\x03\x04"
@@ -96,7 +96,7 @@ class Check:
     status: str
     detail: str
 
-    def to_dict(self) -> Dict[str, str]:
+    def to_dict(self) -> dict[str, str]:
         return {"name": self.name, "status": self.status, "detail": self.detail}
 
 
@@ -104,8 +104,8 @@ class Check:
 class ValidationResult:
     apk_path: str = ""
     verdict: str = STATUS_BLOCKED
-    checks: List[Check] = field(default_factory=list)
-    facts: Dict[str, Any] = field(default_factory=dict)
+    checks: list[Check] = field(default_factory=list)
+    facts: dict[str, Any] = field(default_factory=dict)
     reason: str = ""
 
     def add(self, name: str, status: str, detail: str) -> None:
@@ -117,7 +117,7 @@ class ValidationResult:
     def blocked_count(self) -> int:
         return sum(1 for c in self.checks if c.status == STATUS_BLOCKED)
 
-    def finalize(self) -> "ValidationResult":
+    def finalize(self) -> ValidationResult:
         if self.fail_count() > 0:
             self.verdict = STATUS_FAIL
             self.reason = "; ".join(f"{c.name}: {c.detail}" for c in self.checks if c.status == STATUS_FAIL)[:1200]
@@ -129,7 +129,7 @@ class ValidationResult:
             self.reason = "All structural, signature, checksum and installation checks passed."
         return self
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "apkPath": self.apk_path,
             "verdict": self.verdict,
@@ -144,7 +144,7 @@ class ValidationResult:
 # ---------------------------------------------------------------------------
 
 
-def _read_u16_string(data: bytes, pos: int) -> Tuple[str, int]:
+def _read_u16_string(data: bytes, pos: int) -> tuple[str, int]:
     (length,) = struct.unpack_from("<H", data, pos)
     pos += 2
     if length & 0x8000:
@@ -156,9 +156,9 @@ def _read_u16_string(data: bytes, pos: int) -> Tuple[str, int]:
     return raw.decode("utf-16-le", errors="replace"), pos
 
 
-def _read_u8_string(data: bytes, pos: int) -> Tuple[str, int]:
+def _read_u8_string(data: bytes, pos: int) -> tuple[str, int]:
     """UTF-8 pool strings carry a UTF-16 length then a byte length."""
-    def _len(p: int) -> Tuple[int, int]:
+    def _len(p: int) -> tuple[int, int]:
         b = data[p]
         p += 1
         if b & 0x80:
@@ -173,7 +173,7 @@ def _read_u8_string(data: bytes, pos: int) -> Tuple[str, int]:
     return raw.decode("utf-8", errors="replace"), pos
 
 
-def parse_string_pool(data: bytes, offset: int) -> List[str]:
+def parse_string_pool(data: bytes, offset: int) -> list[str]:
     typ, header_size, _size = struct.unpack_from("<HHI", data, offset)
     if typ != CHUNK_STRING_POOL:
         raise ApkStructureError(f"expected string pool chunk at {offset}, found type 0x{typ:04x}")
@@ -181,7 +181,7 @@ def parse_string_pool(data: bytes, offset: int) -> List[str]:
     utf8 = bool(flags & 0x100)
     offsets = struct.unpack_from(f"<{string_count}I", data, offset + header_size) if string_count else ()
     base = offset + strings_start
-    strings: List[str] = []
+    strings: list[str] = []
     for item_offset in offsets:
         pos = base + item_offset
         try:
@@ -192,7 +192,7 @@ def parse_string_pool(data: bytes, offset: int) -> List[str]:
     return strings
 
 
-def parse_axml(data: bytes) -> Dict[str, Any]:
+def parse_axml(data: bytes) -> dict[str, Any]:
     """Parse an Android binary XML document into a shallow element tree."""
     if len(data) < 8:
         raise ApkStructureError("binary manifest is shorter than its header")
@@ -202,10 +202,10 @@ def parse_axml(data: bytes) -> Dict[str, Any]:
     if header_size < 8 or chunk_size > len(data) or chunk_size < header_size:
         raise ApkStructureError("binary manifest declares an inconsistent chunk size")
 
-    strings: List[str] = []
-    resource_ids: List[int] = []
-    root: Optional[Dict[str, Any]] = None
-    stack: List[Dict[str, Any]] = []
+    strings: list[str] = []
+    resource_ids: list[int] = []
+    root: dict[str, Any] | None = None
+    stack: list[dict[str, Any]] = []
 
     pos = header_size
     while pos + 8 <= chunk_size:
@@ -224,7 +224,7 @@ def parse_axml(data: bytes) -> Dict[str, Any]:
             (line,) = struct.unpack_from("<I", data, pos + 8)
             (_ns, name_idx) = struct.unpack_from("<II", data, ext)
             (attr_start, attr_size, attr_count, _id_idx, _class_idx, _style_idx) = struct.unpack_from("<HHHHHH", data, ext + 8)
-            attrs: Dict[str, Any] = {}
+            attrs: dict[str, Any] = {}
             attr_base = ext + attr_start
             for i in range(attr_count):
                 a_off = attr_base + i * attr_size
@@ -268,13 +268,13 @@ def parse_axml(data: bytes) -> Dict[str, Any]:
     return {"root": root, "strings": strings, "resourceIds": resource_ids}
 
 
-def _iter_elements(element: Dict[str, Any]):
+def _iter_elements(element: dict[str, Any]):
     yield element
     for child in element["children"]:
         yield from _iter_elements(child)
 
 
-def _attr(element: Dict[str, Any], name: str, res_id: int) -> Any:
+def _attr(element: dict[str, Any], name: str, res_id: int) -> Any:
     attrs = element["attrs"]
     if name in attrs:
         return attrs[name]
@@ -286,7 +286,7 @@ def _attr(element: Dict[str, Any], name: str, res_id: int) -> Any:
 # ---------------------------------------------------------------------------
 
 
-def locate_signing_block(data: bytes) -> Optional[Dict[str, Any]]:
+def locate_signing_block(data: bytes) -> dict[str, Any] | None:
     """Return APK Signing Block facts, or ``None`` when the block is absent."""
     eocd = data.rfind(b"PK\x05\x06", max(0, len(data) - 65557))
     if eocd < 0:
@@ -306,7 +306,7 @@ def locate_signing_block(data: bytes) -> Optional[Dict[str, Any]]:
         raise ApkStructureError(
             f"APK Signing Block header size {header_size} does not match footer size {block_size}"
         )
-    schemes: List[str] = []
+    schemes: list[str] = []
     pos = block_start + 8
     pair_limit = footer_start - 8
     while pos + 12 <= pair_limit:
@@ -321,9 +321,9 @@ def locate_signing_block(data: bytes) -> Optional[Dict[str, Any]]:
     return {"blockSize": block_size, "schemes": sorted(set(schemes))}
 
 
-def validate_dex(name: str, data: bytes) -> Tuple[bool, str, Dict[str, Any]]:
+def validate_dex(name: str, data: bytes) -> tuple[bool, str, dict[str, Any]]:
     """Structurally validate a single DEX container."""
-    facts: Dict[str, Any] = {"entry": name, "size": len(data)}
+    facts: dict[str, Any] = {"entry": name, "size": len(data)}
     if len(data) < 0x70:
         return False, f"{name}: shorter than the 112-byte DEX header", facts
     if not data.startswith(DEX_MAGIC):
@@ -361,7 +361,7 @@ def validate_dex(name: str, data: bytes) -> Tuple[bool, str, Dict[str, Any]]:
     return True, f"{name}: valid DEX v{version}, {class_defs} classes, {method_ids} methods", facts
 
 
-def verify_with_apksigner(apksigner: Path, apk: Path, min_sdk: Optional[int]) -> Tuple[str, Dict[str, Any], str]:
+def verify_with_apksigner(apksigner: Path, apk: Path, min_sdk: int | None) -> tuple[str, dict[str, Any], str]:
     """Run apksigner. Returns (status, facts, detail)."""
     cmd = [str(apksigner), "verify", "--verbose", "--print-certs"]
     if min_sdk:
@@ -372,7 +372,7 @@ def verify_with_apksigner(apksigner: Path, apk: Path, min_sdk: Optional[int]) ->
     except (OSError, subprocess.SubprocessError) as exc:  # pragma: no cover - environment specific
         return STATUS_BLOCKED, {}, f"apksigner could not be executed: {exc}"
     output = f"{proc.stdout}\n{proc.stderr}".strip()
-    facts: Dict[str, Any] = {"exitCode": proc.returncode, "output": output[-4000:]}
+    facts: dict[str, Any] = {"exitCode": proc.returncode, "output": output[-4000:]}
     if proc.returncode != 0:
         return STATUS_FAIL, facts, f"apksigner rejected the signature:\n{output[-1500:]}"
     if not re.search(r"^Verifies$", output, re.MULTILINE):
@@ -401,8 +401,8 @@ def verify_with_apksigner(apksigner: Path, apk: Path, min_sdk: Optional[int]) ->
     )
 
 
-def find_tool(name: str, explicit: Optional[str] = None, extra_dirs: Optional[List[Path]] = None) -> Optional[Path]:
-    candidates: List[Path] = []
+def find_tool(name: str, explicit: str | None = None, extra_dirs: list[Path] | None = None) -> Path | None:
+    candidates: list[Path] = []
     if explicit:
         candidates.append(Path(explicit))
     env_value = os.environ.get(name.upper())
@@ -420,8 +420,8 @@ def find_tool(name: str, explicit: Optional[str] = None, extra_dirs: Optional[Li
     return None
 
 
-def sdk_build_tool_dirs() -> List[Path]:
-    dirs: List[Path] = []
+def sdk_build_tool_dirs() -> list[Path]:
+    dirs: list[Path] = []
     for var in ("ANDROID_SDK_ROOT", "ANDROID_HOME"):
         value = os.environ.get(var, "").strip()
         if not value or not Path(value).is_dir():
@@ -438,14 +438,14 @@ def sdk_build_tool_dirs() -> List[Path]:
 
 
 def device_install_and_launch(
-    apk: Path, package: str, launcher: str, serial: Optional[str]
-) -> Tuple[str, Dict[str, Any], str]:
+    apk: Path, package: str, launcher: str, serial: str | None
+) -> tuple[str, dict[str, Any], str]:
     adb = find_tool("adb", extra_dirs=[d for d in sdk_build_tool_dirs() if d.name == "platform-tools"])
     if adb is None:
         return STATUS_BLOCKED, {}, "adb is not installed; installation and launch were not verified"
     base = [str(adb)] + (["-s", serial] if serial else [])
 
-    def run(cmd: List[str], timeout: int = 180) -> Tuple[int, str]:
+    def run(cmd: list[str], timeout: int = 180) -> tuple[int, str]:
         try:
             proc = subprocess.run(base + cmd, capture_output=True, text=True, timeout=timeout, check=False)
             return proc.returncode, f"{proc.stdout}\n{proc.stderr}".strip()
@@ -457,7 +457,7 @@ def device_install_and_launch(
         return STATUS_BLOCKED, {"devices": devices}, "no Android device or emulator is attached"
 
     rc, out = run(["install", "-r", "-g", str(apk)], timeout=300)
-    facts: Dict[str, Any] = {"install": out[-2000:]}
+    facts: dict[str, Any] = {"install": out[-2000:]}
     if rc != 0 or "Success" not in out:
         return STATUS_FAIL, facts, f"adb install rejected the APK: {out[-800:]}"
 
@@ -489,17 +489,17 @@ def device_install_and_launch(
 
 def validate(
     apk_path: Path,
-    metadata_path: Optional[Path] = None,
-    expected_sha256: Optional[str] = None,
+    metadata_path: Path | None = None,
+    expected_sha256: str | None = None,
     expected_package: str = EXPECTED_PACKAGE,
-    expected_version: Optional[str] = None,
-    expected_version_code: Optional[int] = None,
-    expected_min_sdk: Optional[int] = None,
-    expected_target_sdk: Optional[int] = None,
-    expected_signer_sha256: Optional[str] = None,
-    apksigner_path: Optional[str] = None,
+    expected_version: str | None = None,
+    expected_version_code: int | None = None,
+    expected_min_sdk: int | None = None,
+    expected_target_sdk: int | None = None,
+    expected_signer_sha256: str | None = None,
+    apksigner_path: str | None = None,
     install: bool = False,
-    serial: Optional[str] = None,
+    serial: str | None = None,
     require_install: bool = True,
 ) -> ValidationResult:
     result = ValidationResult(apk_path=str(apk_path))
@@ -615,7 +615,7 @@ def validate(
             result.add("Package identity", STATUS_PASS, f"package is {package_name}")
 
         # Launcher activity: <activity> containing MAIN action + LAUNCHER category.
-        launcher: Optional[str] = None
+        launcher: str | None = None
         app_element = next((e for e in _iter_elements(root) if e["name"] == "application"), None)
         for activity in (app_element["children"] if app_element else []):
             if activity["name"] != "activity":
@@ -664,8 +664,8 @@ def validate(
         if not dex_names:
             result.add("DEX bytecode", STATUS_FAIL, "no classes*.dex entry exists")
         else:
-            dex_facts: List[Dict[str, Any]] = []
-            dex_failures: List[str] = []
+            dex_facts: list[dict[str, Any]] = []
+            dex_failures: list[str] = []
             for name in dex_names:
                 ok, detail, facts = validate_dex(name, archive.read(name))
                 dex_facts.append(facts)
@@ -708,7 +708,7 @@ def validate(
     apksigner = find_tool("apksigner", apksigner_path, [d for d in sdk_build_tool_dirs() if d.name != "platform-tools"])
     min_sdk_value = result.facts.get("minSdk")
     if isinstance(min_sdk_value, int):
-        min_sdk_int: Optional[int] = min_sdk_value
+        min_sdk_int: int | None = min_sdk_value
     else:
         min_sdk_int = expected_min_sdk
     if apksigner is None:
@@ -732,7 +732,7 @@ def validate(
             result.add("Signer identity", STATUS_BLOCKED, "pinned signer could not be confirmed")
 
     # ---- Expected metadata -------------------------------------------------------
-    expectations: List[Tuple[str, Any, Any]] = []
+    expectations: list[tuple[str, Any, Any]] = []
     if expected_version is not None:
         expectations.append(("versionName", expected_version, result.facts.get("versionName")))
     if expected_version_code is not None:
@@ -794,7 +794,7 @@ def validate(
     return result.finalize()
 
 
-def compare_metadata(metadata_path: Path, facts: Dict[str, Any]) -> Tuple[str, str, str]:
+def compare_metadata(metadata_path: Path, facts: dict[str, Any]) -> tuple[str, str, str]:
     """Cross-check release metadata against the parsed APK."""
     if not metadata_path.is_file():
         return "Metadata", STATUS_FAIL, f"release metadata {metadata_path} is missing"
@@ -803,7 +803,7 @@ def compare_metadata(metadata_path: Path, facts: Dict[str, Any]) -> Tuple[str, s
     except (OSError, json.JSONDecodeError) as exc:
         return "Metadata", STATUS_FAIL, f"release metadata is not valid JSON: {exc}"
 
-    problems: List[str] = []
+    problems: list[str] = []
     comparisons = {
         "packageId": facts.get("package"),
         "version": facts.get("versionName"),
@@ -827,7 +827,7 @@ def compare_metadata(metadata_path: Path, facts: Dict[str, Any]) -> Tuple[str, s
     return "Metadata", STATUS_PASS, f"metadata {metadata_path.name} matches the APK"
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Strict NexHaat APK validator")
     parser.add_argument("--apk", required=True, type=Path)
     parser.add_argument("--metadata", type=Path, default=None)

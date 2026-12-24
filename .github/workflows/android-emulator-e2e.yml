@@ -28,11 +28,11 @@ env:
   NODE_VERSION: "24"
   FIREBASE_TOOLS_VERSION: "15.35.0"
   SCRIPTS_TO_CHMOD: >-
-    gradlew
-    scripts/verify-release-signing.sh
-    scripts/security-gate.sh
-    scripts/run-firebase-emulator-ci.sh
-    scripts/lib/check-executable-sms-refs.mjs
+    android/gradlew
+    android/scripts/verify-release-signing.sh
+    android/scripts/security-gate.sh
+    android/scripts/run-firebase-emulator-ci.sh
+    android/scripts/lib/check-executable-sms-refs.mjs
 
 jobs:
   emulator-e2e:

@@ -20,7 +20,6 @@ from ..models import (
     Banner,
     Category,
     Order,
-    OrderEvent,
     OrderItem,
     Product,
     PromotionCode,
@@ -221,9 +220,7 @@ def resolve_shop_knowledge(query: str = "", *, limit: int = 5) -> dict:
         if profile.user is None or not profile.user.is_active:
             continue
         name_lower = (profile.store_name or "").lower()
-        if not cleaned_tokens:
-            matched.append(profile)
-        elif any(tok in name_lower for tok in cleaned_tokens):
+        if not cleaned_tokens or any(tok in name_lower for tok in cleaned_tokens):
             matched.append(profile)
         if len(matched) >= bounded_limit:
             break

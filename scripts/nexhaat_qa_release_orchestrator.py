@@ -35,7 +35,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 APK_DIR = ROOT / "APK"
@@ -70,7 +70,7 @@ MANDATORY = "mandatory"
 
 
 def utc_now() -> datetime.datetime:
-    return datetime.datetime.now(datetime.timezone.utc)
+    return datetime.datetime.now(datetime.UTC)
 
 
 def compute_sha256(path: Path) -> str:
@@ -89,7 +89,7 @@ def format_bytes(size: int) -> str:
     return f"{size / (1024 * 1024):.2f} MB"
 
 
-def find_tool(name: str, extra: Optional[List[Path]] = None) -> Optional[str]:
+def find_tool(name: str, extra: list[Path] | None = None) -> str | None:
     for candidate_name in (name, f"{name}.cmd", f"{name}.BAT", f"{name}.exe"):
         found = shutil.which(candidate_name)
         if found:
@@ -102,8 +102,8 @@ def find_tool(name: str, extra: Optional[List[Path]] = None) -> Optional[str]:
     return None
 
 
-def android_sdk_dirs() -> List[Path]:
-    found: List[Path] = []
+def android_sdk_dirs() -> list[Path]:
+    found: list[Path] = []
     for var in ("ANDROID_SDK_ROOT", "ANDROID_HOME"):
         value = os.environ.get(var, "").strip()
         if value and Path(value).is_dir():
@@ -111,11 +111,11 @@ def android_sdk_dirs() -> List[Path]:
     return found
 
 
-def toolchain_facts() -> Dict[str, Any]:
+def toolchain_facts() -> dict[str, Any]:
     """Observed tool availability. Never assumes that a tool is present."""
     python = sys.executable or "python"
     java = find_tool("java")
-    java_version: Optional[str] = None
+    java_version: str | None = None
     if java:
         try:
             proc = subprocess.run([java, "-version"], capture_output=True, text=True, timeout=30, check=False)
@@ -123,7 +123,7 @@ def toolchain_facts() -> Dict[str, Any]:
         except (OSError, subprocess.SubprocessError):
             java_version = None
     sdk_dirs = android_sdk_dirs()
-    build_tools: List[str] = []
+    build_tools: list[str] = []
     for directory in sdk_dirs:
         bt = directory / "build-tools"
         if bt.is_dir():
@@ -144,14 +144,14 @@ def toolchain_facts() -> Dict[str, Any]:
     }
 
 
-def read_gradle_identity() -> Dict[str, Any]:
+def read_gradle_identity() -> dict[str, Any]:
     """Read version/SDK values from the Gradle build file (single source of truth)."""
     if not GRADLE_BUILD_FILE.is_file():
         return {}
     text = GRADLE_BUILD_FILE.read_text(encoding="utf-8")
-    identity: Dict[str, Any] = {}
+    identity: dict[str, Any] = {}
 
-    def grab(pattern: str) -> Optional[str]:
+    def grab(pattern: str) -> str | None:
         match = re.search(pattern, text)
         return match.group(1) if match else None
 
@@ -173,7 +173,7 @@ def read_gradle_identity() -> Dict[str, Any]:
     return identity
 
 
-def normalize_conflict_marker_lines(raw: str) -> List[str]:
+def normalize_conflict_marker_lines(raw: str) -> list[str]:
     """Return a clean, reproducible list of anchored conflict-marker lines.
 
     Gate 1 leads with the current checkout, not with any previously persisted
@@ -187,7 +187,7 @@ def normalize_conflict_marker_lines(raw: str) -> List[str]:
     start_marker_re = re.compile(r"^<<<<<<< ")
     end_marker_re = re.compile(r"^>>>>>>> ")
     sep_marker_re = re.compile(r"^=======$")
-    markers: List[str] = []
+    markers: list[str] = []
     saw_start_or_end = False
     for line in lines:
         if start_marker_re.match(line) or end_marker_re.match(line):
@@ -222,7 +222,7 @@ class GateResult:
         status: str,
         duration: float,
         detail: str,
-        facts: Optional[Dict[str, Any]] = None,
+        facts: dict[str, Any] | None = None,
     ) -> None:
         self.gate_id = gate_id
         self.name = name
@@ -235,7 +235,7 @@ class GateResult:
     def passed(self) -> bool:
         return self.status == PASS
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "gate": self.gate_id,
             "name": self.name,
@@ -253,23 +253,23 @@ class GateResult:
 
 
 class ReleaseOrchestrator:
-    def __init__(self, dry_run: bool = False, force_fail_gate: Optional[str] = None) -> None:
+    def __init__(self, dry_run: bool = False, force_fail_gate: str | None = None) -> None:
         self.dry_run = dry_run
         self.force_fail_gate = force_fail_gate
         self.started = utc_now()
         self.build_id = self.started.strftime("%Y%m%d%H%M%S")
-        self.gates: List[GateResult] = []
+        self.gates: list[GateResult] = []
         self.toolchain = toolchain_facts()
         self.identity = self.toolchain.get("gradleIdentity", {}) or {}
-        self.staged_apk: Optional[Path] = None
-        self.apk_facts: Dict[str, Any] = {}
+        self.staged_apk: Path | None = None
+        self.apk_facts: dict[str, Any] = {}
 
     # -- logging ----------------------------------------------------------
     def log(self, message: str, level: str = "INFO") -> None:
         stamp = datetime.datetime.now().strftime("%H:%M:%S")
         print(f"[{stamp}] [{level}] {message}", flush=True)
 
-    def run(self, cmd: List[str], cwd: Path = ROOT, timeout: int = 300) -> Tuple[int, str]:
+    def run(self, cmd: list[str], cwd: Path = ROOT, timeout: int = 300) -> tuple[int, str]:
         self.log(f"$ {' '.join(cmd)}")
         env = dict(os.environ)
         env.setdefault("PYTHONIOENCODING", "utf-8")
@@ -313,7 +313,7 @@ class ReleaseOrchestrator:
         raw_marker_lines = [line for line in markers.splitlines() if line.strip()] if markers_rc in (0, 1) else []
         marker_text_lines = [_strip_grep_path_line_prefix(line) for line in raw_marker_lines]
         marker_lines = normalize_conflict_marker_lines("\n".join(marker_text_lines))
-        gate_1_facts: Dict[str, Any] = {
+        gate_1_facts: dict[str, Any] = {
             "conflictMarkers": marker_lines[:200],
             "currentScan": {
                 "command": ["git", "grep", "-n", "-I", "-e", "^<<<<<<< ", "-e", "^>>>>>>> ", "-e", "^=======$"],
@@ -410,8 +410,8 @@ class ReleaseOrchestrator:
                                        "tsc --noEmit exited 0 with no diagnostics", {"exitCode": 0}))
 
     # -- Gate 5 -----------------------------------------------------------
-    def _release_prerequisites(self) -> List[str]:
-        problems: List[str] = []
+    def _release_prerequisites(self) -> list[str]:
+        problems: list[str] = []
         java = self.toolchain.get("java")
         if not java:
             problems.append("java is not installed (JDK 17 is required)")
@@ -541,7 +541,7 @@ class ReleaseOrchestrator:
 
     # -- helpers ----------------------------------------------------------
     @staticmethod
-    def _read_json(path: Path) -> Dict[str, Any]:
+    def _read_json(path: Path) -> dict[str, Any]:
         if not path.is_file():
             return {}
         try:
@@ -599,9 +599,9 @@ class ReleaseOrchestrator:
             shutil.rmtree(self.staged_apk.parent, ignore_errors=True)
         self.log(f"Diagnostics: reports/failures/failure-{self.build_id}.json")
 
-    def write_status(self, status: str, failed: Optional[GateResult] = None, extra: Optional[Dict[str, Any]] = None) -> None:
+    def write_status(self, status: str, failed: GateResult | None = None, extra: dict[str, Any] | None = None) -> None:
         APK_DIR.mkdir(parents=True, exist_ok=True)
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "status": status,
             "appName": APP_NAME,
             "packageId": PACKAGE_ID,
@@ -626,10 +626,10 @@ class ReleaseOrchestrator:
         tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         os.replace(tmp, STATUS_PATH)
 
-    def describe_live_release(self) -> Dict[str, Any]:
+    def describe_live_release(self) -> dict[str, Any]:
         latest_apk = APK_DIR / "latest.apk"
         latest_json = APK_DIR / "latest.json"
-        info: Dict[str, Any] = {
+        info: dict[str, Any] = {
             "latestApkExists": latest_apk.is_file(),
             "latestJsonExists": latest_json.is_file(),
             "publicMirrorExists": (PUBLIC_DOWNLOADS_DIR / "nexhaat.apk").is_file(),
@@ -643,7 +643,7 @@ class ReleaseOrchestrator:
     # ------------------------------------------------------------------
     # Publication (atomic, journalled)
     # ------------------------------------------------------------------
-    def _build_release_metadata(self, staged: Path) -> Dict[str, Any]:
+    def _build_release_metadata(self, staged: Path) -> dict[str, Any]:
         sha256 = compute_sha256(staged)
         facts = self.apk_facts or {}
         return {
@@ -731,7 +731,7 @@ class ReleaseOrchestrator:
 
         backup_dir = APK_DIR / f".backup-{self.build_id}"
         backup_dir.mkdir(parents=True, exist_ok=True)
-        backups: Dict[str, Optional[str]] = {}
+        backups: dict[str, str | None] = {}
         for key, target in targets.items():
             if target.is_file():
                 backup = backup_dir / target.name
@@ -770,7 +770,7 @@ class ReleaseOrchestrator:
         self.log(f"published {metadata['releaseFilename']} (SHA-256 {metadata['sha256'][:16]}...)")
         return True
 
-    def restore_from_journal(self, journal: Dict[str, Any]) -> None:
+    def restore_from_journal(self, journal: dict[str, Any]) -> None:
         for key, target in journal["targets"].items():
             target_path = Path(target)
             backup = journal["backups"].get(key)
@@ -795,9 +795,9 @@ class ReleaseOrchestrator:
     # ------------------------------------------------------------------
     # Post-publication verification & rollback
     # ------------------------------------------------------------------
-    def verify_publication(self) -> Tuple[str, str, Dict[str, Any]]:
+    def verify_publication(self) -> tuple[str, str, dict[str, Any]]:
         """Verify the published artifact is the validated artifact and is served byte-for-byte."""
-        facts: Dict[str, Any] = {}
+        facts: dict[str, Any] = {}
         latest = APK_DIR / "latest.apk"
         metadata_path = APK_DIR / "latest.json"
         if not latest.is_file() or not metadata_path.is_file():
@@ -829,7 +829,7 @@ class ReleaseOrchestrator:
         facts["http"] = http_facts
         return status, http_facts.get("detail", ""), facts
 
-    def _http_download_check(self, metadata_path: Path) -> Tuple[str, Dict[str, Any]]:
+    def _http_download_check(self, metadata_path: Path) -> tuple[str, dict[str, Any]]:
         node = self.toolchain.get("node")
         if not node or not (ROOT / "server.ts").is_file():
             return BLOCKED, {"detail": "node or server.ts unavailable; served bytes were not verified"}
@@ -849,7 +849,7 @@ class ReleaseOrchestrator:
                 return BLOCKED, {"detail": f"marketplace server could not be started: {exc}"}
         try:
             deadline = time.time() + 60
-            info: Dict[str, Any] = {}
+            info: dict[str, Any] = {}
             while time.time() < deadline:
                 try:
                     with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/download/apk/info", timeout=5) as response:
@@ -972,7 +972,7 @@ class ReleaseOrchestrator:
     # ------------------------------------------------------------------
     # Reports (observed facts only)
     # ------------------------------------------------------------------
-    def generate_reports(self, status: str, failed: Optional[GateResult] = None) -> None:
+    def generate_reports(self, status: str, failed: GateResult | None = None) -> None:
         REPORTS_DIR.mkdir(parents=True, exist_ok=True)
         now = utc_now().isoformat()
         summary = {
@@ -1024,7 +1024,7 @@ class ReleaseOrchestrator:
                 f"{body}</div></body></html>"
             )
 
-        def gate_table(ids: List[int]) -> str:
+        def gate_table(ids: list[int]) -> str:
             rows = []
             for gate_id in ids:
                 result = next((g for g in self.gates if g.gate_id == gate_id), None)
@@ -1131,7 +1131,7 @@ class ReleaseOrchestrator:
         return 0 if verdict.get("verdict") == PASS else 1
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="NexHaat fail-closed QA & APK release orchestrator")
     parser.add_argument("--dry-run", action="store_true", help="run all gates but never publish")
     parser.add_argument("--force-fail", choices=[f"gate{i}" for i in range(1, 7)],

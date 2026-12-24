@@ -10,7 +10,7 @@ import ast
 import operator
 import re
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from .languages import TranslationEngine
 

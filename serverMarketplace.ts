@@ -592,7 +592,7 @@ export function createMarketplaceRouter(): Router {
   });
 
   // Login endpoint
-  router.post('/auth/login', (req: Request, res: Response) => {
+  router.post('/auth/login', createRateLimit(10, 60_000), (req: Request, res: Response) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEmail = sanitizeText(body.email, 255).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';

@@ -363,7 +363,7 @@ class WorkflowAutomationEngine:
                 "error": f"Role '{role}' is not authorized to run '{wf}'.",
             }
         requires_confirmation = wf in self._WRITE_WORKFLOWS
-        idempotency_key = hashlib.sha256(f"wf-v1|{wf}|{role}|{payload_hint[:200]}".encode("utf-8")).hexdigest()[:24]
+        idempotency_key = hashlib.sha256(f"wf-v1|{wf}|{role}|{payload_hint[:200]}".encode()).hexdigest()[:24]
         return {
             "ok": True,
             "workflow": wf,

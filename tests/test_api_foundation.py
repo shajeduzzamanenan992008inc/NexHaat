@@ -241,7 +241,6 @@ def test_api_cart_checkout_orders_and_cancel_restore_inventory(client, app):
 
 def test_api_sslcommerz_checkout_returns_nullable_provider_link_and_payment_contract(client, app, monkeypatch):
     from app.api.routes import commerce
-
     from app.services.payments import PaymentError
 
     client.application.config["WTF_CSRF_ENABLED"] = False

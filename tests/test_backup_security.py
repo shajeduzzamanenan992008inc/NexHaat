@@ -9,7 +9,6 @@ import pytest
 
 from app.services import backup
 
-
 PG_SECRET = "s3cr3t!P@ss%2026"
 PG_URI = (
     f"postgresql+psycopg://nexhaat_app:{quote(PG_SECRET, safe='')}@db.internal.example:5433/nexhaat_prod"

@@ -11,7 +11,6 @@ import json
 import os
 import shlex
 import subprocess
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -113,9 +112,7 @@ def detect_stacks() -> list[str]:
         for filename in filenames:
             lower_name = filename.lower()
             for label, markers in exact_markers.items():
-                if lower_name in {item.lower() for item in markers if "*" not in item}:
-                    found.add(label)
-                elif any("*" in item and fnmatch.fnmatch(lower_name, item.lower()) for item in markers):
+                if lower_name in {item.lower() for item in markers if "*" not in item} or any("*" in item and fnmatch.fnmatch(lower_name, item.lower()) for item in markers):
                     found.add(label)
             suffix = Path(lower_name).suffix
             for label, suffixes in extension_markers.items():

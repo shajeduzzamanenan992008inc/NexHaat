@@ -12,8 +12,8 @@ Runs without Flask, SQLAlchemy, a GPU, or paid cloud AI APIs.
 
 from __future__ import annotations
 
-from decimal import Decimal
 import unittest
+from decimal import Decimal
 
 from app.ai.offline import (
     KNOWLEDGE_VERSION,

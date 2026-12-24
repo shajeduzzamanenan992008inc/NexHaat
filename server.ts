@@ -1243,10 +1243,7 @@ if (!isProduction) {
 } else {
   const distPath = path.resolve(__dirname, 'dist');
   app.use(express.static(distPath));
-  const spaFallbackRateLimit = createRateLimit({
-    windowMs: 60_000,
-    max: 120,
-  });
+  const spaFallbackRateLimit = createRateLimit(120, 60_000);
   app.get('/{*splat}', spaFallbackRateLimit, (_req, res) => {
     res.sendFile(path.resolve(distPath, 'index.html'));
   });

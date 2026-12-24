@@ -17,7 +17,6 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
 
-
 # Cache TTL defaults (seconds). Zero means NEVER cache as live truth.
 DEFAULT_CACHE_TTLS: dict[str, int] = {
     "STOCK_QUERY": 0,
@@ -72,7 +71,7 @@ def make_request_fingerprint(*, scope: str, user_id: int | str | None, prompt: s
     """Build a short-window deduplication key for repeated identical requests."""
     clean = " ".join(str(prompt or "").strip().lower().split())[:1000]
     principal = f"user:{user_id}" if user_id is not None else "guest"
-    return hashlib.sha256(f"dedup-v1|{scope}|{principal}|{clean}".encode("utf-8")).hexdigest()
+    return hashlib.sha256(f"dedup-v1|{scope}|{principal}|{clean}".encode()).hexdigest()
 
 
 @dataclass
