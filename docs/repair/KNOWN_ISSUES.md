@@ -115,3 +115,80 @@
 | KI-78-01 | No standalone Brevo test filename found in `tests/`; live sandbox/production verification absent for all 8 external integrations | `OPEN / NOT RUN` | Test approved sandboxes with explicit owner authorization |
 | KI-78-02 | `firestore.rules` line 20 admin email (`enan992008microsoft.mail@gmail.com`) awaits owner confirmation before deployment | `OWNER ACTION REQUIRED` | Confirm exact verified admin email |
 | KI-79-01 | Vite build chunks >500 kB (`vendor-firebase` `717.90 kB`, `vendor-charts` `841.25 kB`) | `LOW / ADVISORY` | Optional future code splitting |
+
+
+---
+
+## Phase 81–90 Known Issues Addendum (2026-12-24)
+
+- **Resolved:** `validate_repository_structure.py --fail-on-review` no longer fails on untracked `.gitignore`-ignored `bun.lock` (tracked/negated/unignored lockfiles still fail; `.git` absence reported explicitly).
+- **Open Blockers:** (1) No `.git` / GitHub auth; (2) Container Node `v22.24.0` vs `>=24.12.0` (`18` `@firebase/*` entries); (3) Python lacks `ensurepip`/`pip`/backend packages; (4) `requirements-dev.txt` omits `ruff` and `runtime.txt`/`main_nexhaat.yml` (`3.14`) differ from `ci.yml` (`3.11`); (5) `firestore.rules` `isAdmin()` email (`enan992008microsoft.mail@gmail.com`) vs session email (`shajeduzzamanenan992008@gmail.com`); (6) `_pg_backup` partial-file cleanup on non-zero `pg_dump` exit (awaiting pytest-capable env); (7) Missing live credentials & `APK/`/signing keystore; (8) `main_nexhut.yml` & `LICENSE-1` absent locally.
+
+
+---
+
+## Phase 91–100 Known Issues Addendum (2026-12-24)
+
+- **Resolved:** `_pg_backup` in `app/services/backup.py` now cleans up newly created partial files on `pg_dump` failure/`OSError` without deleting pre-existing backups (pytest execution still `BLOCKED` locally; isolated stdlib check `5/5` pass).
+- **Resolved (documentation accuracy):** `ci.yml` already runs Python `3.11`–`3.14` matrix; Python test file count corrected to `40`.
+- **New Observation:** Android release build sets `isMinifyEnabled = false` and `allowBackup="true"`; review prior to Play Store release. `ci.yml` line 60 installs unpinned `ruff` (pin in `requirements-dev.txt` when pip is available).
+- **Open Blockers:** Canonical GitHub `main` (`UNVERIFIABLE`), Node 24 runtime, Python `pip`/`pytest`/`ruff`/`flask db heads`, Firestore admin email `OWNER_CONFIRMATION_REQUIRED` & missing Java for emulator, missing live credentials & Android SDK/keystore/APK, `main_nexhut.yml` & `LICENSE-1` remote status.
+
+
+---
+
+## Phase 101–110 Known Issues Addendum (2026-12-24)
+
+- **Resolved:** Removed dev-only cleartext HTTP exception block from `android/app/src/main/res/xml/network_security_config.xml` (debug builds keep cleartext via `src/debug/res/xml/network_security_config.xml`).
+- **Confirmed Open:** `firebase.json` missing locally; `android/app/proguard-rules.pro` is empty (required before enabling `isMinifyEnabled = true`); in-place `_pg_backup` overwrite could be upgraded to sibling temp-file + `os.replace` once `pytest` runs in CI; canonical GitHub `main`, Node 24, Python `pip`/`pytest`/`ruff`/`flask db heads`, Firestore admin email confirmation & Java emulator, live credentials, and Android SDK/keystore/APK remain open.
+
+
+---
+
+## Phase 111–120 Addendum (2026-12-24)
+
+- **Closed Locally (Code-Level):**
+  - Partial/non-atomic PostgreSQL backup overwrite risk & concurrent temp-file collision in `app/services/backup.py` — resolved via unique `0600` sibling `tempfile.mkstemp` + empty-output guard + `os.replace()` + own-temp cleanup (awaiting CI `pytest` + live `pg_dump` confirmation).
+- **Still Open:**
+  1. `UNVERIFIABLE`: Canonical GitHub `main` reconciliation (no `.git`/auth, HTTP `404`).
+  2. `BLOCKED`: Node `24.12+` execution parity (local `v22.24.0` vs `19` Node-24 lockfile entries).
+  3. `BLOCKED`: Python backend dependencies, `pytest` (`40` files), `ruff`, Flask, Alembic, live `pg_dump`/`pg_restore`.
+  4. `SIGNING_BLOCKED`: Android Gradle build, empty `proguard-rules.pro` (`isMinifyEnabled = false`), missing signed APK & `release-metadata.json`.
+  5. `BLOCKED` / `OWNER_CONFIRMATION_REQUIRED`: Firestore Emulator (Java + `firebase.json` absent) and admin email mismatch (`enan992008microsoft.mail@gmail.com` vs `shajeduzzamanenan992008@gmail.com`).
+  6. `CREDENTIALS_UNAVAILABLE`: All live/sandbox third-party integrations (SSLCOMMERZ, Brevo, SMS, Telegram, S3/ClamAV, AI).
+  7. Low-risk CI polish: `ruff` installed unpinned in `.github/workflows/ci.yml` and omitted from `requirements-dev.txt`.
+  8. Minor Android hardening note: `backup_rules.xml` & `data_extraction_rules.xml` exclude `device.xml` and `nexhaat_biometric_prefs.xml` while keeping `<include domain="sharedpref" path="."/>`; confirm no sensitive data lives in other sharedprefs during runtime testing.
+
+
+---
+
+## Phase 121–170 Addendum (2026-12-24)
+
+- **New Observed Issues (Direct Evidence):**
+  - `npm audit` (`4` moderate, build-time/transitive): `glob` `9.0.0–13.0.7` (`GHSA-3g3m-2fjr-6pw4`) and `minimatch` `7.0.0–11.0.7` (`GHSA-g3hv-75wg-m249`, `GHSA-c859-jr93-m5j4`) via `vite-plugin-pwa -> workbox-build`. Auto-fix requires breaking downgrade (`vite-plugin-pwa@1.1.0`); deferred pending upstream patch.
+  - `app/config.py` sets `WTF_CSRF_ENABLED = False` while `app/__init__.py` calls `csrf.init_app(app)`; verify exact CSRF enforcement dynamically across cookie-authenticated API and Jinja routes once `pytest` runs in CI.
+  - Pre-existing historical doc numbering gap: `PHASE_1..18` absent as standalone files; `PHASE_29` has 3 companion files and `PHASE_38` has 2.
+  - `serverSecurity.ts` rate-limit/concurrency state uses process-local `new Map` (single-instance limitation; needs shared store for multi-instance production).
+- **Continuing Open Production Blockers:** GitHub `main` (`UNVERIFIABLE`), Node `24.12+` (`BLOCKED`), Python `3.11`–`3.14` `pytest`/Flask/Alembic/live PostgreSQL (`BLOCKED`), `ruff` pinning gap, Android Gradle/R8/signing (`SIGNING_BLOCKED`), Firestore Emulator + admin email conflict (`BLOCKED` / `OWNER_CONFIRMATION_REQUIRED`), all 10 integration sandboxes (`CREDENTIALS_UNAVAILABLE` / `NOT_RUN`).
+
+
+---
+
+## Verification Clarification — CSRF Scope (2026-12-24)
+
+- Resolved false-positive caveat from Phase 121–170 addendum: `WTF_CSRF_ENABLED = False` at `app/config.py:235` is strictly inside `class TestingConfig(Config):` (lines 229–235), **not** production `Config`. Production/default config inherits Flask-WTF's default `WTF_CSRF_ENABLED = True` with `csrf.init_app(app)` and `WTF_CSRF_TIME_LIMIT = 3600`.
+
+
+---
+
+## Global Secret Centralization Addendum (2026-12-24)
+
+- **Resolved Locally:**
+  - Scattered `process.env` reads in `server.ts` (centralized into `serverEnv.ts`).
+  - Raw invalid boolean env value logging in `app/config.py:_env_bool` (redacted).
+  - Direct `os.environ.get` bypasses in `app/services/mail.py` and app-context fallback leak in `app/services/two_factor_crypto.py`.
+  - Missing automated redacted secret scanner & `dist/` bundle leak check (`scripts/check_secrets.py`).
+- **Still Open (External / Owner Action Required):**
+  - Git history secret scan & GitHub `main` reconciliation (`UNVERIFIABLE` — `.git`/auth absent).
+  - Owner confirmation of canonical `ADMIN_EMAIL`, custom-claim provisioning via `scripts/set_firebase_admin_claim.py --confirm`, emulator verification, and approval before updating `firestore.rules`.
+  - Node `24.12+` CI run, Python `3.11`–`3.14` `pytest`/`ruff`/Flask/Alembic/PostgreSQL, Android Gradle/R8/signing, and external provider sandboxes.

@@ -105,9 +105,8 @@ def _env_bool(name, default=False):
     if normalized in {"0", "false", "no", "off"}:
         return False
     logger.warning(
-        "Invalid boolean value for %s=%r; using default %s.",
+        "Invalid boolean value for %s; using default %s.",
         name,
-        value,
         default,
     )
     return default
@@ -247,6 +246,48 @@ class TestingConfig(Config):
     SMS_FALLBACK_PROVIDER = None
     SMS_FALLBACK_API_KEY = None
     TWO_FACTOR_ENCRYPTION_KEY = "0123456789abcdef0123456789abcdef"
+
+
+def validate_runtime_config(config_obj):
+    """Validate critical centralized configuration invariants without exposing secret values.
+
+    Returns ``(is_valid, issues)`` where ``issues`` contains variable names and
+    safe descriptions only.
+    """
+    issues = []
+    if isinstance(config_obj, dict):
+        getter = config_obj.get
+    else:
+        getter = lambda key, default=None: getattr(config_obj, key, default)
+
+    environment = str(getter("ENVIRONMENT", "development") or "development").lower()
+    secret_key = str(getter("SECRET_KEY", "") or "")
+    database_url = str(getter("SQLALCHEMY_DATABASE_URI", "") or "")
+    admin_email = str(getter("ADMIN_EMAIL", "") or "").strip()
+    public_base_url = str(getter("PUBLIC_BASE_URL", "") or "").strip()
+
+    if environment == "production":
+        if secret_key == "dev-only-change-me" or len(secret_key) < 32:
+            issues.append("SECRET_KEY must be a random value of at least 32 characters in production.")
+        if database_url.startswith("sqlite:"):
+            issues.append("DATABASE_URL should point to PostgreSQL with TLS in production.")
+        if not getter("SESSION_COOKIE_SECURE", False):
+            issues.append("SESSION_COOKIE_SECURE must be True in production.")
+        if public_base_url and not public_base_url.startswith("https://"):
+            issues.append("PUBLIC_BASE_URL must use https:// in production.")
+        if not admin_email:
+            issues.append("ADMIN_EMAIL is not configured.")
+
+    if admin_email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", admin_email):
+        issues.append("ADMIN_EMAIL must be a valid email address.")
+
+    if getter("SMS_ENABLED", False) and not getter("SMS_API_KEY", ""):
+        issues.append("SMS_API_KEY is required when SMS_ENABLED is True.")
+
+    if getter("AI_ENABLED", False) and not getter("AI_API_KEY", ""):
+        issues.append("AI_API_KEY is required when AI_ENABLED is True.")
+
+    return (len(issues) == 0, issues)
 
 
 def get_config():

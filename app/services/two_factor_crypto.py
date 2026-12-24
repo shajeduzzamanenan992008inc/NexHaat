@@ -35,12 +35,14 @@ def resolve_encryption_key(key_input: bytes | str | None = None) -> bytes:
     """
     raw_key = key_input
     if raw_key is None:
+        in_app_context = False
         if HAS_FLASK and current_app:
             try:
                 raw_key = current_app.config.get("TWO_FACTOR_ENCRYPTION_KEY")
+                in_app_context = True
             except RuntimeError:
                 raw_key = None
-        if not raw_key:
+        if not in_app_context:
             raw_key = os.getenv("TWO_FACTOR_ENCRYPTION_KEY")
 
 

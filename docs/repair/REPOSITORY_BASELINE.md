@@ -124,3 +124,70 @@ NexHaat spans 6 distinct runtime surfaces that must not be collapsed into a sing
   - `.github/workflows/android-ci.yml`: `a89fa96399aa0f8e77c32549393b91d8ed9d92be3301b79e79f8509adff65e5c`
   - `.github/workflows/android-emulator-e2e.yml`: `acef642c47d332cfd49c59cd85f4b2e84eb5f0d5df7ab891f435d1f245f75541`
   - `.github/workflows/android-release.yml`: `a7ebb05770339bc83e06a93042313b3475c550adf41cd7c0e80ebaa7d918696c`
+
+
+---
+
+## Phase 81–90 Baseline Addendum (2026-12-24)
+
+- **Runtime:** Node `v22.24.0`, npm `10.9.9`, Bun `1.4.5`, Python `3.11.2` (no `ensurepip`/`pip`/backend packages), `git 2.34.1`, `.git` absent, `gh` missing.
+- **Counts:** `81` Flask `/api/v1` decorators, `18` Express `app.<verb>(` registrations (`10` POST, `8` GET), `35` Alembic revisions (`1` head: `20261104_01`), `41` Python test files, `20` Node test files, `9` workflows (`57/57` full SHA-pinned actions).
+- **License:** `LICENSE` unchanged (`12575B`, SHA-256 `094bc641b323af27a31f86c48c20a9d745c9dfddc9fc0a0977518eb284033ea2`); `LICENSE-1` absent prior to Phase 81.
+- **Details:** See `PHASE_81_ENVIRONMENT_BASELINE.md`.
+
+
+---
+
+## Phase 91–100 Baseline Addendum (2026-12-24)
+
+- **Remote reconciliation:** `.git` absent, `gh` missing, unauth GitHub API HTTP `404` (`UNVERIFIABLE`).
+- **CLI discovery:** `firebase` CLI `15.39.0` present at `/usr/local/bin/firebase` (Firestore Emulator `BLOCKED` due to missing Java).
+- **Exact counts:** `81` Flask `/api/v1` decorators, `18` Express `app.<verb>(` registrations (`10` POST, `8` GET), `35` Alembic revisions (`1` head: `20261104_01`), **`40`** Python test files (corrects Phase 89 typo `41`), `20` Node test files, `109` Android `.kt` files, `42` frontend `.tsx` files.
+- **Android versions:** AGP `8.9.1`, Kotlin `2.2.20`, Hilt `2.57.2`, Gradle `9.7.1`, `compileSdk=36`, `minSdk=24`, `targetSdk=36`, `isMinifyEnabled=false`.
+
+
+---
+
+## Phase 101–110 Baseline Addendum (2026-12-24)
+
+- **All counts match Phase 99 exactly (zero delta):** `81` Flask `/api/v1` decorators, `18` Express `app.<verb>(` registrations (`10` POST, `8` GET), `35` Alembic revisions (`1` head: `20261104_01`), `40` Python test files, `20` Node test files, `42` `.tsx` files, `109` Android `.kt` files.
+- **Additional observed file states:** `firebase.json` is absent locally; `android/app/proguard-rules.pro` contains comments only; `android/app/src/debug/res/xml/network_security_config.xml` handles debug cleartext.
+
+
+---
+
+## Phase 111–120 Addendum (2026-12-24)
+
+- **GitHub / Git:** `.git` absent, `gh` absent, `GITHUB_TOKEN`/`GH_TOKEN` absent, unauthenticated API HTTP `404` (`UNVERIFIABLE`).
+- **Runtimes:** Node `v22.24.0`, npm `10.9.9` (no Node 24 / runtime manager); Python `3.11.2` stdlib only (`pip`/`ensurepip`/`pytest`/`ruff`/`flask`/`alembic`/`psql`/`pg_dump`/`java`/`gradle`/`adb` missing); `firebase` CLI `15.39.0` present (emulator blocked without Java).
+- **Directly Verified Counts (2026-12-24):**
+  - Flask route decorators: `222` (`139` `app/routes`, `81` `app/api`; `get:69, post:109, patch:9, delete:5, route:30`).
+  - Express routes (`server.ts`): `18` (`10 POST`, `8 GET`).
+  - Alembic migrations: `35` files / `35` revisions / `1` head (`20261104_01`).
+  - Test files: `40` Python `tests/test_*.py` (`test_backup_security.py`: `13` functions), `20` Node `*.test.*` (`14` `src/`, `6` `tests-node/`).
+  - Source counts: `42` React `.tsx`, `109` Android `.kt`, `9` GitHub Actions workflows (`57/57` external actions full-SHA pinned).
+  - Lockfile Node 24 entries: `19` (`1` root + `18` non-root `@firebase/*`).
+- **Updated SHA-256 Fingerprints:**
+  - `app/services/backup.py` (`8370B`): `5f9a403767b11cf4...d6cb0224`
+  - `tests/test_backup_security.py` (`12831B`): `f7effb0f2a70a0bc...3440ea43`
+  - `android/app/src/main/res/xml/network_security_config.xml` (`354B`): `1abb973ee67d9ae2...5e5c7878`
+  - `LICENSE` (`12575B`, untouched): `094bc641b323af27...84033ea2` (`LICENSE-1` absent).
+
+
+---
+
+## Phase 121–170 Addendum (2026-12-24)
+
+- **GitHub / Git:** `/usr/bin/git` present; `.git`, `gh`, `GITHUB_TOKEN`, `GH_TOKEN`, `GIT_ASKPASS` all absent (`UNVERIFIABLE`).
+- **Runtimes:** Node `v22.24.0` / npm `10.9.9` (no Node 24); Python `3.11.2` stdlib only (`3.12`–`3.14`, `pip`, `pytest`, `ruff`, `flask`, `alembic`, `psql`, `pg_dump`, `pg_restore`, `java`, `gradle`, `adb` all `MISSING`); `firebase` CLI `15.39.0` present.
+- **Historical Report Inventory (pre-121):** `105` `PHASE_*.md` files (`19..120`, `102` unique nums; `1..18` absent; `29` has 3 companion docs, `38` has 2) + `13` non-phase docs. Post-program: `155` `PHASE_*.md` files.
+- **Re-verified Metrics (all diff `0` vs Phase 111–120):** Flask `222` (`app/routes=139`, `app/api=81`), Express `18` (`10 POST`, `8 GET`), Alembic `35` revisions / `1` head (`20261104_01`, root `20260928_01`, `0` dangling), Python test files `40`, Node test files `20`, React `.tsx` `42`, Android `.kt` `109`, Workflows `9` (`57/57` full-SHA pinned), `LICENSE` `12575B` (`094bc641b323af27...84033ea2`), `LICENSE-1` absent.
+
+
+---
+
+## Global Secret Centralization Addendum (2026-12-24)
+
+- Added centralized Express env layer `serverEnv.ts`, `tests-node/server-env.test.ts`, `.env.test.example`, `scripts/check_secrets.py`, `tests/test_check_secrets.py`, `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
+- Updated `server.ts`, `package.json` (`test:server`), `.env.example`, `app/config.py`, `app/services/mail.py`, and `app/services/two_factor_crypto.py`.
+- Zero live `.env` files modified/read; zero secret values printed; `LICENSE` untouched; live `firestore.rules` untouched pending owner approval.

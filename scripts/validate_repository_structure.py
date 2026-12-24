@@ -145,28 +145,85 @@ def read_json_object(path: Path, label: str, failures: list[str]) -> dict | None
     return document
 
 
-def validate_node_dependency_lock(failures: list[str]) -> tuple[int, int, int]:
+def _is_literally_gitignored(filename: str) -> bool:
+    """Return True when root .gitignore explicitly ignores ``filename`` without negation."""
+    gitignore = ROOT / ".gitignore"
+    if not gitignore.is_file():
+        return False
+    ignored = False
+    for raw_line in gitignore.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line in (filename, f"/{filename}"):
+            ignored = True
+        elif line in (f"!{filename}", f"!/{filename}"):
+            ignored = False
+    return ignored
+
+
+def _competing_lockfile_status(filename: str) -> tuple[bool, str]:
+    """Return ``(should_ignore, reason)`` for an existing competing Node lockfile.
+
+    Tracked files always fail, even if they appear in ``.gitignore``. When Git
+    metadata is absent, never fabricate tracked status: only suppress failure
+    when ``.gitignore`` literally ignores the filename, and note that tracked
+    status could not be verified.
+    """
+    if (ROOT / ".git").exists():
+        tracked = subprocess.run(
+            ["git", "ls-files", "--error-unmatch", filename],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if tracked.returncode == 0:
+            return False, "tracked in git"
+        ignored = subprocess.run(
+            ["git", "check-ignore", "-q", filename],
+            cwd=ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        if ignored.returncode == 0:
+            return True, "untracked and ignored by git"
+        return False, "untracked and not ignored by git"
+
+    if _is_literally_gitignored(filename):
+        return True, "listed in .gitignore (.git unavailable; tracked status unverified)"
+    return False, "not ignored by .gitignore (.git unavailable)"
+
+
+def validate_node_dependency_lock(failures: list[str]) -> tuple[int, int, int, int]:
     """Validate the npm manifest/lockfile pair that CI installs with ``npm ci``.
 
     Presence alone is not a meaningful contract: a lockfile whose dependency
     graph or integrity hashes cannot reproduce ``package.json`` makes the
     frontend job fail, or installs a different tree than the one reviewed.
     """
+    ignored_competing = 0
     for competing in COMPETING_NODE_LOCKFILES:
         if (ROOT / competing).exists():
+            should_ignore, reason = _competing_lockfile_status(competing)
+            if should_ignore:
+                ignored_competing += 1
+                print(f"IGNORED_ARTIFACT: {competing} ({reason})")
+                continue
             fail(
-                f"conflicting Node lockfile {competing}: npm with package-lock.json is the "
-                "authoritative package-management contract",
+                f"conflicting Node lockfile {competing} ({reason}): npm with package-lock.json "
+                "is the authoritative package-management contract",
                 failures,
             )
 
     if not NODE_MANIFEST.is_file() or not NODE_LOCKFILE.is_file():
-        return 0, 0, 0
+        return 0, 0, 0, ignored_competing
 
     manifest = read_json_object(NODE_MANIFEST, "package.json", failures)
     lockfile = read_json_object(NODE_LOCKFILE, "package-lock.json", failures)
     if manifest is None or lockfile is None:
-        return 0, 0, 0
+        return 0, 0, 0, ignored_competing
 
     lock_version = lockfile.get("lockfileVersion")
     if not isinstance(lock_version, int) or lock_version < NODE_LOCKFILE_MIN_VERSION:
@@ -179,7 +236,7 @@ def validate_node_dependency_lock(failures: list[str]) -> tuple[int, int, int]:
     packages = lockfile.get("packages")
     if not isinstance(packages, dict) or not isinstance(packages.get(""), dict):
         fail("package-lock.json has no root packages entry; npm ci cannot install it", failures)
-        return 0, 0, 0
+        return 0, 0, 0, ignored_competing
     root = packages[""]
 
     for field in ("name", "version"):
@@ -236,7 +293,7 @@ def validate_node_dependency_lock(failures: list[str]) -> tuple[int, int, int]:
             f"(first: {without_integrity[0]})",
             failures,
         )
-    return declared, len(resolvable), len(without_resolved) + len(without_integrity)
+    return declared, len(resolvable), len(without_resolved) + len(without_integrity), ignored_competing
 
 
 def changed_paths(base: str) -> list[tuple[str, str, str | None]]:
@@ -321,7 +378,7 @@ def main() -> int:
     marketplace_direct, express_direct = validate_frontend_boundaries(failures)
     missing_imports = validate_relative_imports(failures)
     missing_config = validate_required_config(failures)
-    node_deps, node_packages, node_unverifiable = validate_node_dependency_lock(failures)
+    node_deps, node_packages, node_unverifiable, ignored_competing = validate_node_dependency_lock(failures)
     deleted_sources, renamed_sources = validate_change_review(
         args.base, failures, args.fail_on_review
     )
@@ -336,6 +393,8 @@ def main() -> int:
     print(f"node_manifest_dependencies_declared={node_deps}")
     print(f"node_lockfile_packages={node_packages}")
     print(f"node_lockfile_entries_without_resolved_integrity={node_unverifiable}")
+    print(f"ignored_competing_lockfiles={ignored_competing}")
+    print(f"git_metadata_available={str((ROOT / '.git').exists()).lower()}")
     print(f"source_deletions_for_review={deleted_sources}")
     print(f"source_renames_for_review={renamed_sources}")
     print(f"worktree_entries_for_review={status_count}")

@@ -130,3 +130,88 @@
 | 78 | `PHASE_78_SECURITY_INTEGRATION_CLOSURE.md` | PG backup & `firestore.rules` verified statically; 8 external integrations inventoried (zero secrets printed); Emulator/drills `BLOCKED` | `DONE` |
 | 79 | `PHASE_79_COMPLETE_REGRESSION.md` | `npm test` `132/132`, `tsc` exit `0`, `build` exit `0` (`12.73s`), `npm ls --all` exit `0`, `compileall` exit `0`, APK validator `9/9`, struct exit `1` (`bun.lock`) | `DONE` |
 | 80 | `PHASE_80_FINAL_BLOCKER_CLOSURE.md` | Final verdict: **`NO-GO`**; zero Git/deployment/secret actions executed | `DONE` |
+
+
+---
+
+## Phase 81–90 Execution Log (2026-12-24)
+
+- **Phase 81:** Environment & SHA-256 baseline recorded (`PHASE_81_ENVIRONMENT_BASELINE.md`).
+- **Phase 82:** Node 24 unavailable in container (`v22.24.0` only); `18` `@firebase/*` entries require `>=24.12.0` (`BLOCKED`).
+- **Phase 83:** Isolated `npm ci --no-audit --no-fund --dry-run` exited `0` (`735` pkgs, `19` `EBADENGINE`, `0` deprecations).
+- **Phase 84:** Python `3.11.2` lacks `ensurepip`/`pip`/backend packages (`BLOCKED`); `compileall` exited `0`.
+- **Phase 85:** Static security review of `backup.py`, `test_backup_security.py`, `firestore.rules` completed; pytest runtime `BLOCKED`.
+- **Phase 86:** Fixed `scripts/validate_repository_structure.py` for ignored untracked competing lockfiles; added `tests/test_validate_repository_structure.py` (`5/5` pass); validator now exits `0` (`PASS`).
+- **Phase 87:** Static audit of `9` workflows (`57/57` full SHA-pinned, explicit `permissions:`); remote logs `UNVERIFIABLE`.
+- **Phase 88:** Integration & Android readiness audit completed; live credentials and APK/signing artifacts unavailable.
+- **Phase 89:** `npm test` `132/132` pass, `tsc --noEmit` pass, `tsc && vite build` pass, `compileall` pass, `test_apk_validator.py` `9/9` pass, `test_validate_repository_structure.py` `5/5` pass, validator `PASS`.
+- **Phase 90:** Final certification verdict issued: **`NO-GO`**.
+
+
+---
+
+## Phase 91–100 Execution Log (2026-12-24)
+
+- **Phase 91:** Local workspace & GitHub API check (`HTTP 404` unauth, `.git` absent) → `UNVERIFIABLE`.
+- **Phase 92:** Node `v22.24.0` verified; Node 24 `BLOCKED`; `@types/node` (`^22.13.4`) left unchanged.
+- **Phase 93:** Python `3.11.2` `compileall` & static Alembic graph passed; `pip`/`pytest`/`ruff`/`flask db heads` `BLOCKED`.
+- **Phase 94:** Fixed `_pg_backup` partial-file cleanup in `app/services/backup.py` + added 3 tests in `tests/test_backup_security.py`; isolated stdlib AST check `5/5` pass (`pytest` `BLOCKED`).
+- **Phase 95:** Verified `ci.yml` already tests Python `3.11`–`3.14` matrix (correcting Phase 87 note); `57/57` actions SHA-pinned; no workflow modified.
+- **Phase 96:** `firestore.rules` statically verified; admin email mismatch flagged `OWNER_CONFIRMATION_REQUIRED`; Emulator `BLOCKED` (no Java).
+- **Phase 97:** All 8 integrations inventoried with env var names only (`CREDENTIALS_UNAVAILABLE`).
+- **Phase 98:** Android Gradle/AGP `8.9.1`/Kotlin `2.2.20`/`isMinifyEnabled=false` verified; release build/APK/signing `BLOCKED`.
+- **Phase 99:** Full regression passed (`npm test` `132/132`, `tsc`, `vite build`, `compileall`, `apk_validator` `9/9`, `structure_tests` `5/5`, `validate_repository_structure.py` `PASS`). Corrected Python test file count to `40`.
+- **Phase 100:** Final verdict: **`NO-GO`**.
+
+
+---
+
+## Phase 101–110 Execution Log (2026-12-24)
+
+- **Phase 101:** GitHub `main` check (`.git` absent, `gh` missing, HTTP `404` unauth) → `UNVERIFIABLE`.
+- **Phase 102:** Python `3.11.2` `compileall` & static Alembic graph passed; `pip`/`pytest`/`ruff`/`flask db heads` `BLOCKED`.
+- **Phase 103:** Verified Phase 94 `backup.py` (`7960B`) & `test_backup_security.py` (`12` pytest funcs); `pytest` `BLOCKED`.
+- **Phase 104:** Tightened `android/app/src/main/res/xml/network_security_config.xml` to HTTPS-only; `isMinifyEnabled=false` retained (`proguard-rules.pro` empty).
+- **Phase 105:** Verified `BiometricStorage.kt` (`EncryptedSharedPreferences`, excluded in both backup XMLs) and memory-only `CookieJar.kt`; zero unnecessary changes.
+- **Phase 106:** `firestore.rules` statically verified; `firebase.json` missing; Java missing for emulator (`BLOCKED`); admin email `OWNER_CONFIRMATION_REQUIRED`.
+- **Phase 107:** Static auth/CSRF/ownership audit across `app/api/` (`81` decorators) & `serverSecurity.ts` passed; dynamic pytest auth tests `BLOCKED`.
+- **Phase 108:** CI/dependency reproducibility checks passed on Node `v22.24.0` + Python `3.11.2`; Node 24 & pytest/ruff `BLOCKED`.
+- **Phase 109:** Zero-delta feature preservation (`132/132` Node, `9/9` APK validator, `5/5` structure tests, validator `PASS`, `5/5` Android XMLs OK).
+- **Phase 110:** Final verdict: **`NO-GO`**.
+
+
+---
+
+## Phase 111–120 Execution Log Addendum (2026-12-24)
+
+- **Phase 111:** Verified `.git` absent, `gh` absent, `GITHUB_TOKEN`/`GH_TOKEN` absent, unauth GitHub API HTTP `404` (`UNVERIFIABLE`). Confirmed `LICENSE` untouched, `LICENSE-1` absent, `firebase.json` absent.
+- **Phase 112:** Confirmed Node `v22.24.0` / npm `10.9.9` (`19` lockfile entries mention Node 24: `1` root + `18` non-root). Ran `test:server` (`12/12`), `test:adapters` (`51/51`), `test:unit` (`69/69`), `npm ls --all --depth=0` (`exit 0`), `compile_applet` (PASS), `lint_applet` (PASS).
+- **Phase 113:** Confirmed Python `3.11.2` stdlib only. Ran `compileall` (`exit 0`), `python3 tests/test_apk_validator.py` (`9/9`, `exit 0`), `python3 -m unittest tests/test_validate_repository_structure.py` (`5/5`, `exit 0`), `validate_repository_structure.py --fail-on-review` (`PASS`, `exit 0`). Confirmed CI Python `3.11`–`3.14` matrix and unpinned `ruff`.
+- **Phase 114:** Implemented atomic `0600` temp-file write + empty-output guard + `os.replace()` in `app/services/backup.py`; updated `tests/test_backup_security.py` (`13` test functions). Verified via `py_compile` (PASS) + isolated stdlib AST exec (`7/7 PASS`, **NOT pytest**).
+- **Phase 115:** Audited `android/app/build.gradle.kts` (`isMinifyEnabled = false`) and `proguard-rules.pro` (`0` non-comment rules); confirmed `APK/`, `app/static/downloads/`, `docs/android/release-metadata.json` absent (`SIGNING_BLOCKED`).
+- **Phase 116:** Verified `main` NSC (`cleartextTrafficPermitted="false"`), `debug` NSC (`cleartextTrafficPermitted="true"`), `backup_rules.xml`, `data_extraction_rules.xml`, `AndroidManifest.xml` (`5/5` XML OK). Kotlin scan: `0` `WebView`, `0` `http://` in `src/main/`, `2` test files (`ImageUrlResolverTest.kt`, `MediaBaseUrlResolverTest.kt`) with `http://10.0.2.2:5000/`.
+- **Phase 117:** Verified `firebase` CLI `15.39.0` present, Java absent, `firebase.json` absent, `firestore.rules` untouched (`67` lines, admin email `enan992008microsoft.mail@gmail.com` mismatch vs user metadata `shajeduzzamanenan992008@gmail.com`).
+- **Phase 118:** Verified global CSRF (`app/__init__.py`) and JSON-object check (`app/api/__init__.py`), `222` Flask decorators (`81` `app/api`), `18` Express verbs, `40` Python test files (`pytest` blocked).
+- **Phase 119:** Inventoried integration env var names from `app/config.py` (no values read/exposed; all `CREDENTIALS_UNAVAILABLE`). Recalculated baseline metrics.
+- **Phase 120:** Issued `NO-GO` certification and created `PHASE_111`–`PHASE_120` reports + 7 master addenda.
+
+
+---
+
+## Phase 121–170 Execution Log Addendum (2026-12-24)
+
+- **Group A (121–130):** Re-verified tree, SHA-256 hashes, `LICENSE`, `9` SHA-pinned workflows (`57/57`, `permissions: 9/9`, `tabs: 0/9`), structure validator (`PASS`, exit `0`), `test_validate_repository_structure.py` (`5/5`), historical reports (`105` pre-121), metrics (diff `0`). GitHub `main`: `UNVERIFIABLE`.
+- **Group B (131–140):** Confirmed Node `v22.24.0` (Node 24 `BLOCKED`), `npm ci --dry-run --ignore-scripts` (exit `0`), `test:server` (`12/12`, `1690.48 ms`), `test:adapters` (`51/51`, `9991.72 ms`), `test:unit` (`69/69`, `3202.92 ms`), `compile_applet` (`PASS`), `lint_applet` (`0` errors), `npm audit` (`4` moderate build-time `glob`/`minimatch` advisories via `vite-plugin-pwa`).
+- **Group C (141–150):** Confirmed Python `3.11.2` only, `requirements.txt`/`requirements-dev.txt`/`pyproject.toml`, unpinned `ruff` in `ci.yml:60`, `compileall` (exit `0`), Alembic `35/35` single head `20261104_01` (`0` dangling), PostgreSQL missing (`BLOCKED`), `_pg_backup` isolated stdlib AST checks (`7/7 PASS`, **NOT pytest**).
+- **Group D (151–160):** Confirmed JDK/Gradle/SDK missing (`SIGNING_BLOCKED`), `isMinifyEnabled=false` / `proguard-rules.pro` empty, R8-sensitive deps cataloged, release NSC HTTPS-only / debug isolated, `BiometricStorage.kt` (`EncryptedSharedPreferences`), `CookieJar.kt` (in-memory only), manifest (only `.MainActivity` exported, 3 minimal permissions), XML `5/5 OK`, `test_apk_validator.py` (`9/9 PASS`), no APK artifacts.
+- **Group E (161–170):** Verified `firebase` CLI `15.39.0` (Java/`firebase.json` absent -> emulator `BLOCKED`), `firestore.rules` static controls + unresolved admin email conflict (`OWNER_CONFIRMATION_REQUIRED`), Flask API role guards + `app/config.py` cookie flags + `WTF_CSRF_ENABLED = False` observation, `payments.py` `.with_for_update()` + `idempotency_key` + `Decimal`, `catalog_media.py` ClamAV/quarantine/S3/re-encode, `serverSecurity.ts` controls, 10-integration sandbox matrix (`CREDENTIALS_UNAVAILABLE`/`NOT_RUN`). Verdict: **`NO-GO`**.
+
+
+---
+
+## Global Secret Centralization Execution Log (2026-12-24)
+
+- Audited all `process.env`, `import.meta.env`, `os.getenv`/`os.environ`, Android `buildConfigField`/signing, `.gitignore`, and `dist/` bundle references (names only, zero values exposed).
+- Implemented `serverEnv.ts` and updated `server.ts`; redacted `_env_bool` warning + added `validate_runtime_config()` in `app/config.py`; removed `os.environ.get` bypasses in `app/services/mail.py`; scoped env fallback in `app/services/two_factor_crypto.py` outside Flask app context.
+- Created `scripts/check_secrets.py` (with SHA-256 verification of the public Firebase client `apiKey` in `dist/`), `tests/test_check_secrets.py` (`6/6`), `tests-node/server-env.test.ts` (`3/3`), `.env.test.example`, `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
+- Verified build, `tsc`, `135/135` Node tests (local Node `v22.24.0`), `6/6` secret scanner tests, `check_secrets.py --scan-dist` (`0` confirmed findings), `5/5` structure tests, `9/9` APK validator tests, `compileall`, isolated config/claim checks, and structure gate (`PASS`).

@@ -28,15 +28,17 @@ import {
 } from './serverSecurity.ts';
 import { createVisualSearchRouter } from './serverVisualSearch.ts';
 import { createMarketplaceRouter } from './serverMarketplace.ts';
+import { loadServerEnv } from './serverEnv.ts';
 
+const serverEnv = loadServerEnv();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const isProduction = process.env.NODE_ENV === 'production';
+const isProduction = serverEnv.isProduction;
 
 const app = express();
 const server = http.createServer(app);
 
-const allowedOrigins = getAllowedOrigins(process.env.EXPRESS_CORS_ORIGINS, isProduction);
+const allowedOrigins = getAllowedOrigins(serverEnv.corsOriginsRaw, isProduction);
 app.use(createCorsMiddleware(allowedOrigins));
 app.use('/api/gemini/chat', createRateLimit(30, 60_000));
 app.use('/api/gemini/search-grounding', createRateLimit(12, 60_000));
@@ -180,7 +182,7 @@ function audioDataError(audioData: unknown, mimeType: unknown): string | undefin
 
 // Shared server-side Gemini client with telemetry header
 const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+  apiKey: serverEnv.geminiApiKey,
   httpOptions: {
     timeout: 60_000,
     headers: {
@@ -1237,8 +1239,8 @@ if (!isProduction) {
   });
 }
 
-const PORT = 3000;
-const HOST = process.env.HOST || '0.0.0.0';
+const PORT = serverEnv.port;
+const HOST = serverEnv.host;
 server.listen(PORT, HOST, () => {
   console.log(`NexHaat server running on http://${HOST}:${PORT}`);
 });

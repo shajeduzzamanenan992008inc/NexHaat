@@ -1,0 +1,10 @@
+// PROPOSED Firestore Security Rules snippet — NOT deployed and NOT active.
+// Owner approval + Firebase Emulator tests + ADMIN_EMAIL custom claim provisioning
+// via `scripts/set_firebase_admin_claim.py --confirm` are required BEFORE replacing
+// `firestore.rules`.
+
+function isAdmin() {
+  return isSignedIn() &&
+    request.auth.token.email_verified == true &&
+    request.auth.token.admin == true;
+}

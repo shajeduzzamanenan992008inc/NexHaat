@@ -123,3 +123,133 @@
 - `python3 tests/test_apk_validator.py`: `EXIT=0` (`9 passed, 0 failed`) (`LOCALLY VERIFIED`)
 - `python3 scripts/validate_repository_structure.py --fail-on-review`: `EXIT=1` (sole failure: container-generated `bun.lock`) (`EXPECTED ENV FAILURE`)
 - `BLOCKED` / `NOT RUN` / `UNVERIFIABLE`: Node 24 native `npm ci`/`npm test`, `pytest`, `ruff`, `flask db heads`, `pip check`, `ruby`, PG TLS drill, Firestore Emulator/deploy, Android Gradle/signing/build, remote CI logs (`51526987149`, `51526987106`, `51526987247`, `51526987191`), CodeQL enablement, live external provider sandboxes.
+
+
+---
+
+## Phase 81–90 Regression Test Report Addendum (2026-12-24)
+
+| Suite / Command | Result | Status |
+|---|---|---|
+| `npm run test:server` | `12/12` pass, `0` fail, `0` skip | LOCALLY VERIFIED |
+| `npm run test:adapters` | `51/51` pass, `0` fail, `0` skip | LOCALLY VERIFIED |
+| `npm run test:unit` | `69/69` pass, `0` fail, `0` skip | LOCALLY VERIFIED |
+| `npm ls --all` | exit `0` (`1634` lines, `0` stderr) | LOCALLY VERIFIED |
+| `npm ci --no-audit --no-fund --dry-run` (isolated) | exit `0` (`735` pkgs, `19` `EBADENGINE`, `0` deprecations) | LOCALLY VERIFIED (Node 22) |
+| `tsc --noEmit` | exit `0` | LOCALLY VERIFIED |
+| `tsc && vite build` | exit `0` | LOCALLY VERIFIED |
+| `python3 -m compileall -q app migrations tests run.py` | exit `0` | LOCALLY VERIFIED |
+| `python3 tests/test_apk_validator.py` | `9/9` pass, `0` fail | LOCALLY VERIFIED |
+| `python3 -m unittest -v tests/test_validate_repository_structure.py` | `5/5` pass, `0` fail | LOCALLY VERIFIED |
+| `python3 scripts/validate_repository_structure.py --fail-on-review` | exit `0` (`repository_structure=PASS`) | LOCALLY VERIFIED |
+| `pytest -q`, `ruff check .`, `flask db heads`, `pip check` | Unavailable in container | BLOCKED |
+
+
+---
+
+## Phase 91–100 Regression Test Report Addendum (2026-12-24)
+
+| Command | Exit | Result | Environment |
+|---|---:|---|---|
+| `npm run test:server` | `0` | `12/12` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm run test:adapters` | `0` | `51/51` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm run test:unit` | `0` | `69/69` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm ls --all` | `0` | `1634` lines, `0` stderr | Node `v22.24.0` |
+| `tsc --noEmit` (`lint_applet`) | `0` | Pass | Node `v22.24.0` |
+| `tsc && vite build` (`compile_applet`) | `0` | Pass | Node `v22.24.0` |
+| `python3 -m compileall -q app migrations tests run.py` | `0` | Pass | Python `3.11.2` |
+| `python3 tests/test_apk_validator.py` | `0` | `9 passed, 0 failed` | Python `3.11.2` |
+| `python3 -m unittest -v tests/test_validate_repository_structure.py` | `0` | `5 passed, 0 failed` (`OK`) | Python `3.11.2` |
+| `python3 scripts/validate_repository_structure.py --fail-on-review` | `0` | `repository_structure=PASS` | Python `3.11.2` |
+| Isolated stdlib AST check (`_pg_backup` cleanup) | `0` | `5/5` scenarios passed (not pytest) | Python `3.11.2` |
+| `pytest -q`, `ruff check .`, `flask db heads`, Firestore Emulator | — | `BLOCKED` | Missing tooling |
+
+
+---
+
+## Phase 101–110 Regression Test Report Addendum (2026-12-24)
+
+| Command | Exit | Result | Environment |
+|---|---:|---|---|
+| `npm run test:server` | `0` | `12/12` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm run test:adapters` | `0` | `51/51` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm run test:unit` | `0` | `69/69` pass, `0` fail, `0` skip | Node `v22.24.0` |
+| `npm ls --all` | `0` | `1634` lines, `0` stderr | Node `v22.24.0` |
+| `tsc --noEmit` (`lint_applet`) | `0` | Pass | Node `v22.24.0` |
+| `tsc && vite build` (`compile_applet`) | `0` | Pass | Node `v22.24.0` |
+| `python3 -m compileall -q app migrations tests run.py` | `0` | Pass | Python `3.11.2` |
+| `python3 tests/test_apk_validator.py` | `0` | `9 passed, 0 failed` | Python `3.11.2` |
+| `python3 -m unittest -v tests/test_validate_repository_structure.py` | `0` | `5 passed, 0 failed` (`OK`) | Python `3.11.2` |
+| `python3 scripts/validate_repository_structure.py --fail-on-review` | `0` | `repository_structure=PASS` | Python `3.11.2` |
+| Android XML validation (`5` XML configs) | `0` | `5/5` OK (`src/main` HTTPS-only) | Python `3.11.2` |
+| `pytest -q`, `ruff check .`, `flask db heads`, Firestore Emulator | — | `BLOCKED` | Missing tooling |
+
+
+---
+
+## Phase 111–120 Addendum (2026-12-24)
+
+| Suite / Check | Command / Method | Runtime | Exit | Pass / Fail / Skip | Duration | Scope |
+|---|---|---|---:|---|---|---|
+| Server security | `npm run test:server` | Node `v22.24.0` | `0` | `12 / 0 / 0` | `771.59 ms` | Local (not Node 24) |
+| API adapters | `npm run test:adapters` | Node `v22.24.0` | `0` | `51 / 0 / 0` | `6182.20 ms` | Local (not Node 24) |
+| Frontend unit | `npm run test:unit` | Node `v22.24.0` | `0` | `69 / 0 / 0` | `1728.51 ms` | Local (not Node 24) |
+| Dependencies | `npm ls --all --depth=0` | npm `10.9.9` | `0` | `27/27` direct OK | — | Local |
+| Build | `compile_applet` (`npm run build`) | Node `v22.24.0` | `0` | `PASS` | — | Local |
+| TypeScript lint | `lint_applet` (`tsc --noEmit`) | Node `v22.24.0` | `0` | `0` errors | — | Local |
+| Python compile | `python3 -m compileall -q app scripts tests` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Backup syntax | `py_compile` (`backup.py`, `test_backup_security.py`) | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Atomic backup AST | Isolated stdlib AST exec (**NOT pytest**) | Python `3.11.2` | `0` | `7 / 0 / 0` | — | Local |
+| APK validator | `python3 tests/test_apk_validator.py` | Python `3.11.2` | `0` | `9 / 0 / 0` | — | Local |
+| Structure tests | `python3 -m unittest tests/test_validate_repository_structure.py` | Python `3.11.2` | `0` | `5 / 0 / 0` | `0.132s` | Local |
+| Structure gate | `python3 scripts/validate_repository_structure.py --fail-on-review` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Android XML | `xml.etree.ElementTree.parse` (`5` files) | Python `3.11.2` | `0` | `5 / 0 / 0` | — | Local |
+| Full `pytest` (`40` files) | Not runnable (`pip`/`pytest` missing) | — | — | `BLOCKED` | — | Needs CI |
+| Node `24.12+` tests | Not runnable (no Node 24) | — | — | `BLOCKED` | — | Needs CI |
+| Gradle / R8 / Emulator | Not runnable (no Java/SDK) | — | — | `BLOCKED` | — | Needs CI/SDK |
+| Live/sandbox APIs | No credentials | — | — | `CREDENTIALS_UNAVAILABLE` | — | Needs sandbox |
+
+*Note:* `python3 -m unittest tests/test_apk_validator.py` reports `0` tests because it is a standalone script; invoke `python3 tests/test_apk_validator.py` directly.
+
+
+---
+
+## Phase 121–170 Addendum (2026-12-24)
+
+| Check | Command | Runtime | Exit | Result | Duration | Scope |
+|---|---|---|---:|---|---|---|
+| Structure gate | `python3 scripts/validate_repository_structure.py --fail-on-review` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Structure unit tests | `python3 -m unittest tests/test_validate_repository_structure.py` | Python `3.11.2` | `0` | `5/5/0` | `0.115s` | Local |
+| npm dry-run install | `npm ci --dry-run --ignore-scripts` | npm `10.9.9` | `0` | `PASS` (dry-run) | `~4s` | Local (not Node 24) |
+| Server security tests | `npm run test:server` | Node `v22.24.0` | `0` | `12/0/0` | `1690.48 ms` | Local (not Node 24) |
+| Adapter tests | `npm run test:adapters` | Node `v22.24.0` | `0` | `51/0/0` | `9991.72 ms` | Local (not Node 24) |
+| Frontend unit tests | `npm run test:unit` | Node `v22.24.0` | `0` | `69/0/0` | `3202.92 ms` | Local (not Node 24) |
+| TypeScript lint | `lint_applet` (`tsc --noEmit`) | Node `v22.24.0` | `0` | `0` errors | — | Local |
+| Production build | `compile_applet` (`npm run build`) | Node `v22.24.0` | `0` | `PASS` | — | Local |
+| npm security audit | `npm audit` | npm `10.9.9` | `0` | `4` moderate | — | Local |
+| Python bytecode compile | `python3 -m compileall -q app scripts tests` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Backup AST checks | Isolated stdlib AST exec (**NOT pytest**) | Python `3.11.2` | `0` | `7/0/0` | — | Local |
+| APK validator | `python3 tests/test_apk_validator.py` | Python `3.11.2` | `0` | `9/0/0` | — | Local |
+| Android XML parse | `xml.etree.ElementTree.parse` (5 XMLs) | Python `3.11.2` | `0` | `5/0/0` | — | Local |
+| Node `24.12+` / `pytest` (`40` files) / Gradle / R8 / Emulator / Sandbox | — | Missing | — | `BLOCKED` / `NOT_RUN` | — | Needs CI/creds |
+
+
+---
+
+## Global Secret Centralization Addendum (2026-12-24)
+
+| Check | Command | Runtime | Exit | Pass / Fail / Skip | Duration | Scope |
+|---|---|---|---:|---|---|---|
+| Build (`dist/`) | `compile_applet` | Node `v22.24.0` | `0` | `PASS` | — | Local |
+| TypeScript lint | `lint_applet` | Node `v22.24.0` | `0` | `0` errors | — | Local |
+| Server + env tests | `npm run test:server` | Node `v22.24.0` | `0` | `15 / 0 / 0` | `2228.84 ms` | Local (not Node 24) |
+| Adapter tests | `npm run test:adapters` | Node `v22.24.0` | `0` | `51 / 0 / 0` | `10430.43 ms` | Local (not Node 24) |
+| Unit tests | `npm run test:unit` | Node `v22.24.0` | `0` | `69 / 0 / 0` | `4861.50 ms` | Local (not Node 24) |
+| Secret scanner tests | `python3 -m unittest tests/test_check_secrets.py` | Python `3.11.2` | `0` | `6 / 0 / 0` | `0.010s` | Local |
+| Secret scan (`dist/`) | `python3 scripts/check_secrets.py --scan-dist` | Python `3.11.2` | `0` | `0` findings (`3` allowlisted) | — | Local |
+| Structure unit tests | `python3 -m unittest tests/test_validate_repository_structure.py` | Python `3.11.2` | `0` | `5 / 0 / 0` | `0.300s` | Local |
+| Structure gate | `python3 scripts/validate_repository_structure.py --fail-on-review` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| APK validator | `python3 tests/test_apk_validator.py` | Python `3.11.2` | `0` | `9 / 0 / 0` | — | Local |
+| Python compile | `python3 -m compileall -q app scripts tests` | Python `3.11.2` | `0` | `PASS` | — | Local |
+| Config & claim check | Isolated AST check (**NOT pytest**) | Python `3.11.2` | `0` | `PASS` | — | Local |
+| `pytest` / `ruff` / Node 24 / Emulator / Gradle / Sandboxes | — | Missing | — | `BLOCKED` / `NOT_RUN` | — | Needs CI/creds |

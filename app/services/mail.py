@@ -30,9 +30,9 @@ def _send_for_locale(template, subject, recipients, attachments, context):
         logger.warning("Skipping %s email: no recipient address.", template)
         return False
 
-    # Get Brevo API Key
-    api_key = current_app.config.get("BREVO_API_KEY") or os.environ.get("BREVO_API_KEY")
-    sender_email = current_app.config.get("MAIL_DEFAULT_SENDER") or os.environ.get("MAIL_DEFAULT_SENDER")
+    # Read mail configuration strictly from the centralized Flask config layer.
+    api_key = current_app.config.get("BREVO_API_KEY")
+    sender_email = current_app.config.get("MAIL_DEFAULT_SENDER")
 
     if not api_key:
         if current_app.config.get("ENVIRONMENT") == "production":
@@ -221,8 +221,8 @@ def deliver_outbound_email(record):
         db.session.commit()
         return False
 
-    api_key = current_app.config.get("BREVO_API_KEY") or os.environ.get("BREVO_API_KEY")
-    sender_email = current_app.config.get("MAIL_DEFAULT_SENDER") or os.environ.get("MAIL_DEFAULT_SENDER")
+    api_key = current_app.config.get("BREVO_API_KEY")
+    sender_email = current_app.config.get("MAIL_DEFAULT_SENDER")
     if not api_key:
         if current_app.config.get("ENVIRONMENT") == "production":
             record.attempts += 1

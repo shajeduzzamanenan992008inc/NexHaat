@@ -107,3 +107,55 @@
 - **Alembic migrations:** `35` files, `35` unique revisions, `1` head (`20261104_01`), `0` modified. `LOCALLY VERIFIED`.
 - **Node test coverage:** `20/20` repository test files wired into `npm test` (`0` duplicates, `0` omissions). `LOCALLY VERIFIED`.
 - **Android / Release metadata:** `android/` intact (`compileSdk`/`targetSdk = 36`, `minSdk = 24`, Gradle `9.7.1`, env-based fail-closed signing); `public/downloads/metadata.json` accurately marks `artifactPresent: false` and `productionRelease.status: "NOT_RELEASED"`. `APK/` absent locally.
+
+
+---
+
+## Phase 81–90 Feature Preservation Addendum (2026-12-24)
+
+- All customer, catalog, search, product detail, cart, wishlist, checkout, order, payment, seller, admin, rider, support, notification, Firebase, Express/Gemini, and Android source surfaces remain intact.
+- Only `scripts/validate_repository_structure.py` was modified (minimal ignored-lockfile handling fix) and `tests/test_validate_repository_structure.py` was added. No features deleted or downgraded.
+- **Details:** See `PHASE_89_MARKETPLACE_REGRESSION.md`.
+
+
+---
+
+## Phase 91–100 Feature Preservation Addendum (2026-12-24)
+
+- All marketplace portals, backend APIs (`81` decorators), Express routes (`18`), Alembic migrations (`35`, head `20261104_01`), Android modules (`109` `.kt` files), frontend views (`42` `.tsx` files), and CI security gates remain intact.
+- Only `app/services/backup.py` (minimal partial-file cleanup) and `tests/test_backup_security.py` (3 new tests) were modified. Zero features deleted or downgraded.
+
+
+---
+
+## Phase 101–110 Feature Preservation Addendum (2026-12-24)
+
+- Zero delta across all marketplace metrics (`81` Flask routes, `18` Express routes, `35` Alembic migrations, `40` Python test files, `20` Node test files, `42` `.tsx` files, `109` Android `.kt` files).
+- Only `android/app/src/main/res/xml/network_security_config.xml` was tightened (debug cleartext preserved via `src/debug/res/xml/network_security_config.xml`). No features deleted or downgraded.
+
+
+---
+
+## Phase 111–120 Addendum (2026-12-24)
+
+- **Feature Preservation Confirmed:** Zero features removed, disabled, downgraded, or bypassed. All existing API routes (`222` Flask decorators incl. `81` `app/api`; `18` Express handlers), `35` Alembic migrations (head `20261104_01`), `42` React `.tsx` components, `109` Android `.kt` files, `40` Python test files, `20` Node test files, branding, and `LICENSE` remain intact.
+- **Security-Hardening Only:** `app/services/backup.py` now writes PostgreSQL backups atomically via a unique `0600` sibling temp file + empty-output guard + `os.replace()`, preserving argv/env/TLS/redaction invariants. `android/app/build.gradle.kts` keeps `isMinifyEnabled = false` safely until R8 keep rules and Gradle verification are available.
+- **Note on Prior Count Accuracy:** `222` total Flask route decorators includes `81` in `app/api` and `139` in `app/routes`; `20` Node test files = `14` in `src/` + `6` in `tests-node/` (`4` `.test.ts` + `2` `.test.mjs`).
+
+
+---
+
+## Phase 121–170 Addendum (2026-12-24)
+
+- **Feature Preservation Status:** **`PASS` (0 regressions across all 14 baseline metrics).**
+- Every existing route (`222` Flask decorators, `18` Express handlers), Alembic migration (`35` revisions, head `20261104_01`), React component (`42` `.tsx`), Android Kotlin source (`109` `.kt`), test suite (`40` Python + `20` Node), `LICENSE`, branding, and security guard remains intact.
+- Zero packages downgraded (`vite-plugin-pwa` breaking fix intentionally avoided); `isMinifyEnabled = false` safely preserved until R8 rules and Gradle verification are available.
+
+
+---
+
+## Global Secret Centralization Addendum (2026-12-24)
+
+- All customer, seller, admin, rider, support, payment, order, catalog, notification, AI, Android, and marketplace features preserved with zero removals, downgrades, or API contract breaks.
+- `server.ts` Express/Gemini/APK preview and Flask marketplace authority boundaries preserved intact; `npm run test:server` expanded from `12` to `15` tests (`+3` `server-env.test.ts`).
+- `scripts/check_secrets.py --scan-dist` confirmed zero server-only env names or private credentials leaked into the built frontend bundle.

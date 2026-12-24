@@ -4,6 +4,7 @@ import os
 import shutil
 import sqlite3
 import subprocess
+import tempfile
 from pathlib import Path
 
 from flask import current_app
@@ -182,23 +183,47 @@ def _pg_connection_args_and_env():
     return args, env
 
 
+def _unlink_quietly(path):
+    try:
+        Path(path).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 def _pg_backup(destination):
     executable = shutil.which("pg_dump")
     if not executable:
         raise RuntimeError("pg_dump is not available in this runtime for PostgreSQL backups.")
     conn_args, env = _pg_connection_args_and_env()
+    destination = Path(destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=f".{destination.name}.",
+        suffix=".tmp",
+        dir=str(destination.parent),
+    )
+    os.close(fd)
+    tmp_path = Path(tmp_name)
+    replaced = False
     try:
         result = subprocess.run(
-            [executable, "--no-owner", "--file", str(destination), *conn_args],
+            [executable, "--no-owner", "--file", str(tmp_path), *conn_args],
             env=env,
             capture_output=True,
             text=True,
             check=False,
         )
+        if result.returncode != 0:
+            raise RuntimeError("pg_dump failed; the backup was not written.")
+        if not tmp_path.is_file() or tmp_path.stat().st_size == 0:
+            raise RuntimeError("pg_dump produced an empty backup; the backup was not replaced.")
+        os.replace(tmp_path, destination)
+        replaced = True
     except OSError:
         raise RuntimeError("pg_dump failed to start; the backup was not written.") from None
-    if result.returncode != 0:
-        raise RuntimeError("pg_dump failed; the backup was not written.")
+    finally:
+        if not replaced:
+            _unlink_quietly(tmp_path)
 
 
 def _pg_restore(source):

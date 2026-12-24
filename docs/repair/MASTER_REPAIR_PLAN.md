@@ -91,3 +91,63 @@
 - **Key Corrections Verified:** `18` lockfile entries declare `engines.node >=24.12.0` (prior reports cited `17`); Express HTTP verb route registrations = `54` (`server.ts`: 18, `serverMarketplace.ts`: 35, `serverVisualSearch.ts`: 1; prior `57` included non-HTTP-verb lines); `requirements-dev.txt` does not declare `ruff`.
 - **Disposable Clean Install:** `npm --prefix /tmp/nh_ci_test ci --ignore-scripts --no-audit --no-fund` exited **`0`** (`added 660 packages in 26s`, 18 `EBADENGINE` warnings under Node `v22.24.0`).
 - **Final Verdict:** **`NO-GO`** (no Git/deployment/secret/Firestore-deploy action performed).
+
+
+---
+
+## Phase 81–90 Addendum (2026-12-24)
+
+- **Verdict:** **`NO-GO`** (remote provenance UNVERIFIABLE; Node 24, Python pytest/ruff, live credentials, and Android release artifacts BLOCKED).
+- **Resolved in Phase 86:** Fixed `scripts/validate_repository_structure.py` to handle ignored untracked competing lockfiles safely (`bun.lock`) while still failing on tracked, negated, or unignored lockfiles, and added `tests/test_validate_repository_structure.py` (`5/5` passed). `python3 scripts/validate_repository_structure.py --fail-on-review` now exits `0` (`repository_structure=PASS`).
+- **Details:** See `PHASE_81_ENVIRONMENT_BASELINE.md` through `PHASE_90_FINAL_ENGINEERING_CERTIFICATION.md`.
+
+
+---
+
+## Phase 91–100 Addendum (2026-12-24)
+
+- **Verdict:** **`NO-GO`** (remote `main` `UNVERIFIABLE`; Node 24, Python `pytest`/`ruff`/`flask db heads`, Firestore Emulator Java, Android build/signing, and live credentials `BLOCKED`).
+- **Resolved in Phase 94:** Added safe partial-file cleanup (`_unlink_quietly` + `existed_before` guard) in `app/services/backup.py` `_pg_backup` so failed `pg_dump` runs remove only their own incomplete output and never delete pre-existing backups, plus 3 focused pytest tests in `tests/test_backup_security.py`.
+- **Corrected factual findings:** `.github/workflows/ci.yml` already tests Python `3.11`–`3.14` in the matrix (aligned with `main_nexhaat.yml` / `runtime.txt` `3.14`); exact Python test file count is `40` (correcting Phase 89's double-count of `41`).
+- **Details:** See `PHASE_91_GITHUB_RECONCILIATION.md` through `PHASE_100_FINAL_ENGINEERING_CERTIFICATION.md`.
+
+
+---
+
+## Phase 101–110 Addendum (2026-12-24)
+
+- **Verdict:** **`NO-GO`** (remote `main` `UNVERIFIABLE`; Node 24, Python `pytest`/`ruff`/`flask db heads`, Firestore Emulator Java, Android Gradle/signing/APK, and live credentials `BLOCKED`).
+- **Hardened in Phase 104:** Removed dev-only `cleartextTrafficPermitted="true"` block from `android/app/src/main/res/xml/network_security_config.xml` so release builds are strictly HTTPS-only; debug builds retain cleartext via `src/debug/res/xml/network_security_config.xml`. Validated all 5 Android XML files.
+- **Details:** See `PHASE_101_GITHUB_RECONCILIATION.md` through `PHASE_110_FINAL_ENGINEERING_CERTIFICATION.md`.
+
+
+---
+
+## Phase 111–120 Addendum (2026-12-24)
+
+- **Status / Verdict:** **`NO-GO`** (production release blocked by external runtime, signing, Firestore governance, Git reconciliation, and sandbox credential gates).
+- **Safe Remediation Completed (Phase 114):**
+  - `app/services/backup.py`: Upgraded `_pg_backup(destination)` to atomic `0600` sibling temp file (`tempfile.mkstemp`) + empty-output guard + `os.replace()` + own-temp cleanup only (`_unlink_quietly`).
+  - `tests/test_backup_security.py`: Updated existing backup tests to `--file` semantics (`0o600` mode, zero leftover `.*.tmp`) and added `test_pg_backup_atomic_replacement_and_empty_output_guard` (`13` total pytest functions).
+- **Key Verified Results:** `npm run test:server` `12/12`, `test:adapters` `51/51`, `test:unit` `69/69` (`132/132` local Node `v22.24.0`), `compile_applet` PASS, `lint_applet` PASS, `compileall` PASS, `py_compile` PASS, isolated stdlib AST `_pg_backup` checks `7/7` (NOT pytest), `test_apk_validator.py` `9/9`, `test_validate_repository_structure.py` `5/5`, `validate_repository_structure.py --fail-on-review` `PASS`, Android XML `5/5`.
+- **Reports Created:** `PHASE_111_GITHUB_RECONCILIATION.md` through `PHASE_120_FINAL_ENGINEERING_CERTIFICATION.md`.
+- **Safety:** No commit/push/merge/tag/release/deploy; no Firestore rules deploy; unresolved admin email untouched; `LICENSE` untouched; `isMinifyEnabled = false` preserved.
+
+
+---
+
+## Phase 121–170 Addendum (2026-12-24)
+
+- **Program Completed:** 50-phase verification program (`PHASE_121`–`PHASE_170`) executed across Groups A–E.
+- **Final Verdict:** **`NO-GO`** (production release blocked by external runtime, signing, Firestore governance, GitHub provenance, and sandbox credential gates).
+- **New Evidence:** Direct `npm audit` identified `4` moderate build-time advisories (`glob`/`minimatch` via `vite-plugin-pwa -> workbox-build`; no blind downgrade). Confirmed `app/api/routes/` explicit role guards, `app/services/payments.py` `.with_for_update()` + `idempotency_key` + `Decimal`, `app/config.py` cookie/CSRF settings, `BiometricStorage.kt` (`EncryptedSharedPreferences`), `CookieJar.kt` (in-memory only), `AndroidManifest.xml` (only `.MainActivity` exported, 3 minimal permissions), and `10`-integration sandbox matrix.
+- **Reports Created:** `PHASE_121_REPOSITORY_BASELINE.md` through `PHASE_170_FINAL_50_PHASE_CERTIFICATION.md` (`50` files).
+
+
+---
+
+## Global Secret Centralization Addendum (2026-12-24)
+
+- **Verdict:** **`B. COMPLETE — OWNER ACTION REQUIRED`** (all locally actionable secret centralization, validation, redaction, leak scanning, and claim-based admin tooling completed and verified; external CI/credentials/approvals remain open).
+- **Implemented:** `serverEnv.ts` (wired into `server.ts`), `app/config.py` (`_env_bool` redaction + `validate_runtime_config`), `app/services/mail.py` (removed `os.environ.get` bypasses), `app/services/two_factor_crypto.py` (respect explicit Flask config before env fallback), `scripts/check_secrets.py` + `tests/test_check_secrets.py`, `tests-node/server-env.test.ts` (wired into `test:server`), `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, `.env.test.example`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
+- **Verified:** `compile_applet` PASS, `lint_applet` PASS, `npm test` **`135/135` PASS** (Node `v22.24.0`), `check_secrets.py --scan-dist` **`PASS`** (`0` confirmed findings, `3` allowlisted redacted), `test_check_secrets.py` `6/6`, `test_validate_repository_structure.py` `5/5`, `test_apk_validator.py` `9/9`, structure gate `PASS`.
