@@ -54,6 +54,15 @@ document.addEventListener('DOMContentLoaded', () => {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
     };
 
+    const hashPassword = async (password) => {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(password);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer))
+            .map((b) => b.toString(16).padStart(2, '0'))
+            .join('');
+    };
+
     const upsertUser = (userData) => {
         const users = getSavedUsers();
         const existingIndex = users.findIndex((user) => user.email === userData.email);
@@ -71,7 +80,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (signupForm) {
-        signupForm.addEventListener('submit', (e) => {
+        signupForm.addEventListener('submit', async (e) => {
             e.preventDefault();
 
             const name = signupNameInput?.value.trim() || '';
@@ -83,10 +92,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
+            const passwordHash = await hashPassword(password);
             const userData = {
                 name,
                 email,
-                password
+                passwordHash
             };
 
             upsertUser(userData);
