@@ -7,6 +7,7 @@ logger = logging.getLogger("nexhaat.ai")
 _SAFE_FIELDS = {
     "scope", "tool", "status", "provider", "model", "latency_ms",
     "input_tokens", "output_tokens", "request_id", "reason",
+    "route_category", "answer_source", "confidence_tier", "escalated", "cache_hit", "dedup_hit",
 }
 _SECRET_PATTERN = re.compile(
     r"(?i)(api[_-]?key|secret|password|authorization|bearer|token)\s*[:=]\s*[^\s,;]+"

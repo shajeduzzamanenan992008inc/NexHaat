@@ -1,0 +1,76 @@
+"""NexHaat Omega-Class Advanced Offline AI package.
+
+Exports all 17 modular offline intelligence services plus resource & model
+registries. Pure stdlib at import time so every capability is testable without
+Flask, SQLAlchemy, a GPU, or paid cloud AI APIs.
+"""
+
+from .capabilities import (
+    DocumentIntelligenceEngine,
+    LocalModelRegistry,
+    ResourceManager,
+    SpeechIntelligenceEngine,
+    WorkflowAutomationEngine,
+)
+from .languages import (
+    LANGUAGE_REGISTRY,
+    LanguageCapability,
+    LanguageDetectionResult,
+    TranslationEngine,
+)
+from .nlu import (
+    IntentRecognitionEngine,
+    NaturalLanguageUnderstandingEngine,
+    OfflineNLUResult,
+    ReasoningEngine,
+    levenshtein_distance,
+    similarity_ratio,
+)
+from .orchestrator import (
+    ConversationContextEngine,
+    DatabaseIntelligenceEngine,
+    HybridEscalationEngine,
+    InventoryIntelligenceEngine,
+    OfflineAIOrchestrator,
+    OrderIntelligenceEngine,
+    SellerIntelligenceEngine,
+    ShopIntelligenceEngine,
+    offline_ai_orchestrator,
+)
+from .search_and_recs import (
+    KNOWLEDGE_VERSION,
+    LocalKnowledgeEngine,
+    ProductIntelligenceEngine,
+    RecommendationEngine,
+)
+
+__all__ = [
+    "KNOWLEDGE_VERSION",
+    "LANGUAGE_REGISTRY",
+    "ConversationContextEngine",
+    "DatabaseIntelligenceEngine",
+    "DocumentIntelligenceEngine",
+    "HybridEscalationEngine",
+    "IntentRecognitionEngine",
+    "InventoryIntelligenceEngine",
+    "LanguageCapability",
+    "LanguageDetectionResult",
+    "LocalKnowledgeEngine",
+    "LocalModelRegistry",
+    "NaturalLanguageUnderstandingEngine",
+    "OfflineAIOrchestrator",
+    "OfflineNLUResult",
+    "OrderIntelligenceEngine",
+    "ProductIntelligenceEngine",
+    "ReasoningEngine",
+    "RecommendationEngine",
+    "ResourceManager",
+    "SellerIntelligenceEngine",
+    "ShopIntelligenceEngine",
+    "SpeechIntelligenceEngine",
+    "TranslationEngine",
+    "WorkflowAutomationEngine",
+    "levenshtein_distance",
+    "offline_ai_orchestrator",
+    "similarity_ratio",
+]

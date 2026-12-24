@@ -1,0 +1,476 @@
+"""Versioned JSON REST API routes for the unified NexHaat AI assistant."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+from flask import Blueprint, Response, current_app, request, stream_with_context
+from sqlalchemy import delete, or_, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import selectinload
+
+from ...ai.core.credit_guard import ai_usage_metrics
+from ...ai.core.orchestrator import (
+    _MAX_MEMORY_ITEMS,
+    cancel_pending_action,
+    confirm_pending_action,
+    list_registered_tools,
+    resolve_effective_scope,
+    run_unified_chat,
+    sanitize_memory_entry,
+    serialize_conversation,
+    serialize_memory,
+    stream_unified_chat,
+)
+from ...ai.offline import LANGUAGE_REGISTRY, offline_ai_orchestrator
+from ...extensions import db
+from ...models import AIConversation, AIConversationMessage, AIUserMemory
+from ...security import current_session_user
+from ..errors import ApiError
+from ..responses import created_response, success_response
+
+ai_api = Blueprint("api_ai", __name__)
+
+
+def _require_user():
+    user = current_session_user()
+    if user is None:
+        raise ApiError("Sign in to manage saved AI conversations and memory.", "UNAUTHENTICATED", 401)
+    return user
+
+
+def _json_dict() -> dict:
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return {}
+    if not isinstance(payload, dict):
+        raise ApiError("The request body must be a JSON object.", "VALIDATION_ERROR", 422)
+    return payload
+
+
+@ai_api.get("/ai/capabilities")
+def ai_capabilities():
+    user = current_session_user()
+    scope = resolve_effective_scope(user=user)
+    provider = str(current_app.config.get("AI_PROVIDER") or "disabled").strip().lower()
+    configured = bool(
+        current_app.config.get("AI_ENABLED")
+        and provider not in {"", "disabled", "none"}
+        and current_app.config.get("AI_API_KEY")
+        and current_app.config.get("AI_MODEL")
+        and current_app.config.get("AI_BASE_URL")
+    )
+    offline_summary = offline_ai_orchestrator.capabilities_summary()
+    return success_response(
+        {
+            "authenticated": user is not None,
+            "scope": scope,
+            "provider_configured": configured,
+            "streaming": True,
+            "history_opt_in": True,
+            "memory_opt_in": True,
+            "human_confirmation_required": True,
+            "hybrid_mode": "database_first",
+            "credit_protection": True,
+            "online_escalation_enabled": configured,
+            "metrics_endpoint_admin_only": True,
+            "offline_ai": True,
+            "offline_languages_total": offline_summary["languages"]["total_languages"],
+            "offline_models_registered": offline_summary["models"]["total_registered"],
+            "voice_first": True,
+            "offline_capabilities": offline_summary,
+            "languages": ["en", "bn", "banglish", "hi"],
+            "tool_count": len(list_registered_tools(scope)),
+        }
+    )
+
+
+@ai_api.get("/ai/offline/languages")
+def ai_offline_languages():
+    """Return the honest 56-language offline capability registry metadata."""
+    summary = offline_ai_orchestrator.translator.registry_summary()
+    return success_response(
+        {
+            "total": summary["total_languages"],
+            "summary": summary,
+            "languages": offline_ai_orchestrator.translator.list_languages(),
+        }
+    )
+
+
+@ai_api.get("/ai/offline/models")
+def ai_offline_models():
+    """Return safe public metadata for CPU-only local/browser/optional models."""
+    return success_response(
+        {
+            "summary": offline_ai_orchestrator.models.summary(),
+            "models": offline_ai_orchestrator.models.list_models(),
+        }
+    )
+
+
+@ai_api.post("/ai/offline/translate")
+def ai_offline_translate():
+    """Best-effort offline commerce phrase translation with zero paid AI calls."""
+    payload = _json_dict()
+    text = str(payload.get("text") or "").strip()
+    if not text:
+        raise ApiError("Text is required for translation.", "VALIDATION_ERROR", 422)
+    if len(text) > 1000:
+        raise ApiError("Translation input is limited to 1000 characters.", "VALIDATION_ERROR", 422)
+    source_lang = payload.get("source_lang")
+    target_lang = str(payload.get("target_lang") or "bn").strip().lower()[:16]
+    result = offline_ai_orchestrator.resources.run_bounded(
+        offline_ai_orchestrator.translator.translate_local,
+        text,
+        source_lang=str(source_lang).strip().lower()[:16] if isinstance(source_lang, str) and source_lang.strip() else None,
+        target_lang=target_lang,
+    )
+    if not result.get("ok"):
+        status = 503 if result.get("code") == "RESOURCE_BUSY" else 422
+        raise ApiError(result.get("error", "Translation failed."), result.get("code", "VALIDATION_ERROR"), status)
+    return success_response(result)
+
+
+@ai_api.post("/ai/offline/analyze-text")
+def ai_offline_analyze_text():
+    """Bounded offline TXT/CSV/JSON analysis (no code execution, no raw SQL)."""
+    payload = _json_dict()
+    content = payload.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ApiError("Text content is required for offline analysis.", "VALIDATION_ERROR", 422)
+    kind = str(payload.get("kind") or "txt").strip().lower()[:16]
+    filename = str(payload.get("filename") or f"document.{kind}").strip()[:80]
+    result = offline_ai_orchestrator.resources.run_bounded(
+        offline_ai_orchestrator.documents.analyze_text_payload,
+        content,
+        kind=kind,
+        filename=filename,
+    )
+    if not result.get("ok"):
+        status = 503 if result.get("code") == "RESOURCE_BUSY" else 422
+        raise ApiError(result.get("error", "Unable to analyze document."), result.get("code", "VALIDATION_ERROR"), status)
+    return success_response(result)
+
+
+@ai_api.get("/ai/metrics")
+def ai_metrics():
+    """Return measured in-process hybrid AI usage metrics strictly to admins."""
+    user = _require_user()
+    if getattr(user, "role", None) not in {"admin", "super_admin"}:
+        raise ApiError("Administrator access is required to view AI metrics.", "FORBIDDEN", 403)
+    return success_response(ai_usage_metrics.snapshot())
+
+
+@ai_api.get("/ai/tools")
+def ai_tools():
+    user = current_session_user()
+    scope = resolve_effective_scope(user=user, requested_scope=request.args.get("scope"))
+    return success_response({"scope": scope, "tools": list_registered_tools(scope)})
+
+
+@ai_api.get("/ai/conversations")
+def list_conversations():
+    user = _require_user()
+    query = (request.args.get("q") or "").strip()[:120]
+    archived_raw = (request.args.get("archived") or "0").strip()
+    show_archived = archived_raw in {"1", "true", "yes"}
+    stmt = select(AIConversation).where(
+        AIConversation.user_id == user.id,
+        AIConversation.is_archived.is_(show_archived),
+    )
+    if query:
+        like_term = f"%{query}%"
+        stmt = stmt.where(
+            or_(
+                AIConversation.title.ilike(like_term),
+                AIConversation.summary.ilike(like_term),
+            )
+        )
+    rows = db.session.scalars(
+        stmt.order_by(AIConversation.updated_at.desc(), AIConversation.id.desc()).limit(100)
+    ).all()
+    return success_response({"conversations": [serialize_conversation(item) for item in rows]})
+
+
+@ai_api.post("/ai/conversations")
+def create_conversation():
+    user = _require_user()
+    payload = _json_dict()
+    title = str(payload.get("title") or "New conversation").strip()[:160] or "New conversation"
+    language = str(payload.get("language") or "en").strip().lower()[:16]
+    if language not in LANGUAGE_REGISTRY and language != "banglish":
+        language = "en"
+    scope = resolve_effective_scope(user=user, requested_scope=payload.get("scope"))
+    now = datetime.now(UTC)
+    row = AIConversation(
+        user_id=user.id,
+        title=title,
+        scope=scope,
+        language=language,
+        created_at=now,
+        updated_at=now,
+    )
+    db.session.add(row)
+    db.session.commit()
+    return created_response(serialize_conversation(row), "Conversation created.")
+
+
+@ai_api.get("/ai/conversations/<int:conversation_id>")
+def get_conversation(conversation_id: int):
+    user = _require_user()
+    row = db.session.scalar(
+        select(AIConversation)
+        .options(selectinload(AIConversation.messages))
+        .where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise ApiError("Conversation not found.", "NOT_FOUND", 404)
+    return success_response(serialize_conversation(row, include_messages=True))
+
+
+@ai_api.patch("/ai/conversations/<int:conversation_id>")
+def update_conversation(conversation_id: int):
+    user = _require_user()
+    row = db.session.scalar(
+        select(AIConversation).where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise ApiError("Conversation not found.", "NOT_FOUND", 404)
+    payload = _json_dict()
+    if "title" in payload:
+        title = str(payload.get("title") or "").strip()[:160]
+        if not title:
+            raise ApiError("Conversation title cannot be empty.", "VALIDATION_ERROR", 422)
+        row.title = title
+    if "is_archived" in payload:
+        row.is_archived = bool(payload.get("is_archived"))
+    row.updated_at = datetime.now(UTC)
+    db.session.commit()
+    return success_response(serialize_conversation(row), "Conversation updated.")
+
+
+@ai_api.delete("/ai/conversations/<int:conversation_id>")
+def delete_conversation(conversation_id: int):
+    user = _require_user()
+    row = db.session.scalar(
+        select(AIConversation).where(
+            AIConversation.id == conversation_id,
+            AIConversation.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise ApiError("Conversation not found.", "NOT_FOUND", 404)
+    db.session.delete(row)
+    db.session.commit()
+    return success_response({"id": conversation_id, "deleted": True}, "Conversation deleted.")
+
+
+@ai_api.post("/ai/chat")
+def ai_chat():
+    user = current_session_user()
+    payload = _json_dict()
+    message = payload.get("message") or payload.get("prompt")
+    raw_conv_id = payload.get("conversation_id")
+    conversation_id = None
+    if raw_conv_id is not None:
+        if isinstance(raw_conv_id, bool) or not isinstance(raw_conv_id, int):
+            raise ApiError("conversation_id must be an integer.", "VALIDATION_ERROR", 422)
+        conversation_id = raw_conv_id
+
+    try:
+        result = run_unified_chat(
+            message,
+            user=user,
+            conversation_id=conversation_id,
+            requested_scope=payload.get("scope"),
+            save_history=bool(payload.get("save_history", False)) and user is not None,
+            use_memory=bool(payload.get("use_memory", False)) and user is not None,
+        )
+    except ValueError as error:
+        raise ApiError(str(error), "VALIDATION_ERROR", 422) from error
+    except SQLAlchemyError as error:
+        db.session.rollback()
+        raise ApiError("Unable to process AI request right now.", "INTERNAL_ERROR", 500) from error
+
+    if not result.get("ok"):
+        status = 429 if result.get("code") == "RATE_LIMITED" else 404 if result.get("code") == "NOT_FOUND" else 503
+        raise ApiError(result.get("answer", "Assistant unavailable."), result.get("code", "UNAVAILABLE"), status)
+    return success_response(result)
+
+
+@ai_api.post("/ai/chat/stream")
+def ai_chat_stream():
+    user = current_session_user()
+    payload = _json_dict()
+    message = payload.get("message") or payload.get("prompt")
+    raw_conv_id = payload.get("conversation_id")
+    conversation_id = None
+    if raw_conv_id is not None:
+        if isinstance(raw_conv_id, bool) or not isinstance(raw_conv_id, int):
+            raise ApiError("conversation_id must be an integer.", "VALIDATION_ERROR", 422)
+        conversation_id = raw_conv_id
+
+    generator = stream_unified_chat(
+        message,
+        user=user,
+        conversation_id=conversation_id,
+        requested_scope=payload.get("scope"),
+        save_history=bool(payload.get("save_history", False)) and user is not None,
+        use_memory=bool(payload.get("use_memory", False)) and user is not None,
+    )
+    return Response(
+        stream_with_context(generator),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@ai_api.post("/ai/messages/<int:message_id>/feedback")
+def ai_message_feedback(message_id: int):
+    user = _require_user()
+    payload = _json_dict()
+    raw_feedback = str(payload.get("feedback") or "none").strip().lower()
+    if raw_feedback not in {"up", "down", "none"}:
+        raise ApiError("Feedback must be 'up', 'down', or 'none'.", "VALIDATION_ERROR", 422)
+    message = db.session.scalar(
+        select(AIConversationMessage)
+        .join(AIConversation, AIConversation.id == AIConversationMessage.conversation_id)
+        .where(
+            AIConversationMessage.id == message_id,
+            AIConversation.user_id == user.id,
+        )
+    )
+    if message is None:
+        raise ApiError("Message not found.", "NOT_FOUND", 404)
+    message.feedback = None if raw_feedback == "none" else raw_feedback
+    db.session.commit()
+    return success_response({"id": message.id, "feedback": message.feedback}, "Feedback saved.")
+
+
+@ai_api.post("/ai/actions/<string:token>/confirm")
+def ai_confirm_action(token: str):
+    user = _require_user()
+    result = confirm_pending_action(token, user)
+    if not result.get("ok"):
+        status = 404 if result.get("code") == "NOT_FOUND" else 409 if result.get("code") in {"ALREADY_HANDLED", "EXPIRED"} else 422
+        raise ApiError(result.get("message", "Unable to confirm action."), result.get("code", "ACTION_FAILED"), status)
+    return success_response(result, result.get("message", "Action confirmed."))
+
+
+@ai_api.post("/ai/actions/<string:token>/cancel")
+def ai_cancel_action(token: str):
+    user = _require_user()
+    result = cancel_pending_action(token, user)
+    if not result.get("ok"):
+        status = 404 if result.get("code") == "NOT_FOUND" else 409
+        raise ApiError(result.get("message", "Unable to cancel action."), result.get("code", "ACTION_FAILED"), status)
+    return success_response(result, result.get("message", "Action cancelled."))
+
+
+@ai_api.get("/ai/memory")
+def list_memory():
+    user = _require_user()
+    rows = db.session.scalars(
+        select(AIUserMemory)
+        .where(AIUserMemory.user_id == user.id)
+        .order_by(AIUserMemory.updated_at.desc())
+        .limit(_MAX_MEMORY_ITEMS)
+    ).all()
+    return success_response({"items": [serialize_memory(item) for item in rows]})
+
+
+@ai_api.post("/ai/memory")
+def upsert_memory():
+    user = _require_user()
+    payload = _json_dict()
+    try:
+        key, value = sanitize_memory_entry(payload.get("key", ""), payload.get("value", ""))
+    except ValueError as error:
+        raise ApiError(str(error), "VALIDATION_ERROR", 422) from error
+    existing = db.session.scalar(
+        select(AIUserMemory).where(
+            AIUserMemory.user_id == user.id,
+            AIUserMemory.memory_key == key,
+        )
+    )
+    now = datetime.now(UTC)
+    if existing is not None:
+        existing.memory_value = value
+        existing.updated_at = now
+        db.session.commit()
+        return success_response(serialize_memory(existing), "Memory updated.")
+    current_count = db.session.scalars(
+        select(AIUserMemory.id).where(AIUserMemory.user_id == user.id)
+    ).all()
+    if len(current_count) >= _MAX_MEMORY_ITEMS:
+        raise ApiError(f"You can store up to {_MAX_MEMORY_ITEMS} memory entries.", "LIMIT_REACHED", 422)
+    entry = AIUserMemory(
+        user_id=user.id,
+        memory_key=key,
+        memory_value=value,
+        created_at=now,
+        updated_at=now,
+    )
+    db.session.add(entry)
+    db.session.commit()
+    return created_response(serialize_memory(entry), "Memory saved.")
+
+
+@ai_api.patch("/ai/memory/<int:memory_id>")
+def update_memory(memory_id: int):
+    user = _require_user()
+    entry = db.session.scalar(
+        select(AIUserMemory).where(
+            AIUserMemory.id == memory_id,
+            AIUserMemory.user_id == user.id,
+        )
+    )
+    if entry is None:
+        raise ApiError("Memory entry not found.", "NOT_FOUND", 404)
+    payload = _json_dict()
+    try:
+        key, value = sanitize_memory_entry(
+            payload.get("key", entry.memory_key),
+            payload.get("value", entry.memory_value),
+        )
+    except ValueError as error:
+        raise ApiError(str(error), "VALIDATION_ERROR", 422) from error
+    entry.memory_key = key
+    entry.memory_value = value
+    entry.updated_at = datetime.now(UTC)
+    db.session.commit()
+    return success_response(serialize_memory(entry), "Memory updated.")
+
+
+@ai_api.delete("/ai/memory/<int:memory_id>")
+def delete_memory(memory_id: int):
+    user = _require_user()
+    entry = db.session.scalar(
+        select(AIUserMemory).where(
+            AIUserMemory.id == memory_id,
+            AIUserMemory.user_id == user.id,
+        )
+    )
+    if entry is None:
+        raise ApiError("Memory entry not found.", "NOT_FOUND", 404)
+    db.session.delete(entry)
+    db.session.commit()
+    return success_response({"id": memory_id, "deleted": True}, "Memory deleted.")
+
+
+@ai_api.delete("/ai/memory")
+def clear_memory():
+    user = _require_user()
+    db.session.execute(delete(AIUserMemory).where(AIUserMemory.user_id == user.id))
+    db.session.commit()
+    return success_response({"cleared": True}, "All saved memory cleared.")

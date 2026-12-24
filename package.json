@@ -13,9 +13,9 @@
     "lint": "tsc --noEmit",
     "preview": "vite preview --port 3000",
     "test": "npm run test:server && npm run test:adapters && npm run test:unit",
-    "test:server": "node --import tsx --test tests-node/server-security.test.ts tests-node/server-env.test.ts",
+    "test:server": "node --import tsx --test tests-node/server-security.test.ts tests-node/server-env.test.ts tests-node/server-ai.test.ts",
     "test:adapters": "node --import tsx --test tests-node/marketplace-api.test.mjs tests-node/portal-api-adapters.test.mjs tests-node/server-marketplace.test.ts tests-node/server-variant-validation.test.ts tests-node/variant-system.test.ts",
-    "test:unit": "node --import tsx --test src/lib/amazonFeatures.test.ts src/lib/authValidation.test.ts src/lib/currency.test.ts src/lib/i18n.test.ts src/lib/motionTokens.test.ts src/lib/orderFilters.test.ts src/lib/orderTracking.test.ts src/lib/priceAlerts.test.ts src/lib/priceIntelligence.test.ts src/lib/priceTrend.test.ts src/lib/searchAnalytics.test.ts src/lib/voiceSearchHistory.test.ts src/lib/webSpeech.test.ts src/services/apkDownloadService.test.ts"
+    "test:unit": "node --import tsx --test src/lib/amazonFeatures.test.ts src/lib/authValidation.test.ts src/lib/currency.test.ts src/lib/i18n.test.ts src/lib/motionTokens.test.ts src/lib/offlineLanguageRegistry.test.ts src/lib/orderFilters.test.ts src/lib/orderTracking.test.ts src/lib/priceAlerts.test.ts src/lib/priceIntelligence.test.ts src/lib/priceTrend.test.ts src/lib/searchAnalytics.test.ts src/lib/unifiedAiEngine.test.ts src/lib/voiceSearchHistory.test.ts src/lib/webSpeech.test.ts src/services/apkDownloadService.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

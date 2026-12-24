@@ -14,6 +14,8 @@ import {
   MAX_AI_CHAT_OUTPUT_TOKENS,
   MAX_AI_CHAT_TEXT_LENGTH,
   getAIChatSystemInstruction,
+  getExpressAICapabilities,
+  sanitizeAssistantReply,
 } from './serverAI.ts';
 import {
   createConcurrencyLimit,
@@ -191,6 +193,11 @@ const ai = new GoogleGenAI({
   },
 });
 
+// 0. Non-secret capability descriptor for unified frontend discovery
+app.get('/api/gemini/capabilities', createRateLimit(60, 60_000), (_req: Request, res: Response) => {
+  return res.json(getExpressAICapabilities(serverEnv.hasGeminiApiKey));
+});
+
 // 1. Multi-turn Gemini chat with selectable models and server-controlled roles
 app.post(
   '/api/gemini/chat',
@@ -273,9 +280,10 @@ app.post(
         },
       });
 
+      const safeReply = sanitizeAssistantReply(response.text ?? '');
       return res.json({
-        text: response.text ?? '',
-        reply: response.text ?? '',
+        text: safeReply,
+        reply: safeReply,
         model: selectedModel,
       });
     } catch (modelError: any) {
@@ -290,9 +298,10 @@ app.post(
             maxOutputTokens: MAX_AI_CHAT_OUTPUT_TOKENS,
           },
         });
+        const safeFallback = sanitizeAssistantReply(fallbackResponse.text ?? '');
         return res.json({
-          text: fallbackResponse.text ?? '',
-          reply: fallbackResponse.text ?? '',
+          text: safeFallback,
+          reply: safeFallback,
           model: 'gemini-3.8-flash',
           note: 'The selected model was unavailable; generated with the fallback model.',
         });

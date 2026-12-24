@@ -215,3 +215,40 @@
 - Implemented `serverEnv.ts` and updated `server.ts`; redacted `_env_bool` warning + added `validate_runtime_config()` in `app/config.py`; removed `os.environ.get` bypasses in `app/services/mail.py`; scoped env fallback in `app/services/two_factor_crypto.py` outside Flask app context.
 - Created `scripts/check_secrets.py` (with SHA-256 verification of the public Firebase client `apiKey` in `dist/`), `tests/test_check_secrets.py` (`6/6`), `tests-node/server-env.test.ts` (`3/3`), `.env.test.example`, `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
 - Verified build, `tsc`, `135/135` Node tests (local Node `v22.24.0`), `6/6` secret scanner tests, `check_secrets.py --scan-dist` (`0` confirmed findings), `5/5` structure tests, `9/9` APK validator tests, `compileall`, isolated config/claim checks, and structure gate (`PASS`).
+
+
+---
+
+## WP-01 to WP-50 Execution Log (2026-12-24)
+
+- **Group A (WP-01–10):** Verified root layout, missing `.git`/`gh`, `LICENSE` SHA-256 unchanged, `9/9` workflows SHA-pinned/least-privilege (`POLICY_ISSUES=0`), `validate_repository_structure.py --fail-on-review` **`PASS` (exit `0`)**; discovered foreign `com/omega/nexora` references across `android-ci.yml`, `android-emulator-e2e.yml`, `android-release.yml` (`29` missing refs).
+- **Group B (WP-11–20):** `node v22.24.0 < 24.12.0` (`WP-11` `BLOCKED`); `compile_applet` **PASS**; `lint_applet` **PASS**; `npm audit --audit-level=moderate` **4 moderate** dev-only (`vite-plugin-pwa` → `workbox-build` → `glob`/`minimatch`, no `--force` applied); `npm test` **135/135 PASS** (`15 + 51 + 69`, exit `0`); `check_secrets.py --scan-dist` **PASS** (`0` findings, `3` allowlisted).
+- **Group C (WP-21–30):** Pinned `ruff==0.17.0` in `requirements-dev.txt` and dropped bare `ruff` from `ci.yml:60`; `compileall` **PASS**; Alembic AST `35` unique revisions, single head `20261104_01`; verified `app/services/backup.py` uses `tempfile.mkstemp()` (`0600` POSIX) + `os.replace()` + failure cleanup; `pytest`/`ruff`/Flask/PostgreSQL runtime **BLOCKED**.
+- **Group D (WP-31–40):** Verified `scripts/set_firebase_admin_claim.py` fail-closed (`exit 2` unset/invalid, `exit 0` dry-run); confirmed `docs/security/firestore-admin-claims.rules.proposed` keeps `email_verified == true`; `firebase` CLI present but `java` missing (`Emulator` **BLOCKED**); live providers **NOT RUN** (no credentials).
+- **Group E (WP-41–50):** Verified Android `network_security_config.xml` (cleartext false), `backup_rules.xml` & `data_extraction_rules.xml` (exclude `device.xml` & `nexhaat_biometric_prefs.xml`), `proguard-rules.pro` (empty defaults, `isMinifyEnabled = false`), `test_apk_validator.py` **9/9 PASS**; JDK/Gradle/SDK/signing **BLOCKED**; created `docs/repair/OWNER_ACTION_REGISTER.md`; issued verdict **`C. NOT COMPLETE`**.
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI Assistant Execution Log
+- Completed full audit → architecture → Flask engine/migration/API → Express capabilities/redaction bridge → ChatGPT-style React UI → automated tests → verification sweep → documentation.
+- Bugs caught & fixed during verification: `Product.category_slug` typing in `UnifiedAiChat.tsx`, ES2020 `split/join` in `unifiedAiEngine.ts`, bare `token`/`Bearer` redaction coverage in `serverAI.ts` & `unifiedAiEngine.ts`, Python 3.11 `sys.modules` registration in `tests/test_unified_ai_intents.py`, and synthetic test key formatting so `check_secrets.py` reports `confirmed_findings=0`.
+- No git commits, pushes, merges, or deployments performed.
+
+
+## 2026-12-24 — Database-First Hybrid AI Execution Log
+
+- Created `app/ai/core/credit_guard.py`, `app/ai/core/hybrid.py`, `app/ai/knowledge.py`.
+- Updated `app/ai/core/logging.py`, `app/ai/core/provider.py`, `app/ai/seller.py`, `app/ai/admin_tools.py`, `app/ai/marketplace_tools.py`, `app/ai/core/orchestrator.py`, `app/api/routes/ai.py`.
+- Updated `src/lib/unifiedAiEngine.ts`, `src/lib/unifiedAiApi.ts`, `src/components/UnifiedAiChat.tsx`, `src/lib/unifiedAiEngine.test.ts`.
+- Added `tests/test_hybrid_ai_core.py` (15/15 PASS) and `tests/test_hybrid_ai_integration.py` (syntax verified via `py_compile`; pytest blocked).
+- Created `docs/architecture/DATABASE_FIRST_HYBRID_AI_REPORT.md` and appended updates to all 7 master docs.
+
+
+## 2026-12-24 — Omega-Class Advanced Offline AI Execution Entry
+
+1. Wired `offline_ai_orchestrator` into `app/ai/core/orchestrator.py` and added additive `rtl`, `language_tier`, `is_banglish`, `plan_steps`, `calculation`, `translation`, and `knowledge_docs` metadata (plus SSE `meta` forwarding).
+2. Enriched `GET /api/v1/ai/capabilities` and added `GET /api/v1/ai/offline/languages`, `GET /api/v1/ai/offline/models`, `POST /api/v1/ai/offline/translate`, and `POST /api/v1/ai/offline/analyze-text` in `app/api/routes/ai.py`.
+3. Created `src/lib/offlineLanguageRegistry.ts`, `src/lib/offlineVoice.ts`, and `src/lib/offlineLanguageRegistry.test.ts`; updated `src/lib/unifiedAiApi.ts`, `src/lib/unifiedAiEngine.ts`, `src/components/UnifiedAiChat.tsx`, and `package.json`.
+4. Created `tests/test_offline_ai_platform.py` and `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`.
+5. Verified: `py_compile` PASS, `unittest` 30/30 PASS, `npm test` 88/88 PASS, `lint_applet` PASS, `compile_applet` PASS, `validate_repository_structure.py --fail-on-review` PASS, `check_secrets.py` PASS (`confirmed_findings=0`).

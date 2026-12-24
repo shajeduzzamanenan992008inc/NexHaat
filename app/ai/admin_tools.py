@@ -265,14 +265,26 @@ def build_admin_tool_registry(max_tool_calls=5):
 
 
 def handle_admin_ai_query(prompt, *, user):
-    """Run a read-only admin query or deterministic aggregate fallback."""
+    """Run a database-first read-only admin query; escalate only for complex synthesis."""
     from flask import current_app
 
     from ..services.ai_rate_limit import consume_ai_request
+    from .core.hybrid import (
+        CAT_COMPLEX_REASONING,
+        classify_hybrid_route,
+        evaluate_answer_confidence,
+        minimize_provider_context,
+        should_escalate_to_online,
+    )
+    from .core.intents import detect_intent
     from .core.provider import AIService
 
     if user is None or getattr(user, "role", None) not in {"admin", "super_admin"}:
-        return {"ok": False, "scope": AI_SCOPE_ADMIN, "answer": "Access denied.", "tools_used": []}
+        return {
+            "ok": False, "scope": AI_SCOPE_ADMIN, "answer": "Access denied.",
+            "tools_used": [], "permission_denied": True, "provider": "database_local",
+            "answer_source": "database", "escalated_to_online": False,
+        }
     try:
         if not consume_ai_request(AI_SCOPE_ADMIN, user=user):
             return {"ok": False, "scope": AI_SCOPE_ADMIN,
@@ -281,15 +293,13 @@ def handle_admin_ai_query(prompt, *, user):
         db.session.rollback()
         return {"ok": False, "scope": AI_SCOPE_ADMIN,
                 "answer": "Admin analytics are temporarily unavailable.", "tools_used": []}
+
+    text = str(prompt or "").strip()[:2000]
+    lowered = text.lower()
+    detected = detect_intent(text, scope=AI_SCOPE_ADMIN)
+    route = classify_hybrid_route(text, scope=AI_SCOPE_ADMIN, detected=detected)
     registry = build_admin_tool_registry()
-    service = AIService(current_app.config)
-    result = service.respond(str(prompt or "")[:2000], scope=AI_SCOPE_ADMIN,
-                             user=user, tools=registry,
-                             context={"query_type": "read-only marketplace analytics"})
-    if result.get("ok") and any(isinstance(item, dict) and item.get("ok") is True
-                                  for item in result.get("tool_results", [])):
-        return {**result, "data": result.get("tool_results", [])}
-    lowered = str(prompt or "").lower()
+
     if any(item in lowered for item in ("review", "spam", "ফেক", "স্প্যাম")):
         tool = "get_review_spam_risk"
     elif any(item in lowered for item in ("stock", "inventory", "স্টক", "মজুদ")):
@@ -304,10 +314,72 @@ def handle_admin_ai_query(prompt, *, user):
         tool = "get_product_performance"
     elif any(item in lowered for item in ("trend", "daily", "প্রবণতা")):
         tool = "get_order_trends"
+    elif any(item in lowered for item in ("quality", "pending", "moderation", "মান", "মডারেশন")):
+        tool = "get_catalog_quality"
     else:
         tool = "get_sales_summary"
+
     arguments = {"days": 7} if tool in {"get_sales_summary", "get_order_trends", "get_category_performance"} else {}
     data = registry.call(tool, scope=AI_SCOPE_ADMIN, user=user, arguments=arguments)
-    return {"ok": bool(data.get("ok")), "scope": AI_SCOPE_ADMIN,
-            "answer": "Read-only marketplace data from the current database:",
-            "data": data.get("result", {}), "tools_used": [tool]}
+    local_ok = bool(data.get("ok"))
+    local_result = data.get("result", {}) if local_ok else {}
+    confidence = evaluate_answer_confidence(
+        intent_reliability=detected.confidence,
+        entity_resolved=local_ok,
+        result_complete=bool(local_result),
+        data_freshness=1.0,
+        permission_verified=True,
+        tool_succeeded=local_ok,
+    )
+
+    provider_configured = bool(
+        current_app.config.get("AI_ENABLED")
+        and str(current_app.config.get("AI_PROVIDER") or "").strip().lower() not in {"", "disabled", "none"}
+        and current_app.config.get("AI_API_KEY")
+        and current_app.config.get("AI_MODEL")
+        and current_app.config.get("AI_BASE_URL")
+    )
+    escalate, _reason = should_escalate_to_online(
+        route, confidence, provider_configured=provider_configured,
+    )
+    if escalate and route.category == CAT_COMPLEX_REASONING:
+        service = AIService(current_app.config)
+        result = service.respond(
+            text, scope=AI_SCOPE_ADMIN, user=user, tools=registry,
+            context={
+                "query_type": "read-only marketplace analytics",
+                "authorized_snapshot": minimize_provider_context(local_result if isinstance(local_result, dict) else {"items": local_result}),
+            },
+        )
+        if result.get("ok"):
+            return {
+                **result,
+                "data": local_result,
+                "tools_used": list(dict.fromkeys([tool, *(result.get("tools_used") or [])])),
+                "answer_source": "online_ai",
+                "route_category": route.category,
+                "escalated_to_online": True,
+                "confidence": confidence.score,
+                "confidence_tier": confidence.tier,
+                "data_freshness": "live_database",
+            }
+
+    return {
+        "ok": local_ok,
+        "scope": AI_SCOPE_ADMIN,
+        "answer": "Read-only marketplace data from the current database:",
+        "data": local_result,
+        "stock_summary": (
+            {"low_stock_items": local_result.get("low_stock", []), "low_stock_count": len(local_result.get("low_stock", []))}
+            if tool == "get_product_performance" and isinstance(local_result, dict)
+            else None
+        ),
+        "tools_used": [tool],
+        "provider": "database_local",
+        "answer_source": "database",
+        "route_category": route.category,
+        "escalated_to_online": False,
+        "confidence": confidence.score,
+        "confidence_tier": confidence.tier,
+        "data_freshness": "live_database",
+    }

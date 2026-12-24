@@ -151,3 +151,39 @@
 - **Verdict:** **`B. COMPLETE — OWNER ACTION REQUIRED`** (all locally actionable secret centralization, validation, redaction, leak scanning, and claim-based admin tooling completed and verified; external CI/credentials/approvals remain open).
 - **Implemented:** `serverEnv.ts` (wired into `server.ts`), `app/config.py` (`_env_bool` redaction + `validate_runtime_config`), `app/services/mail.py` (removed `os.environ.get` bypasses), `app/services/two_factor_crypto.py` (respect explicit Flask config before env fallback), `scripts/check_secrets.py` + `tests/test_check_secrets.py`, `tests-node/server-env.test.ts` (wired into `test:server`), `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, `.env.test.example`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
 - **Verified:** `compile_applet` PASS, `lint_applet` PASS, `npm test` **`135/135` PASS** (Node `v22.24.0`), `check_secrets.py --scan-dist` **`PASS`** (`0` confirmed findings, `3` allowlisted redacted), `test_check_secrets.py` `6/6`, `test_validate_repository_structure.py` `5/5`, `test_apk_validator.py` `9/9`, structure gate `PASS`.
+
+
+---
+
+## WP-01 to WP-50 — Final Owner-Action Closure & Production Certification Update (2026-12-24)
+
+- **Owner-Action Register created:** `docs/repair/OWNER_ACTION_REGISTER.md` (`OA-01` through `OA-16`).
+- **Real defects closed in this checkout:**
+  - `requirements-dev.txt` + `.github/workflows/ci.yml:60`: pinned `ruff==0.17.0` (eliminated unpinned bare `ruff` drift in CI).
+  - `.env.example`: removed duplicate `HOST=` line (`78` unique keys, `0` duplicates).
+  - `.env.test.example`: created dummy-only test template (`28` unique keys, `0` real secrets; previously reported present but missing from checkout).
+- **Critical new finding flagged (NOT deleted without approval):** `android-ci.yml`, `android-emulator-e2e.yml`, and `android-release.yml` appear imported from another project (`com/omega/nexora/Brand.java`) and reference **29 missing script/test paths** (`scripts/security-gate.sh`, `validate-supabase-migrations.mjs`, `verify-release-signing.sh`, etc.). Tracked as `OA-02`.
+- **Final Verdict (per strict rubric):** **`C. NOT COMPLETE`** (due to foreign broken Android workflows `OA-02` plus external/missing-toolchain blockers `OA-01`, `OA-03`–`OA-16`). Do **not** label as production-ready.
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI ChatGPT-Style Assistant
+- Implemented unified Flask orchestration (`/app/ai/core/{intents,orchestrator}.py`), versioned `/api/v1/ai/*` blueprint (`/app/api/routes/ai.py`), additive migration `20261105_01_unified_ai_assistant.py` (36 total revisions, single head `20261105_01`), auxiliary Express `GET /api/gemini/capabilities` + redaction helpers, and ChatGPT-style React UI (`SafeMarkdown.tsx`, `UnifiedAiChat.tsx`, updated `AIAssistantDrawer.tsx` & `AICopilotFAB.tsx`).
+- Full report: `docs/architecture/UNIFIED_AI_ASSISTANT_REPORT.md`.
+- Truthful verdict: **`B`** (all runnable checks pass; Flask `pytest`, `ruff`, PG migration runtime, ClamAV, and live provider calls remain `BLOCKED`).
+
+
+## 2026-12-24 — Database-First Hybrid AI Intelligence Engine Upgrade
+
+- **Status:** Implemented (Verdict: **B — IMPLEMENTED, OWNER ACTION REQUIRED**).
+- **Summary:** Extended the existing unified Flask + React AI assistant into a Database-First Hybrid AI system (`app/ai/core/credit_guard.py`, `app/ai/core/hybrid.py`, `app/ai/knowledge.py`) wired into `marketplace_tools.py`, `seller.py`, `admin_tools.py`, `orchestrator.py`, `provider.py`, `logging.py`, `app/api/routes/ai.py`, `src/lib/unifiedAiEngine.ts`, `src/lib/unifiedAiApi.ts`, and `src/components/UnifiedAiChat.tsx`. Added admin-only `GET /api/v1/ai/metrics`. See `docs/architecture/DATABASE_FIRST_HYBRID_AI_REPORT.md`.
+- **Owner action required:** Run `pytest` integration tests, `ruff`, and staging PostgreSQL/provider validation in an environment with Python dependencies installed.
+
+
+## 2026-12-24 — Omega-Class Advanced Offline AI Extension (Verdict B)
+
+- Added pure-stdlib offline intelligence package `app/ai/offline/` wiring all 17 named services, 56-language honest capability registry, CPU-only model registry, bounded document analyzer, RBAC workflow planner, and resource guard.
+- Wired `offline_ai_orchestrator` additively into `app/ai/core/orchestrator.py` and added `/api/v1/ai/offline/{languages,models,translate,analyze-text}` in `app/api/routes/ai.py`.
+- Added client modules `src/lib/offlineLanguageRegistry.ts` and `src/lib/offlineVoice.ts` and extended `src/components/UnifiedAiChat.tsx` with browser-native TTS read-aloud/stop/repeat/auto-read/speed/56-language selector, barge-in stop, RTL message rendering, and local math/discount/phrase fallback.
+- Report: `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`. Verdict: **B — IMPLEMENTED, OWNER ACTION REQUIRED** (container lacks `pytest`/`flask`/`ruff`/PostgreSQL/optional Whisper, Piper, Tesseract, NLLB weights).

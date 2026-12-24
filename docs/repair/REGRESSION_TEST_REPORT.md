@@ -253,3 +253,69 @@
 | Python compile | `python3 -m compileall -q app scripts tests` | Python `3.11.2` | `0` | `PASS` | — | Local |
 | Config & claim check | Isolated AST check (**NOT pytest**) | Python `3.11.2` | `0` | `PASS` | — | Local |
 | `pytest` / `ruff` / Node 24 / Emulator / Gradle / Sandboxes | — | Missing | — | `BLOCKED` / `NOT_RUN` | — | Needs CI/creds |
+
+
+---
+
+## WP-01 to WP-50 Fresh Verification Run (2026-12-24)
+
+| Command | Runtime | Exit | Passed / Failed / Skipped | Status |
+|---|---|---:|---|---|
+| `compile_applet` (`tsc && vite build`) | Node `v22.24.0` | `0` | Build OK | **PASS** |
+| `lint_applet` (`tsc --noEmit`) | Node `v22.24.0` | `0` | `0` errors | **PASS** |
+| `npm test` (`test:server` + `test:adapters` + `test:unit`) | Node `v22.24.0` | `0` | **135 / 0 / 0** (`15 + 51 + 69`) | **PASS** *(Node 24.12+ BLOCKED)* |
+| `npm audit --audit-level=moderate` | npm `10.9.9` | `0` | `4` moderate dev-only | **PASS (with 4 moderate dev-only advisories)** |
+| `python3 scripts/check_secrets.py --scan-dist` | Python `3.11.2` | `0` | `0` findings, `3` allowlisted | **PASS** *(history UNVERIFIABLE)* |
+| `python3 -m unittest tests/test_check_secrets.py tests/test_validate_repository_structure.py` | Python `3.11.2` | `0` | **11 / 0 / 0** (`0.093s`) | **PASS** |
+| `python3 tests/test_apk_validator.py` | Python `3.11.2` | `0` | **9 / 0 / 0** | **PASS** |
+| `python3 scripts/validate_repository_structure.py --fail-on-review` | Python `3.11.2` | `0` | `repository_structure=PASS` | **PASS** |
+| `python3 -m compileall -q app migrations tests run.py wsgi.py scripts` | Python `3.11.2` | `0` | OK | **PASS** |
+| `scripts/set_firebase_admin_claim.py` (unset / invalid / dry-run) | Python `3.11.2` | `2 / 2 / 0` | Fail-closed confirmed | **PASS** |
+| Alembic static AST check | Python `3.11.2` | `0` | `35` unique, head `20261104_01` | **PASS (static only — NOT `alembic`)** |
+| Workflow policy scan (`9` `.yml` files) | Python `3.11.2` | `0` | `0` SHA/perm issues; `29` missing refs in `android-*.yml` | **FAIL (foreign workflow refs)** |
+| `.env.example` / `.env.test.example` key uniqueness | Python `3.11.2` | `0` | `78/0 dups`, `28/0 dups` | **PASS** |
+| `pytest`, `ruff==0.17.0`, Flask runtime, PostgreSQL `pg_dump`/`psql`, Ruby | — | — | — | **BLOCKED** |
+| Firebase Emulator (`java` missing), live claim grant, Rules deploy | — | — | — | **BLOCKED** |
+| Android Gradle / R8 / release signing | — | — | — | **BLOCKED** |
+| SSLCOMMERZ, Brevo, SMS, Telegram, S3, ClamAV, Gemini sandboxes | — | — | — | **NOT RUN** |
+| GitHub `main` reconciliation & Git history secret scan | — | — | — | **UNVERIFIABLE** |
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI Regression Test Results (2026-12-24)
+- `compile_applet` (`tsc && vite build`): **PASS**
+- `lint_applet` (`tsc --noEmit`): **PASS**
+- `npm test`: **152/152 PASS** (`test:server` `19/19`, `test:adapters` `51/51`, `test:unit` `82/82`)
+- `python3 -m unittest tests/test_check_secrets.py tests/test_validate_repository_structure.py tests/test_unified_ai_intents.py`: **16/16 PASS**
+- `python3 scripts/check_secrets.py --scan-dist`: **PASS** (`confirmed_findings=0`, `allowlisted_hits=3`)
+- `python3 scripts/validate_repository_structure.py --fail-on-review`: **PASS** (`direct_marketplace_paths_outside_adapters=0`, `missing_relative_import_targets=0`)
+- `python3 -m compileall -q app migrations tests run.py wsgi.py scripts`: **PASS**
+- `python3 tests/test_apk_validator.py`: **9/9 PASS**
+- Alembic static AST: **PASS** (`count=36`, single head `['20261105_01']`)
+- `pytest tests/test_unified_ai.py`: **BLOCKED / NOT RUN** (missing `pytest`/`flask`).
+
+
+## 2026-12-24 — Database-First Hybrid AI Regression Test Report
+
+- `python3 -m py_compile` (12 Python files): **PASS**
+- `python3 -m unittest tests/test_hybrid_ai_core.py -v`: **PASS** (15/15 passed)
+- `npm test`: **PASS** (84/84 passed, 0 failed)
+- `npm run lint` (`tsc --noEmit`): **PASS**
+- `compile_applet` (`npm run build`): **PASS**
+- `python3 scripts/validate_repository_structure.py --fail-on-review`: **PASS** (`direct_marketplace_paths_outside_adapters=0`)
+- `python3 scripts/check_secrets.py`: **PASS** (see final run after dummy URI adjustment in `tests/test_hybrid_ai_core.py`)
+- `python -m pytest tests/test_hybrid_ai_integration.py -q`: **NOT RUN (Blocked — pytest/flask/sqlalchemy absent)**
+- `python -m ruff check .`: **NOT RUN (Blocked — ruff absent)**
+
+
+## 2026-12-24 — Advanced Offline AI Regression Test Results
+
+- `python3 -m py_compile app/ai/offline/*.py app/ai/core/orchestrator.py app/api/routes/ai.py tests/test_offline_ai_platform.py`: **PASS**
+- `python3 -m unittest tests/test_hybrid_ai_core.py tests/test_offline_ai_platform.py -v`: **30/30 PASS** (15 hybrid core + 15 offline AI platform)
+- `npm test` (including `src/lib/offlineLanguageRegistry.test.ts`): **88/88 PASS** (6 suites, 0 failures)
+- `lint_applet` (`tsc --noEmit`): **PASS**
+- `compile_applet` (`tsc && vite build`): **PASS**
+- `python3 scripts/validate_repository_structure.py --fail-on-review`: **PASS** (`direct_marketplace_paths_outside_adapters=0`)
+- `python3 scripts/check_secrets.py`: **PASS** (`confirmed_findings=0`)
+- `pytest`, `ruff`, `flask`, PostgreSQL, optional Whisper/Piper/Tesseract/NLLB checks: **BLOCKED** (not installed in container)

@@ -6,8 +6,9 @@ import {
   Trash2, Mic, MicOff, Video, Image as ImageIcon, 
   Music, Search, MapPin, FlaskConical, Play, Square, 
   Volume2, RefreshCw, Film, ExternalLink, Radio, Disc,
-  CheckCircle2
+  CheckCircle2, ArrowLeft
 } from 'lucide-react';
+import { UnifiedAiChat } from './UnifiedAiChat';
 
 type StudioTab = 'chat' | 'voice' | 'transcribe' | 'visual' | 'music' | 'science';
 
@@ -74,6 +75,7 @@ export const AIAssistantDrawer: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<StudioTab>('chat');
+  const [isExpanded, setIsExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -83,6 +85,15 @@ export const AIAssistantDrawer: React.FC = () => {
   useEffect(() => {
     if (overlayRef.current) overlayRef.current.inert = isExiting || !isAIAssistantOpen;
   }, [isAIAssistantOpen, isExiting]);
+
+  useEffect(() => {
+    if (!isAIAssistantOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsAIAssistantOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isAIAssistantOpen, setIsAIAssistantOpen]);
 
   // Chat settings
   const [chatModel, setChatModel] = useState<'gemini-3.8-flash' | 'gemini-4-argon' | 'gemini-3.1-flash-lite'>('gemini-3.8-flash');
@@ -555,367 +566,59 @@ export const AIAssistantDrawer: React.FC = () => {
   return (
     <div
       ref={overlayRef}
-      className={`fixed inset-0 z-50 overflow-hidden motion-drawer-overlay motion-overlay-enter ${
+      className={`fixed inset-0 z-50 bg-[#f3f7ff] dark:bg-[#07182b] flex flex-col overflow-hidden motion-overlay-enter ${
         isExiting ? 'motion-overlay-exit pointer-events-none' : ''
       }`}
       aria-hidden={isExiting || !isAIAssistantOpen}
     >
-      {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"
-        onClick={() => setIsAIAssistantOpen(false)}
-      />
-
-      {/* Drawer */}
-      <div className={`absolute inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10 motion-drawer-enter ${isExiting ? 'motion-drawer-exit' : ''}`}>
-        <div className="w-screen max-w-xl bg-white shadow-2xl flex flex-col">
-          {/* Header */}
-          <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-blue-950 via-slate-900 to-primary text-white">
-            <div className="flex items-center gap-3">
-              <div className="relative w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center backdrop-blur-md animate-neural-pulse">
-                <Sparkles className="w-5 h-5 text-amber-300" />
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950 animate-ping" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="font-bold text-white text-base">NexHaat AI Studio & Science Lab</h2>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 shadow-xs">
-                    Live
-                  </span>
-                </div>
-                <p className="text-[11px] text-blue-200">
-                  {t('Multimodal Copilot: Voice, Vision, Video, Music & Food Science', 'মাল্টিমোডাল এআই: ভয়েস, ভিজ্যুয়াল, ভিডিও ও খাদ্য বিজ্ঞান')}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1">
+      {activeTab === 'chat' ? (
+        <UnifiedAiChat
+          onCloseDrawer={() => setIsAIAssistantOpen(false)}
+          onOpenStudioMode={(mode) => setActiveTab(mode)}
+        />
+      ) : (
+        <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100">
+          {/* Calm minimal header for Voice & Studio modes */}
+          <header className="h-[52px] px-3 sm:px-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#212121]">
+            <div className="flex items-center gap-2 min-w-0">
               <button
-                onClick={clearAIChat}
-                className="p-2 text-blue-200 hover:text-white rounded-lg hover:bg-white/10"
-                title="Clear chat"
+                type="button"
+                onClick={() => {
+                  if (activeTab === 'voice' && isLiveActive) stopLiveSession();
+                  setActiveTab('chat');
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
               >
-                <Trash2 className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4" />
+                <span>{t('Back to chat', 'চ্যাটে ফিরুন')}</span>
               </button>
-              <button
-                onClick={() => setIsAIAssistantOpen(false)}
-                className="p-2 text-blue-200 hover:text-white rounded-lg hover:bg-white/10"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <span className="text-sm font-semibold truncate">
+                {activeTab === 'voice'
+                  ? t('Voice Chat', 'ভয়েস চ্যাট')
+                  : activeTab === 'transcribe'
+                    ? 'Transcribe Audio'
+                    : activeTab === 'visual'
+                      ? 'Visual & Video Studio'
+                      : activeTab === 'music'
+                        ? 'Music Studio'
+                        : 'Bioscience Lab'}
+              </span>
             </div>
-          </div>
 
-          {/* Navigation Tabs */}
-          <div className="flex items-center gap-1 p-2 bg-slate-100 border-b border-slate-200 overflow-x-auto text-xs font-semibold">
             <button
-              onClick={() => setActiveTab('chat')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'chat' ? 'bg-white text-primary shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
+              type="button"
+              onClick={() => {
+                if (isLiveActive) stopLiveSession();
+                setIsAIAssistantOpen(false);
+              }}
+              aria-label="Close AI assistant"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
             >
-              <Bot className="w-3.5 h-3.5" />
-              <span>Chat & Grounding</span>
+              <X className="w-5 h-5" />
             </button>
-            <button
-              onClick={() => setActiveTab('voice')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'voice' ? 'bg-white text-emerald-600 shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>Live Voice (3.8-Live)</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('transcribe')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'transcribe' ? 'bg-white text-amber-600 shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <Mic className="w-3.5 h-3.5" />
-              <span>Transcribe (3.5)</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('visual')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'visual' ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>Visual & Omni Video</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('music')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'music' ? 'bg-white text-purple-600 shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <Music className="w-3.5 h-3.5" />
-              <span>Music (Lyria)</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('science')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-lg shrink-0 transition-colors ${
-                activeTab === 'science' ? 'bg-white text-rose-600 shadow-xs' : 'text-slate-600 hover:text-ink'
-              }`}
-            >
-              <FlaskConical className="w-3.5 h-3.5" />
-              <span>Bioscience Lab</span>
-            </button>
-          </div>
+          </header>
 
-          {/* TAB 1: Chat & Grounding */}
-          {activeTab === 'chat' && (
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Controls Toolbar */}
-              <div className="p-3 bg-white border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-500">Model:</span>
-                  <select
-                    value={chatModel}
-                    onChange={(e: any) => setChatModel(e.target.value)}
-                    className="border border-slate-200 rounded-md px-2 py-1 font-semibold text-slate-700 bg-slate-50"
-                  >
-                    <option value="gemini-3.8-flash">gemini-3.8-flash (General)</option>
-                    <option value="gemini-4-argon">gemini-4-argon (Complex)</option>
-                    <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Fast)</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-1.5">
-                  <span className="font-bold text-slate-500">Role:</span>
-                  <select
-                    value={chatRole}
-                    onChange={(e: any) => setChatRole(e.target.value)}
-                    className="border border-slate-200 rounded-md px-2 py-1 font-semibold text-slate-700 bg-slate-50"
-                  >
-                    <option value="shopping">Shopping Advisor</option>
-                    <option value="chef">Bengali Chef / Recipes</option>
-                    <option value="seller">Seller Consultant</option>
-                    <option value="qa">Food Safety Inspector</option>
-                  </select>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <label className="flex items-center gap-1 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useSearchGrounding}
-                      onChange={(e) => {
-                        setUseSearchGrounding(e.target.checked);
-                        if (e.target.checked) setUseMapsGrounding(false);
-                      }}
-                      className="rounded text-primary"
-                    />
-                    <Search className="w-3 h-3 text-blue-500" />
-                    <span>Search Grounding</span>
-                  </label>
-
-                  <label className="flex items-center gap-1 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={useMapsGrounding}
-                      onChange={(e) => {
-                        setUseMapsGrounding(e.target.checked);
-                        if (e.target.checked) setUseSearchGrounding(false);
-                      }}
-                      className="rounded text-emerald-500"
-                    />
-                    <MapPin className="w-3 h-3 text-emerald-500" />
-                    <span>Maps Grounding</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Chat Thread */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-slate-50">
-                {aiMessages.map((msg) => {
-                  const isUser = msg.sender === 'user';
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex gap-2.5 motion-message-enter ${isUser ? 'flex-row-reverse' : 'flex-row'}`}
-                    >
-                      <div
-                        className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 ${
-                          isUser ? 'bg-slate-800 text-white' : 'bg-primary text-white shadow-sm'
-                        }`}
-                      >
-                        {isUser ? <User className="w-4 h-4" /> : <Bot className="w-4 h-4" />}
-                      </div>
-
-                      <div className="max-w-[85%] space-y-2">
-                        <div
-                          className={`p-3.5 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-xs ${
-                            isUser
-                              ? 'bg-slate-900 text-white rounded-tr-xs'
-                              : 'bg-white text-ink border border-slate-200/80 rounded-tl-xs'
-                          }`}
-                        >
-                          {msg.text}
-                          <span
-                            className={`block text-[10px] mt-1.5 ${
-                              isUser ? 'text-slate-400 text-right' : 'text-slate-400'
-                            }`}
-                          >
-                            {msg.timestamp}
-                          </span>
-                        </div>
-
-                        {/* Product cards */}
-                        {msg.suggestedProductIds && msg.suggestedProductIds.length > 0 && (
-                          <div className="space-y-2 pt-1">
-                            {msg.suggestedProductIds.map((pid) => {
-                              const prod = products.find((p) => p.id === pid);
-                              if (!prod) return null;
-                              return (
-                                <div
-                                  key={prod.id}
-                                  className="p-2.5 rounded-xl bg-white border border-slate-200 shadow-xs flex items-center justify-between gap-3 hover:border-primary transition-colors"
-                                >
-                                  <img
-                                    src={prod.image}
-                                    alt={prod.name}
-                                    className="w-12 h-12 rounded-lg object-cover bg-slate-50 shrink-0 cursor-pointer"
-                                    onClick={() => {
-                                      navigateToProduct(prod.slug);
-                                      setIsAIAssistantOpen(false);
-                                    }}
-                                  />
-                                  <div
-                                    className="flex-1 min-w-0 cursor-pointer"
-                                    onClick={() => {
-                                      navigateToProduct(prod.slug);
-                                      setIsAIAssistantOpen(false);
-                                    }}
-                                  >
-                                    <p className="font-bold text-xs text-ink truncate hover:text-primary">
-                                      {prod.name}
-                                    </p>
-                                    <div className="flex items-center gap-1.5 text-[11px] text-muted">
-                                      <span className="font-bold text-primary">
-                                        {formatPrice(prod.discount_price ?? prod.price)}
-                                      </span>
-                                      <span>•</span>
-                                      {prod.rating !== undefined && (
-                                        <span className="text-amber-500 font-semibold">★ {prod.rating}</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <button
-                                    onClick={() => addToCart(prod)}
-                                    className="p-2 rounded-lg bg-primary text-white hover:bg-primary-hover shadow-xs shrink-0"
-                                    title="Add to Cart"
-                                  >
-                                    <ShoppingBag className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-
-                {/* Grounding web sources links */}
-                {groundingSources.length > 0 && (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl space-y-1.5 text-xs">
-                    <p className="font-bold text-blue-900 flex items-center gap-1.5">
-                      <Search className="w-3.5 h-3.5 text-blue-600" />
-                      <span>Google Search Sources:</span>
-                    </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      {groundingSources.map((source, idx) => (
-                        <a
-                          key={idx}
-                          href={source.uri}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1 px-2.5 py-1 bg-white border border-blue-300 rounded-md text-[11px] text-blue-700 hover:underline"
-                        >
-                          <span className="truncate max-w-[180px]">{source.title}</span>
-                          <ExternalLink className="w-3 h-3 shrink-0" />
-                        </a>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Grounding Google Maps links */}
-                {groundingPlaces.length > 0 && (
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl space-y-1.5 text-xs">
-                    <p className="font-bold text-emerald-900 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Google Maps Grounding Locations & Reviews:</span>
-                    </p>
-                    <div className="space-y-1.5 pt-1">
-                      {groundingPlaces.map((place, idx) => (
-                        <div key={idx} className="p-2 bg-white border border-emerald-200 rounded-lg">
-                          <a
-                            href={place.uri}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="font-bold text-emerald-800 hover:underline flex items-center gap-1"
-                          >
-                            <span>{place.title}</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                          {place.reviewSnippets && place.reviewSnippets.length > 0 && (
-                            <p className="text-[11px] text-slate-600 italic mt-1">
-                              "{place.reviewSnippets[0]}"
-                            </p>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Assistant response activity */}
-                {isLoading && (
-                  <div role="status" aria-live="polite" className="flex gap-2.5 items-start animate-view-enter">
-                    <div className="w-7 h-7 rounded-xl bg-primary text-white shadow-sm flex items-center justify-center shrink-0 animate-neural-pulse">
-                      <Bot className="w-4 h-4" />
-                    </div>
-                    <div className="p-3.5 rounded-2xl bg-white border border-blue-200/80 shadow-xs space-y-1.5 rounded-tl-xs">
-                      <div className="flex items-center gap-1.5 text-xs text-primary font-semibold">
-                        <span>{t('Generating a reply', 'উত্তর তৈরি হচ্ছে')}</span>
-                        <span className="inline-flex gap-1 items-center">
-                          <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-sky-400 animate-bounce" style={{ animationDelay: '150ms' }} />
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-bounce" style={{ animationDelay: '300ms' }} />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                <div ref={messagesEndRef} />
-              </div>
-
-              {/* Chat Input */}
-              <form onSubmit={handleChatSubmit} className="p-3 border-t border-slate-200 bg-surface-raised flex gap-2">
-                <input
-                  type="text"
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  maxLength={MAX_AI_PROMPT_LENGTH}
-                  aria-label={t('Ask the NexHaat assistant', 'NexHaat সহকারীকে প্রশ্ন করুন')}
-                  placeholder={t('Ask anything with search grounding or recipe ideas...', 'যেকোনো প্রশ্ন করুন...')}
-                  className="flex-1 px-3.5 py-2.5 text-xs sm:text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:border-primary"
-                />
-                <button
-                  type="submit"
-                  disabled={isLoading || !input.trim()}
-                  className="neu-button px-4 py-2.5 bg-primary text-white rounded-xl hover:bg-primary-hover font-bold text-xs flex items-center justify-center shrink-0 disabled:opacity-50"
-                >
-                  {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                </button>
-              </form>
-            </div>
-          )}
+          <div className="flex-1 flex flex-col overflow-y-auto">
 
           {/* TAB 2: Live Voice (gemini-3.8-live) */}
           {activeTab === 'voice' && (
@@ -1033,25 +736,25 @@ export const AIAssistantDrawer: React.FC = () => {
               <div className="p-3 bg-white rounded-xl border border-slate-200 flex flex-wrap gap-2 text-xs font-semibold">
                 <button
                   onClick={() => setVisualMode('generate-image')}
-                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'generate-image' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'generate-image' ? 'bg-[#1769ff] text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}
                 >
                   Create Image (Banana 2.1)
                 </button>
                 <button
                   onClick={() => setVisualMode('edit-image')}
-                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'edit-image' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'edit-image' ? 'bg-[#1769ff] text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}
                 >
                   Edit Image (Banana 2.1)
                 </button>
                 <button
                   onClick={() => setVisualMode('generate-video')}
-                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'generate-video' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'generate-video' ? 'bg-[#1769ff] text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}
                 >
                   Text to Video (Omni Flash)
                 </button>
                 <button
                   onClick={() => setVisualMode('animate-image')}
-                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'animate-image' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                  className={`px-3 py-1.5 rounded-lg ${visualMode === 'animate-image' ? 'bg-[#1769ff] text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}
                 >
                   Animate Image to Video
                 </button>
@@ -1113,7 +816,7 @@ export const AIAssistantDrawer: React.FC = () => {
                 <button
                   onClick={handleVisualSubmit}
                   disabled={isLoading}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                  className="w-full py-2.5 bg-gradient-to-r from-[#0b1f3a] via-[#1769ff] to-[#4d91ff] hover:brightness-110 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                 >
                   {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                   <span>Render Visual Asset</span>
@@ -1148,9 +851,9 @@ export const AIAssistantDrawer: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="font-bold text-sm text-ink">Lyria Music Generator</h3>
-                    <p className="text-xs font-semibold text-purple-600">Model: lyria-3-clip-preview / pro</p>
+                    <p className="text-xs font-semibold text-[#f85606]">Model: lyria-3-clip-preview / pro</p>
                   </div>
-                  <span className="p-2 rounded-xl bg-purple-50 text-purple-600">
+                  <span className="p-2 rounded-xl bg-[#fff7ec] text-[#f85606]">
                     <Music className="w-5 h-5" />
                   </span>
                 </div>
@@ -1158,13 +861,13 @@ export const AIAssistantDrawer: React.FC = () => {
                 <div className="flex gap-2 text-xs">
                   <button
                     onClick={() => setMusicModel('lyria-3-clip-preview')}
-                    className={`px-3 py-1.5 rounded-lg font-bold ${musicModel === 'lyria-3-clip-preview' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                    className={`px-3 py-1.5 rounded-lg font-bold ${musicModel === 'lyria-3-clip-preview' ? 'bg-[#f85606] text-white' : 'bg-slate-100 text-slate-700'}`}
                   >
                     30s Clip (lyria-3-clip-preview)
                   </button>
                   <button
                     onClick={() => setMusicModel('lyria-3-pro-preview')}
-                    className={`px-3 py-1.5 rounded-lg font-bold ${musicModel === 'lyria-3-pro-preview' ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-700'}`}
+                    className={`px-3 py-1.5 rounded-lg font-bold ${musicModel === 'lyria-3-pro-preview' ? 'bg-[#f85606] text-white' : 'bg-slate-100 text-slate-700'}`}
                   >
                     Full Track (lyria-3-pro-preview)
                   </button>
@@ -1177,14 +880,14 @@ export const AIAssistantDrawer: React.FC = () => {
                     value={musicPrompt}
                     onChange={(e) => setMusicPrompt(e.target.value)}
                     placeholder="e.g. Traditional Bangladeshi Baul folk rhythm with Ektara and acoustic tabla..."
-                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:border-purple-600 focus:outline-hidden"
+                    className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:border-[#f85606] focus:outline-hidden"
                   />
                 </div>
 
                 <button
                   onClick={handleMusicSubmit}
                   disabled={isLoading}
-                  className="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
+                  className="w-full py-2.5 bg-gradient-to-r from-[#ff9900] to-[#f85606] hover:brightness-105 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-sm disabled:opacity-50"
                 >
                   {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Disc className="w-4 h-4" />}
                   <span>Generate Music Track</span>
@@ -1193,14 +896,14 @@ export const AIAssistantDrawer: React.FC = () => {
 
               {generatedMusicUrl && (
                 <div className="p-4 bg-white rounded-2xl border border-slate-200 shadow-xs space-y-3">
-                  <h4 className="font-bold text-xs text-purple-700 flex items-center gap-1.5">
+                  <h4 className="font-bold text-xs text-[#f85606] flex items-center gap-1.5">
                     <Volume2 className="w-4 h-4" />
                     <span>Play Generated Audio</span>
                   </h4>
                   <audio src={generatedMusicUrl} controls className="w-full" />
                   {musicLyrics && (
-                    <div className="p-3 bg-purple-50 rounded-xl text-xs text-slate-700 whitespace-pre-wrap">
-                      <span className="font-bold block text-purple-900 mb-1">Generated Lyrics / Notes:</span>
+                    <div className="p-3 bg-[#fff7ec] rounded-xl text-xs text-slate-700 whitespace-pre-wrap">
+                      <span className="font-bold block text-[#0b1f3a] mb-1">Generated Lyrics / Notes:</span>
                       {musicLyrics}
                     </div>
                   )}
@@ -1298,8 +1001,9 @@ export const AIAssistantDrawer: React.FC = () => {
               )}
             </div>
           )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

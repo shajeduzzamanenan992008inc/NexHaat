@@ -12,6 +12,7 @@ from flask import Blueprint, request
 
 from .errors import ApiError, register_error_handlers
 from .routes.admin import admin_api
+from .routes.ai import ai_api
 from .routes.auth import auth_api
 from .routes.banners import banners_api
 from .routes.catalog import catalog_api
@@ -49,6 +50,7 @@ api_bp.register_blueprint(notifications_api)
 api_bp.register_blueprint(wishlist_api)
 api_bp.register_blueprint(banners_api)
 api_bp.register_blueprint(support_api)
+api_bp.register_blueprint(ai_api)
 
 
 def register_api(app):

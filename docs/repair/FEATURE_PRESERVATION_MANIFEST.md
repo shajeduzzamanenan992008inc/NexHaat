@@ -159,3 +159,31 @@
 - All customer, seller, admin, rider, support, payment, order, catalog, notification, AI, Android, and marketplace features preserved with zero removals, downgrades, or API contract breaks.
 - `server.ts` Express/Gemini/APK preview and Flask marketplace authority boundaries preserved intact; `npm run test:server` expanded from `12` to `15` tests (`+3` `server-env.test.ts`).
 - `scripts/check_secrets.py --scan-dist` confirmed zero server-only env names or private credentials leaked into the built frontend bundle.
+
+
+---
+
+## WP-01 to WP-50 Preservation Check (2026-12-24)
+
+- Preserved **100%** of existing NexHaat features, branding, `LICENSE` (`094bc641b323af27a31f86c48c20a9d745c9dfddc9fc0a0977518eb284033ea2`), API contracts, `app/config.py`, `app/services/backup.py`, `serverEnv.ts`, `firestore.rules`, `docs/security/firestore-admin-claims.rules.proposed`, `scripts/check_secrets.py`, `scripts/set_firebase_admin_claim.py`, and all 9 workflows (flagged foreign `android-*.yml` workflows without deleting them pending owner approval).
+- Changes limited strictly to pinning `ruff==0.17.0` (`requirements-dev.txt` + `ci.yml`), removing duplicate `HOST=` from `.env.example`, creating dummy-only `.env.test.example`, and adding `docs/repair/OWNER_ACTION_REGISTER.md`.
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI Preservation Verification
+- All existing AI features preserved untouched: customer (13 tools + EN/BN/Banglish/HI fallback), seller (7 draft-only tools), admin (8 read-only tools), security (5 read-only allowlisted tools), Telegram customer/security bots, legacy stateless `POST /ai/chat`, Express `/api/gemini/*`, `/api/science/*`, WS `/live`, and all 5 React auxiliary studio tabs (`Live Voice`, `Transcribe`, `Visual & Omni Video`, `Music (Lyria)`, `Bioscience Lab`).
+- Added isolated `AI_SCOPE_RIDER` scope and unified `/api/v1/ai/*` REST + SSE layer with zero deletions or downgrades.
+
+
+## 2026-12-24 — Database-First Hybrid AI Preservation Manifest Update
+
+- **Preserved intact:** All existing AI endpoints, Telegram bots, 5 auxiliary studio tabs, SSE events (`status`, `meta`, `tool_call`, `tool_result`, `delta`, `products`, `confirmation_required`, `follow_ups`, `done`, `error`), human confirmation cards, opt-in memory, saved conversations, NexHaat brand palette, frosted glass UI, continuous phase animations, DB schema, and Alembic migrations.
+- **Additive extensions only:** New read-only tools (`search_shops`, `get_active_promotions`, `get_order_timeline`), admin-only `GET /api/v1/ai/metrics`, additive capability flags, additive SSE events (`shops`, `stock_summary`, `orders`, `promotions`), and sleek shop/stock/order/promotion cards in `UnifiedAiChat.tsx`.
+
+
+## 2026-12-24 — Advanced Offline AI Preservation Verification
+
+- Preserved unchanged: Flask `/api/v1` marketplace authority, DB schema/migrations, Telegram bots, Android contracts, five auxiliary studio tabs, SSE events, confirmation cards, memory/history controls, NexHaat brand palette (`#0B1F3A`, `#1769FF`, `#4D91FF`, `#FF9900`, `#F85606`), frosted glass surfaces, and continuous phase animations.
+- Added strictly additive offline capabilities, voice read-aloud/stop/repeat/auto-read/speed/language selector, RTL directionality, and safe offline arithmetic/discount/phrase translation.
+- All client `/api/v1/ai/*` paths remain exclusively inside `src/lib/unifiedAiApi.ts` (`direct_marketplace_paths_outside_adapters=0`).

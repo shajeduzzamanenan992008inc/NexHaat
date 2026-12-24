@@ -191,3 +191,41 @@ NexHaat spans 6 distinct runtime surfaces that must not be collapsed into a sing
 - Added centralized Express env layer `serverEnv.ts`, `tests-node/server-env.test.ts`, `.env.test.example`, `scripts/check_secrets.py`, `tests/test_check_secrets.py`, `scripts/set_firebase_admin_claim.py`, `docs/security/firestore-admin-claims.rules.proposed`, and `docs/security/GLOBAL_SECRET_MANAGEMENT_REPORT.md`.
 - Updated `server.ts`, `package.json` (`test:server`), `.env.example`, `app/config.py`, `app/services/mail.py`, and `app/services/two_factor_crypto.py`.
 - Zero live `.env` files modified/read; zero secret values printed; `LICENSE` untouched; live `firestore.rules` untouched pending owner approval.
+
+
+---
+
+## WP-01 to WP-50 Re-Verification Baseline (2026-12-24)
+
+- **Git metadata:** `.git` absent; `gh` CLI missing (`UNVERIFIABLE`).
+- **LICENSE SHA-256:** `094bc641b323af27a31f86c48c20a9d745c9dfddc9fc0a0977518eb284033ea2` (unchanged).
+- **Runtimes:** `node v22.24.0` (below `package.json` `engines.node >=24.12.0`), `npm 10.9.9`, `python3 3.11.2`, `firebase` CLI present (`/usr/local/bin/firebase`).
+- **Missing tools:** `python`, `pip`, `pytest`, `ruff`, `flask`, `alembic`, `ruby`, `java`, `javac`, `gradle`, `psql`, `pg_dump`, `pg_restore`, `clamscan`, Android SDK.
+- **Checkout deltas vs previous report:** `.env.test.example` was absent (recreated dummy-only); `APK/` directory and `main_nexhut.yml` are absent; `android-ci.yml`, `android-emulator-e2e.yml`, `android-release.yml` are present (`9` total workflows, `POLICY_ISSUES=0`) but reference foreign `com/omega/nexora` paths.
+- **Docs count:** `168` files in `docs/repair/` prior to adding `OWNER_ACTION_REGISTER.md`.
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI Baseline Delta
+- New backend modules: `app/ai/core/intents.py`, `app/ai/core/orchestrator.py`, `app/api/routes/ai.py`, `migrations/versions/20261105_01_unified_ai_assistant.py`.
+- New frontend modules: `src/lib/unifiedAiEngine.ts`, `src/lib/unifiedAiApi.ts`, `src/components/SafeMarkdown.tsx`, `src/components/UnifiedAiChat.tsx`.
+- New tests: `src/lib/unifiedAiEngine.test.ts`, `tests-node/server-ai.test.ts`, `tests/test_unified_ai_intents.py`, `tests/test_unified_ai.py`.
+- Alembic static AST baseline: `36` unique revisions, single head `20261105_01`.
+- `LICENSE` SHA-256 unchanged (`094bc641b323af27a31f86c48c20a9d745c9dfddc9fc0a0977518eb284033ea2`).
+
+
+## 2026-12-24 — Database-First Hybrid AI Baseline Update
+
+- **Previously:** `handle_marketplace_ai_query`, `run_seller_query`, and `handle_admin_ai_query` called `AIService.respond(...)` before local DB retrieval.
+- **Now:** All three handlers resolve authorized live database/FAQ data locally first and escalate to online AI only when genuinely necessary and configured, with measured in-process metrics exposed strictly to admins at `GET /api/v1/ai/metrics`.
+- **Unchanged environment constraints:** Python 3.11.2 container still lacks `pip`, `pytest`, `flask`, `sqlalchemy`, `ruff`, PostgreSQL, live AI credentials, and `.git`.
+
+
+## 2026-12-24 — Advanced Offline AI Baseline Delta
+
+- New Python package: `app/ai/offline/` (`__init__.py`, `languages.py`, `nlu.py`, `search_and_recs.py`, `capabilities.py`, `orchestrator.py`).
+- Modified backend files: `app/ai/core/orchestrator.py`, `app/api/routes/ai.py`.
+- New client/test files: `src/lib/offlineLanguageRegistry.ts`, `src/lib/offlineVoice.ts`, `src/lib/offlineLanguageRegistry.test.ts`, `tests/test_offline_ai_platform.py`.
+- Modified client files: `src/lib/unifiedAiEngine.ts`, `src/lib/unifiedAiApi.ts`, `src/components/UnifiedAiChat.tsx`, `package.json` (`test:unit` includes `offlineLanguageRegistry.test.ts`).
+- Report: `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`.

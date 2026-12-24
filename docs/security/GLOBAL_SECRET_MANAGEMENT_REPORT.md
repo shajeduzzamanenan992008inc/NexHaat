@@ -83,3 +83,16 @@ Command: `python3 scripts/check_secrets.py --scan-dist` (Exit `0`, `secret_scan=
 3. **CI execution** on Node `24.12+` and Python `3.11`–`3.14` (`pytest`, `ruff` version pinning, Flask, Alembic, PostgreSQL `pg_dump`/`pg_restore`).
 4. **Android JDK/Gradle/SDK build, R8 rules verification, and authorized release signing**.
 5. **External sandbox/production credentials** supplied only via the hosting platform secret manager (never committed): `SECRET_KEY`, `DATABASE_URL`, `TWO_FACTOR_ENCRYPTION_KEY`, `GEMINI_API_KEY`, `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, `BREVO_API_KEY`, `SMS_API_KEY`, `SMS_API_SECRET`, `TELEGRAM_CUSTOMER_BOT_TOKEN`, `TELEGRAM_CUSTOMER_WEBHOOK_SECRET`, `TELEGRAM_SECURITY_BOT_TOKEN`, `TELEGRAM_SECURITY_WEBHOOK_SECRET`, `CATALOG_MEDIA_BUCKET`, `FIREBASE_SERVICE_ACCOUNT_PATH`.
+
+
+---
+
+## WP-01 to WP-50 Re-Verification Addendum (2026-12-24)
+
+- **`.env.example` cleanup:** Removed duplicate `HOST=` line (`78` unique keys, `0` duplicates).
+- **`.env.test.example` restored:** Was missing in this checkout despite earlier report reference; recreated with strictly dummy/disabled values (`28` unique keys, `0` real credentials).
+- **Secret scan re-run:** `python3 scripts/check_secrets.py --scan-dist` → `secret_scan=PASS` (`exit 0`, `confirmed_findings=0`, `allowlisted_hits=3`, `git_history_scan=UNVERIFIABLE (.git absent)`).
+- **Secret scanner & structure tests:** `python3 -m unittest tests/test_check_secrets.py tests/test_validate_repository_structure.py` → **`11/11 PASS`** (`0.093s`).
+- **Admin claim utility re-verified:** `scripts/set_firebase_admin_claim.py` returned `exit 2` (unset `ADMIN_EMAIL`), `exit 2` (invalid email), and `exit 0` (`DRY-RUN` without `--confirm`). No live claims modified; proposed claim-based rules remain undeployed.
+- **Ruff CI pin restored:** Pinned `ruff==0.17.0` in `requirements-dev.txt` and dropped unpinned bare `ruff` from `.github/workflows/ci.yml:60`.
+- **Verdict note:** Overall NexHaat certification updated to **`C. NOT COMPLETE`** in `PRODUCTION_READINESS_REPORT.md` due to foreign `com/omega/nexora` Android workflows (`OA-02`) and open external/runtime gates (`docs/repair/OWNER_ACTION_REGISTER.md`).

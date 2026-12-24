@@ -113,30 +113,129 @@ def generate_listing_suggestion(user, *, title="", description="", product_id=No
 
 
 def run_seller_query(user, prompt):
-    """Answer seller analytics questions from the authenticated seller's records."""
+    """Answer seller analytics questions database-first; escalate only for complex reasoning."""
+    from .core.hybrid import (
+        CAT_COMPLEX_REASONING,
+        classify_hybrid_route,
+        evaluate_answer_confidence,
+        minimize_provider_context,
+        should_escalate_to_online,
+    )
+    from .core.intents import detect_intent
+    from .knowledge import get_stock_intelligence
+
     registry = build_seller_tool_registry()
-    lowered = str(prompt or "").lower()
+    text = str(prompt or "").strip()[:2000]
+    lowered = text.lower()
+    detected = detect_intent(text, scope=AI_SCOPE_SELLER)
+    route = classify_hybrid_route(text, scope=AI_SCOPE_SELLER, detected=detected)
+
+    # Execute authoritative seller-scoped database tool FIRST (zero AI API credits).
+    if any(term in lowered for term in ("low stock", "out of stock", "stock kom", "স্টক কম", "স্টক শেষ", "available stock")):
+        stock_data = get_stock_intelligence(user=user, query="")
+        if not stock_data.get("ok"):
+            return {
+                "ok": False,
+                "scope": AI_SCOPE_SELLER,
+                "answer": stock_data.get("error", "Access denied."),
+                "data": stock_data,
+                "tools_used": ["get_stock_intelligence"],
+                "provider": "database_local",
+                "answer_source": "database",
+                "permission_denied": bool(stock_data.get("permission_denied")),
+                "route_category": route.category,
+                "escalated_to_online": False,
+                "data_freshness": "live_database",
+                "as_of": stock_data.get("as_of"),
+            }
+        low_count = stock_data["low_stock_count"]
+        oos_count = stock_data["out_of_stock_count"]
+        answer = (
+            f"Your store inventory summary: {stock_data['in_stock_count']} in stock, "
+            f"{low_count} low stock (≤ {stock_data['low_stock_threshold']}), and {oos_count} out of stock."
+        )
+        return {
+            "ok": True,
+            "scope": AI_SCOPE_SELLER,
+            "answer": answer,
+            "data": stock_data,
+            "stock_summary": stock_data,
+            "tools_used": ["get_stock_intelligence"],
+            "provider": "database_local",
+            "answer_source": "database",
+            "route_category": route.category,
+            "escalated_to_online": False,
+            "data_freshness": "live_database",
+            "as_of": stock_data.get("as_of"),
+        }
+
     if any(term in lowered for term in ("forecast", "stockout", "stock-out", "demand", "inventory", "স্টক", "মজুদ")):
         tool = "get_seller_inventory_forecast"
-    elif any(term in lowered for term in ("price", "pricing", "competitor", "দাম", "মূল্য")):
-        # Without a selected owned product or seller supplied competitor price, do not fabricate pricing advice.
-        tool = "get_seller_insights"
     else:
         tool = "get_seller_insights"
-    from flask import current_app
-    service = AIService(current_app.config)
-    result = service.respond(
-        str(prompt or "")[:2000], scope=AI_SCOPE_SELLER, user=user,
-        context={"request_kind": "seller analytics"}, tools=registry,
-    )
-    if result.get("ok") and any(isinstance(item, dict) and item.get("ok") is True
-                                  for item in result.get("tool_results", [])):
-        return {**result, "data": result.get("tool_results", [])}
+
     data = registry.call(tool, scope=AI_SCOPE_SELLER, user=user)
-    answer = "Seller inventory and sales data from your own account:" if tool == "get_seller_inventory_forecast" else "Sales and inventory insight from your own seller account:"
-    return {"ok": True, "scope": AI_SCOPE_SELLER, "answer": answer,
-            "data": data.get("result") if data.get("ok") else {}, "tools_used": [tool],
-            "fallback": result.get("fallback")}
+    local_ok = bool(data.get("ok"))
+    local_result = data.get("result") if local_ok else {}
+    confidence = evaluate_answer_confidence(
+        intent_reliability=detected.confidence,
+        entity_resolved=local_ok,
+        result_complete=bool(local_result),
+        data_freshness=1.0,
+        permission_verified=local_ok,
+        tool_succeeded=local_ok,
+    )
+
+    provider_configured = bool(
+        current_app.config.get("AI_ENABLED")
+        and str(current_app.config.get("AI_PROVIDER") or "").strip().lower() not in {"", "disabled", "none"}
+        and current_app.config.get("AI_API_KEY")
+        and current_app.config.get("AI_MODEL")
+        and current_app.config.get("AI_BASE_URL")
+    )
+    escalate, _reason = should_escalate_to_online(
+        route, confidence, provider_configured=provider_configured, permission_denied=not local_ok,
+    )
+    if escalate and route.category == CAT_COMPLEX_REASONING:
+        service = AIService(current_app.config)
+        result = service.respond(
+            text, scope=AI_SCOPE_SELLER, user=user,
+            context={"request_kind": "seller analytics", "seller_snapshot": minimize_provider_context(local_result)},
+            tools=registry,
+        )
+        if result.get("ok"):
+            return {
+                **result,
+                "data": local_result,
+                "tools_used": list(dict.fromkeys([tool, *(result.get("tools_used") or [])])),
+                "answer_source": "online_ai",
+                "route_category": route.category,
+                "escalated_to_online": True,
+                "confidence": confidence.score,
+                "confidence_tier": confidence.tier,
+                "data_freshness": "live_database",
+            }
+
+    answer = (
+        "Seller inventory and sales pace from your own account:"
+        if tool == "get_seller_inventory_forecast"
+        else "Sales and inventory insight from your own seller account:"
+    )
+    return {
+        "ok": local_ok,
+        "scope": AI_SCOPE_SELLER,
+        "answer": answer if local_ok else data.get("error", "Seller data is unavailable."),
+        "data": local_result,
+        "tools_used": [tool],
+        "provider": "database_local",
+        "answer_source": "database",
+        "route_category": route.category,
+        "escalated_to_online": False,
+        "confidence": confidence.score,
+        "confidence_tier": confidence.tier,
+        "permission_denied": not local_ok,
+        "data_freshness": "live_database",
+    }
 
 
 def get_seller_price_suggestion(user, *, product_id, competitor_price=None):

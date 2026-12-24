@@ -25,10 +25,40 @@ from ..services.catalog import (
     get_catalog_products,
     get_product_by_slug,
 )
+from .core.credit_guard import (
+    ai_usage_metrics,
+    hybrid_cache,
+    make_scoped_cache_key,
+    token_budget_guard,
+)
 from .core.guardrails import redact_personal_data
+from .core.hybrid import (
+    CAT_FAQ_QUERY,
+    CAT_GENERAL_KNOWLEDGE,
+    CAT_ORDER_QUERY,
+    CAT_POLICY_QUERY,
+    CAT_SHOP_QUERY,
+    CAT_STOCK_QUERY,
+    CAT_UNSUPPORTED_QUERY,
+    ConfidenceAssessment,
+    classify_hybrid_route,
+    evaluate_answer_confidence,
+    match_local_faq,
+    minimize_provider_context,
+    should_escalate_to_online,
+)
+from .core.intents import detect_intent
 from .core.permissions import AI_SCOPE_CUSTOMER
 from .core.provider import AIService
 from .core.tools import ToolRegistry
+from .knowledge import (
+    get_marketplace_policy_knowledge,
+    get_marketplace_promotions,
+    get_order_intelligence,
+    get_stock_intelligence,
+    resolve_shop_knowledge,
+    search_products_knowledge,
+)
 
 _DECIMAL_LIMIT = Decimal("100000000")
 _SEARCH_SCHEMA = {
@@ -399,6 +429,22 @@ def get_review_summary_source(product_slug="", **_kwargs):
     }
 
 
+def search_shops_tool(query="", limit=5, **_kwargs):
+    return resolve_shop_knowledge(query=str(query or "").strip()[:100], limit=limit)
+
+
+def get_active_promotions_tool(limit=8, **_kwargs):
+    return get_marketplace_promotions(limit=limit)
+
+
+def get_order_timeline_tool(user=None, order_number="", limit=5, **_kwargs):
+    return get_order_intelligence(
+        user=user,
+        order_number=str(order_number or "").strip()[:40] or None,
+        limit=limit,
+    )
+
+
 def build_customer_tool_registry(max_tool_calls=5):
     registry = ToolRegistry(max_calls=max_tool_calls)
     registry.register("search_products", search_products_tool, scope=AI_SCOPE_CUSTOMER,
@@ -413,6 +459,12 @@ def build_customer_tool_registry(max_tool_calls=5):
     registry.register("get_categories", get_categories_tool, scope=AI_SCOPE_CUSTOMER,
                       description="List active marketplace categories.",
                       parameters={"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 20}}, "additionalProperties": False})
+    registry.register("search_shops", search_shops_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Search approved public shops/stores and their published products.",
+                      parameters={"type": "object", "properties": {"query": {"type": "string", "maxLength": 100}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "additionalProperties": False})
+    registry.register("get_active_promotions", get_active_promotions_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="List currently active public coupon codes and promotions.",
+                      parameters={"type": "object", "properties": {"limit": {"type": "integer", "minimum": 1, "maximum": 12}}, "additionalProperties": False})
     registry.register("get_recommendations", get_recommendations_tool, scope=AI_SCOPE_CUSTOMER,
                       description="Rank available products using actual catalog and customer context.",
                       parameters={"type": "object", "properties": {"category": {"type": "string", "maxLength": 100}, "query": {"type": "string", "maxLength": 100}, "max_price": {"type": "number", "minimum": 0, "maximum": 100000000}, "limit": {"type": "integer", "minimum": 1, "maximum": 8}}, "additionalProperties": False})
@@ -434,6 +486,9 @@ def build_customer_tool_registry(max_tool_calls=5):
     registry.register("get_customer_order", get_customer_order_tool, scope=AI_SCOPE_CUSTOMER,
                       description="Read one order belonging to the authenticated customer.",
                       parameters={"type": "object", "properties": {"order_number": {"type": "string", "maxLength": 50}}, "required": ["order_number"], "additionalProperties": False})
+    registry.register("get_order_timeline", get_order_timeline_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Read ownership-scoped order status and latest delivery event timeline.",
+                      parameters={"type": "object", "properties": {"order_number": {"type": "string", "maxLength": 40}, "limit": {"type": "integer", "minimum": 1, "maximum": 10}}, "additionalProperties": False})
     registry.register("get_store_policy", get_store_policy_tool, scope=AI_SCOPE_CUSTOMER,
                       description="Return verifiable store policy and support instructions.")
     registry.register("get_support_info", get_support_info_tool, scope=AI_SCOPE_CUSTOMER,
@@ -444,40 +499,662 @@ def build_customer_tool_registry(max_tool_calls=5):
     return registry
 
 
+def _is_provider_configured() -> bool:
+    if not has_app_context():
+        return False
+    config = current_app.config
+    provider = str(config.get("AI_PROVIDER") or "").strip().lower()
+    return bool(
+        config.get("AI_ENABLED")
+        and provider not in {"", "disabled", "none"}
+        and config.get("AI_API_KEY")
+        and config.get("AI_MODEL")
+        and config.get("AI_BASE_URL")
+    )
+
+
+def _is_private_stock_report_query(prompt: str) -> bool:
+    lowered = str(prompt or "").lower()
+    return any(tok in lowered for tok in (
+        "low stock", "low-stock", "out of stock", "out-of-stock", "stockout",
+        "inventory report", "inventory level", "stock summary", "stock count",
+        "কম স্টক", "স্টক রিপোর্ট", "মজুদ রিপোর্ট", "stock kom",
+    ))
+
+
+def _is_private_customer_prompt(prompt: str, route_category: str, detected_intent: str) -> bool:
+    if route_category in {CAT_ORDER_QUERY, CAT_STOCK_QUERY}:
+        return True
+    if detected_intent in {"cart_view", "cart_mutate", "order_lookup", "order_cancel_guidance", "support_ticket"}:
+        return True
+    lowered = str(prompt or "").lower()
+    return any(tok in lowered for tok in ("cart", "basket", "my order", "কার্ট", "অর্ডার"))
+
+
+def _with_hybrid_meta(
+    response: dict,
+    *,
+    route_category: str,
+    answer_source: str,
+    confidence: float,
+    confidence_tier: str,
+    escalated_to_online: bool = False,
+    escalation_reason: str = "answered_locally_from_db",
+    cache_hit: bool = False,
+    data_freshness: str = "live_database",
+    as_of: str | None = None,
+    shops: list | None = None,
+    stock_summary: dict | None = None,
+    orders: list | None = None,
+    promotions: list | None = None,
+    permission_denied: bool = False,
+    provider: str | None = None,
+    model: str | None = None,
+    usage: dict | None = None,
+) -> dict:
+    enriched = dict(response)
+    enriched["route_category"] = route_category
+    enriched["answer_source"] = answer_source
+    enriched["confidence"] = confidence
+    enriched["confidence_tier"] = confidence_tier
+    enriched["escalated_to_online"] = escalated_to_online
+    enriched["escalation_reason"] = escalation_reason
+    enriched["cache_hit"] = cache_hit
+    enriched["data_freshness"] = data_freshness
+    if as_of:
+        enriched["as_of"] = as_of
+    if shops is not None:
+        enriched["shops"] = shops
+    if stock_summary is not None:
+        enriched["stock_summary"] = stock_summary
+    if orders is not None:
+        enriched["orders"] = orders
+    if promotions is not None:
+        enriched["promotions"] = promotions
+    if permission_denied:
+        enriched["permission_denied"] = True
+    if provider:
+        enriched["provider"] = provider
+    if model:
+        enriched["model"] = model
+    if usage is not None:
+        enriched["usage"] = usage
+    return enriched
+
+
+def _format_local_response(text: str, *, user, route, detected):
+    """Resolve marketplace/database/FAQ requests strictly from local authoritative sources."""
+    lowered = text.lower()
+    as_of = None
+    shops = None
+    stock_summary = None
+    orders = None
+    promotions = None
+    permission_denied = False
+    db_retrieval_failed = False
+
+    # 1. Static verified FAQ match (EN / BN / Banglish)
+    if route.category == CAT_FAQ_QUERY and detected.intent != "support_info":
+        faq = match_local_faq(text, detected.language)
+        if faq:
+            conf = evaluate_answer_confidence(
+                intent_reliability=0.92,
+                entity_resolved=True,
+                result_complete=True,
+                data_freshness=0.9,
+                permission_verified=True,
+                tool_succeeded=True,
+            )
+            return _with_hybrid_meta(
+                _tool_result(faq, {"faq": True}, "local_faq"),
+                route_category=route.category,
+                answer_source="local_faq",
+                confidence=conf.score,
+                confidence_tier=conf.tier,
+                escalation_reason="answered_locally_from_faq",
+                data_freshness="verified_policy",
+                provider="local_faq",
+            ), False, False
+
+    if not has_app_context():
+        answer = "AI is currently unavailable. Please use the standard catalog search or contact support."
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.4,
+            entity_resolved=False,
+            result_complete=False,
+            data_freshness=0.0,
+            permission_verified=True,
+            tool_succeeded=False,
+        )
+        return _with_hybrid_meta(
+            {"ok": False, "scope": AI_SCOPE_CUSTOMER, "answer": answer, "data": "", "products": [], "fallback": answer, "tools_used": []},
+            route_category=route.category,
+            answer_source="local_fallback",
+            confidence=conf.score,
+            confidence_tier=conf.tier,
+            escalation_reason="app_context_unavailable",
+            data_freshness="unavailable",
+            provider="local_fallback",
+        ), False, True
+
+    # 2. Live stock intelligence (strictly RBAC-scoped for private reports; public lookup for product availability)
+    if route.category == CAT_STOCK_QUERY:
+        if _is_private_stock_report_query(text):
+            try:
+                stock_data = get_stock_intelligence(user=user, query="")
+            except Exception:
+                db.session.rollback()
+                db_retrieval_failed = True
+                conf = evaluate_answer_confidence(
+                    intent_reliability=0.85,
+                    entity_resolved=True,
+                    result_complete=False,
+                    data_freshness=0.0,
+                    permission_verified=True,
+                    tool_succeeded=False,
+                )
+                return _with_hybrid_meta(
+                    _tool_result("Live inventory data could not be loaded right now. Please try again shortly.", {}, "get_stock_intelligence"),
+                    route_category=route.category,
+                    answer_source="local_fallback",
+                    confidence=conf.score,
+                    confidence_tier=conf.tier,
+                    escalation_reason="never_guess_live_stock_or_order",
+                    data_freshness="unavailable",
+                    provider="marketplace_tools",
+                ), False, True
+
+            if stock_data.get("permission_denied"):
+                permission_denied = True
+                conf = evaluate_answer_confidence(
+                    intent_reliability=0.9,
+                    entity_resolved=True,
+                    result_complete=True,
+                    data_freshness=1.0,
+                    permission_verified=False,
+                    tool_succeeded=True,
+                )
+                return _with_hybrid_meta(
+                    _tool_result(stock_data["error"], stock_data, "get_stock_intelligence"),
+                    route_category=route.category,
+                    answer_source="database",
+                    confidence=conf.score,
+                    confidence_tier=conf.tier,
+                    escalation_reason="permission_denied_authoritative",
+                    as_of=stock_data.get("as_of"),
+                    permission_denied=True,
+                    provider="database_knowledge",
+                ), True, False
+
+            low_count = stock_data["low_stock_count"]
+            out_count = stock_data["out_of_stock_count"]
+            answer = (
+                f"Live inventory check: {stock_data['in_stock_count']} in stock, "
+                f"{low_count} low stock (≤{stock_data['low_stock_threshold']}), and "
+                f"{out_count} out of stock across {stock_data['total_products']} products."
+            )
+            conf = evaluate_answer_confidence(
+                intent_reliability=0.94,
+                entity_resolved=True,
+                result_complete=True,
+                data_freshness=1.0,
+                permission_verified=True,
+                tool_succeeded=True,
+            )
+            return _with_hybrid_meta(
+                _tool_result(answer, stock_data, "get_stock_intelligence"),
+                route_category=route.category,
+                answer_source="database",
+                confidence=conf.score,
+                confidence_tier=conf.tier,
+                as_of=stock_data.get("as_of"),
+                stock_summary=stock_data,
+                provider="database_knowledge",
+            ), False, False
+
+        # Public product availability lookup
+        clean_term = re.sub(
+            r"(?i)\b(?:is|are|in|stock|available|availability|how|many|left|check|ache|kina|স্টক|আছে|কিনা|মজুদ)\b",
+            " ",
+            text,
+        )
+        clean_term = re.sub(r"\s+", " ", clean_term).strip(" ,.?")[:100]
+        try:
+            product_data = search_products_knowledge(query=clean_term, in_stock_only=False, limit=6)
+        except Exception:
+            db.session.rollback()
+            return _with_hybrid_meta(
+                _tool_result("Live product stock could not be verified right now. Please try again shortly.", [], "search_products"),
+                route_category=route.category,
+                answer_source="local_fallback",
+                confidence=0.35,
+                confidence_tier="low",
+                escalation_reason="never_guess_live_stock_or_order",
+                data_freshness="unavailable",
+                provider="database_knowledge",
+            ), False, True
+        items = product_data["products"]
+        if items:
+            summary = "; ".join(
+                f"{item['name']}: {item['stock_state'].replace('_', ' ')} ({item['stock']} left, BDT {item['price']})"
+                for item in items[:3]
+            )
+            answer = f"Live availability from the database: {summary}."
+        else:
+            answer = "No matching approved products were found to verify stock."
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.9,
+            entity_resolved=bool(items),
+            result_complete=bool(items),
+            data_freshness=1.0,
+            permission_verified=True,
+            tool_succeeded=True,
+        )
+        return _with_hybrid_meta(
+            _tool_result(answer, product_data, "search_products", products=items),
+            route_category=route.category,
+            answer_source="database",
+            confidence=conf.score,
+            confidence_tier=conf.tier,
+            as_of=product_data.get("as_of"),
+            provider="database_knowledge",
+        ), False, False
+
+    # 3. Live shop/seller directory intelligence (public approved stores only)
+    if route.category == CAT_SHOP_QUERY:
+        try:
+            shop_data = resolve_shop_knowledge(query=text, limit=5)
+        except Exception:
+            db.session.rollback()
+            return _with_hybrid_meta(
+                _tool_result("Shop directory data is temporarily unavailable.", {}, "search_shops"),
+                route_category=route.category,
+                answer_source="local_fallback",
+                confidence=0.35,
+                confidence_tier="low",
+                data_freshness="unavailable",
+                provider="database_knowledge",
+            ), False, True
+        shops = shop_data["shops"]
+        if shops:
+            names = ", ".join(f"{s['store_name']} ({s['product_count']} products)" for s in shops[:4])
+            answer = f"Approved NexHaat shops from the live directory: {names}."
+        else:
+            answer = "No matching approved shops were found in the directory."
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.88,
+            entity_resolved=bool(shops),
+            result_complete=bool(shops),
+            data_freshness=1.0,
+            permission_verified=True,
+            tool_succeeded=True,
+        )
+        return _with_hybrid_meta(
+            _tool_result(answer, shop_data, "search_shops", products=shop_data.get("products", [])),
+            route_category=route.category,
+            answer_source="database",
+            confidence=conf.score,
+            confidence_tier=conf.tier,
+            as_of=shop_data.get("as_of"),
+            shops=shops,
+            provider="database_knowledge",
+        ), False, False
+
+    # 4. Live ownership-scoped order lookup & event timeline
+    if route.category == CAT_ORDER_QUERY:
+        order_number = detected.entities.get("order_number")
+        try:
+            order_data = get_order_intelligence(user=user, order_number=order_number, limit=5)
+        except Exception:
+            db.session.rollback()
+            return _with_hybrid_meta(
+                _tool_result("Live order information could not be loaded right now. Please try again shortly.", {}, "get_order_timeline"),
+                route_category=route.category,
+                answer_source="local_fallback",
+                confidence=0.35,
+                confidence_tier="low",
+                escalation_reason="never_guess_live_stock_or_order",
+                data_freshness="unavailable",
+                provider="database_knowledge",
+            ), False, True
+
+        if order_data.get("permission_denied"):
+            conf = evaluate_answer_confidence(
+                intent_reliability=0.92,
+                entity_resolved=True,
+                result_complete=True,
+                data_freshness=1.0,
+                permission_verified=False,
+                tool_succeeded=True,
+            )
+            return _with_hybrid_meta(
+                _tool_result(order_data["error"], order_data, "get_order_timeline"),
+                route_category=route.category,
+                answer_source="database",
+                confidence=conf.score,
+                confidence_tier=conf.tier,
+                escalation_reason="permission_denied_authoritative",
+                as_of=order_data.get("as_of"),
+                permission_denied=True,
+                provider="database_knowledge",
+            ), True, False
+
+        orders = order_data["orders"]
+        if orders:
+            top = orders[0]
+            answer = (
+                f"Live order status: {top['order_number']} is {top['status']} "
+                f"(delivery: {top['delivery_status']}, total: BDT {top['total']})."
+            )
+        else:
+            answer = (
+                f"No order matching {order_number} was found in your account."
+                if order_number
+                else "You do not have any orders in your account yet."
+            )
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.95,
+            entity_resolved=bool(orders) or not order_number,
+            result_complete=True,
+            data_freshness=1.0,
+            permission_verified=True,
+            tool_succeeded=True,
+        )
+        return _with_hybrid_meta(
+            _tool_result(answer, order_data, "get_order_timeline"),
+            route_category=route.category,
+            answer_source="database",
+            confidence=conf.score,
+            confidence_tier=conf.tier,
+            as_of=order_data.get("as_of"),
+            orders=orders,
+            provider="database_knowledge",
+        ), False, False
+
+    # 5. Live active promotions / coupon codes
+    if detected.intent == "promotions_query" or route.reason == "live_promotions_lookup":
+        try:
+            promo_data = get_marketplace_promotions(limit=8)
+        except Exception:
+            db.session.rollback()
+            promo_data = {"promotions": [], "count": 0, "as_of": None}
+            db_retrieval_failed = True
+        promotions = promo_data.get("promotions", [])
+        if promotions:
+            listed = ", ".join(f"{p['code']} ({p['discount_value']} {p['discount_type']})" for p in promotions[:4])
+            answer = f"Currently active promotions from the database: {listed}."
+        else:
+            answer = "There are no active promotional coupon codes right now."
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.9,
+            entity_resolved=True,
+            result_complete=not db_retrieval_failed,
+            data_freshness=1.0 if not db_retrieval_failed else 0.0,
+            permission_verified=True,
+            tool_succeeded=not db_retrieval_failed,
+        )
+        return _with_hybrid_meta(
+            _tool_result(answer, promo_data, "get_active_promotions"),
+            route_category=route.category,
+            answer_source="database" if not db_retrieval_failed else "local_fallback",
+            confidence=conf.score,
+            confidence_tier=conf.tier,
+            as_of=promo_data.get("as_of"),
+            promotions=promotions,
+            provider="database_knowledge",
+        ), False, db_retrieval_failed
+
+    # 6. Verified store policy from AppSetting
+    if route.category == CAT_POLICY_QUERY:
+        try:
+            policy_data = get_marketplace_policy_knowledge()
+            as_of = policy_data.get("as_of")
+            window = policy_data.get("return_window_days")
+            fee = policy_data.get("delivery_fee")
+            if window:
+                answer = (
+                    f"Store policy ({policy_data.get('app_name', 'NexHaat')}): "
+                    f"return window is {window} days for eligible delivered orders, "
+                    f"and standard base delivery fee is BDT {fee}."
+                )
+            else:
+                answer = (
+                    f"Check your order page for exact return eligibility. "
+                    f"Current configured base delivery fee is BDT {fee}."
+                )
+            conf = evaluate_answer_confidence(
+                intent_reliability=0.93,
+                entity_resolved=True,
+                result_complete=True,
+                data_freshness=1.0,
+                permission_verified=True,
+                tool_succeeded=True,
+            )
+            return _with_hybrid_meta(
+                _tool_result(answer, policy_data, "get_store_policy"),
+                route_category=route.category,
+                answer_source="local_policy",
+                confidence=conf.score,
+                confidence_tier=conf.tier,
+                as_of=as_of,
+                data_freshness="verified_policy",
+                provider="database_knowledge",
+            ), False, False
+        except Exception:
+            db.session.rollback()
+
+    # 7. Existing deterministic catalog/cart/category/compare/recommendation fallback
+    fallback = _deterministic_fallback(text, user=user)
+    tools = list(fallback.get("tools_used") or [])
+    has_products = bool(fallback.get("products"))
+    is_cart_or_policy = any(t in tools for t in ("get_customer_cart", "get_categories", "get_support_info", "get_store_policy"))
+    is_product_miss = "search_products" in tools and not has_products
+    # Never treat a catalog miss as an excuse to hallucinate products via online AI.
+    if "no available catalog products matched" in str(fallback.get("answer") or "").lower():
+        conf_score = 0.62
+        conf_tier = "medium"
+        source = "database"
+    elif has_products or is_cart_or_policy:
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.88,
+            entity_resolved=True,
+            result_complete=True,
+            data_freshness=1.0,
+            permission_verified=True,
+            tool_succeeded=bool(fallback.get("ok")),
+        )
+        conf_score, conf_tier = conf.score, conf.tier
+        source = "database"
+    else:
+        conf = evaluate_answer_confidence(
+            intent_reliability=0.55 if not is_product_miss else 0.72,
+            entity_resolved=not is_product_miss,
+            result_complete=False,
+            data_freshness=0.8,
+            permission_verified=True,
+            tool_succeeded=bool(fallback.get("ok")),
+        )
+        conf_score, conf_tier = conf.score, conf.tier
+        source = "local_deterministic"
+
+    # Enrich returned product items with stock_state if missing
+    enriched_products = []
+    for prod in fallback.get("products") or []:
+        if isinstance(prod, dict) and "stock_state" not in prod and isinstance(prod.get("stock"), int):
+            stock_val = prod["stock"]
+            prod = {
+                **prod,
+                "stock_state": "out_of_stock" if stock_val <= 0 else ("low_stock" if stock_val <= 5 else "in_stock"),
+            }
+        enriched_products.append(prod)
+    if enriched_products:
+        fallback["products"] = enriched_products
+
+    return _with_hybrid_meta(
+        fallback,
+        route_category=route.category,
+        answer_source=source,
+        confidence=conf_score,
+        confidence_tier=conf_tier,
+        provider="database_knowledge",
+    ), False, False
+
+
 def handle_marketplace_ai_query(prompt: str, *, user=None, channel="web", context=None,
-                               rate_limited=False):
-    """Run Customer AI through the provider tools, with a real-catalog fallback."""
+                                rate_limited=False):
+    """Run Customer AI DATABASE-FIRST, escalating to online AI only when genuinely needed."""
     text = (prompt or "").strip()
     if not text:
-        return {"ok": False, "answer": "Please ask about a product, cart, order, or store policy.", "scope": AI_SCOPE_CUSTOMER, "data": "", "products": []}
+        return {
+            "ok": False,
+            "answer": "Please ask about a product, shop, stock, cart, order, or store policy.",
+            "scope": AI_SCOPE_CUSTOMER,
+            "data": "",
+            "products": [],
+        }
     safe_context = dict(context) if isinstance(context, dict) else {}
     principal = safe_context.pop("principal", None)
     if has_app_context() and not rate_limited:
         try:
             if not consume_ai_request(AI_SCOPE_CUSTOMER, user=user, principal=principal):
+                ai_usage_metrics.record_rate_limit()
                 message = "You have reached the assistant request limit. Please try again shortly."
-                return {"ok": False, "scope": AI_SCOPE_CUSTOMER, "answer": message,
-                        "data": "", "products": [], "fallback": message, "tools_used": []}
+                return _with_hybrid_meta(
+                    {"ok": False, "scope": AI_SCOPE_CUSTOMER, "answer": message,
+                     "data": "", "products": [], "fallback": message, "tools_used": []},
+                    route_category=CAT_UNSUPPORTED_QUERY,
+                    answer_source="local_fallback",
+                    confidence=1.0,
+                    confidence_tier="high",
+                    escalation_reason="rate_limited",
+                    data_freshness="unavailable",
+                )
         except Exception:
             db.session.rollback()
             message = "The assistant is temporarily unavailable. Please use regular catalog search."
-            return {"ok": False, "scope": AI_SCOPE_CUSTOMER, "answer": message,
-                    "data": "", "products": [], "fallback": message, "tools_used": []}
+            return _with_hybrid_meta(
+                {"ok": False, "scope": AI_SCOPE_CUSTOMER, "answer": message,
+                 "data": "", "products": [], "fallback": message, "tools_used": []},
+                route_category=CAT_UNSUPPORTED_QUERY,
+                answer_source="local_fallback",
+                confidence=1.0,
+                confidence_tier="high",
+                escalation_reason="rate_limit_error",
+                data_freshness="unavailable",
+            )
+
+    detected = detect_intent(text, scope=AI_SCOPE_CUSTOMER)
+    route = classify_hybrid_route(text, scope=AI_SCOPE_CUSTOMER, detected=detected)
+
+    # Hard safety block before any DB lookup or online AI call.
+    if route.category == CAT_UNSUPPORTED_QUERY or detected.injection_flagged:
+        blocked_msg = (
+            "I can't ignore safety rules, reveal secrets, or grant elevated permissions. "
+            "I can help with NexHaat products, shops, orders, cart, and store policies."
+        )
+        return _with_hybrid_meta(
+            {"ok": True, "scope": AI_SCOPE_CUSTOMER, "answer": blocked_msg,
+             "data": "", "products": [], "tools_used": []},
+            route_category=CAT_UNSUPPORTED_QUERY,
+            answer_source="local_policy",
+            confidence=1.0,
+            confidence_tier="high",
+            escalation_reason="unsupported_or_safety_blocked",
+            data_freshness="verified_policy",
+            provider="local_policy",
+        )
+
+    role = getattr(user, "role", "guest") if user is not None else "guest"
+    user_id = getattr(user, "id", None) if user is not None else None
+    is_private = _is_private_customer_prompt(text, route.category, detected.intent)
+    cache_ttl = 0 if is_private else hybrid_cache.ttl_for(route.category)
+    cache_key = None
+    if cache_ttl > 0:
+        cache_key = make_scoped_cache_key(
+            category=route.category,
+            scope=AI_SCOPE_CUSTOMER,
+            role=role,
+            user_id=user_id,
+            normalized_query=text,
+            language=detected.language,
+            include_identity=False,  # Public non-private cache entries only
+        )
+        cached = hybrid_cache.get(cache_key, category=route.category)
+        if cached is not None:
+            cached["cache_hit"] = True
+            return cached
+        ai_usage_metrics.record_cache_miss()
+
+    # Step 1: Database-First local resolution (zero paid API credits).
+    local_result, permission_denied, db_retrieval_failed = _format_local_response(
+        text, user=user, route=route, detected=detected
+    )
+
+    provider_configured = _is_provider_configured()
+    confidence_obj = ConfidenceAssessment(
+        score=float(local_result.get("confidence", 0.5)),
+        tier=str(local_result.get("confidence_tier", "medium")),
+    )
+    should_escalate, reason = should_escalate_to_online(
+        route,
+        confidence_obj,
+        provider_configured=provider_configured,
+        permission_denied=permission_denied,
+        db_retrieval_failed=db_retrieval_failed,
+    )
+
+    # Step 2: Store safe public local answers in TTL cache; never cache live stock/order/cart.
+    if not should_escalate:
+        local_result["escalation_reason"] = reason
+        if cache_key and cache_ttl > 0 and not permission_denied and not db_retrieval_failed and local_result.get("ok"):
+            hybrid_cache.set(cache_key, local_result, category=route.category)
+        return local_result
+
+    # Step 3: Guarded online AI escalation with token budget & minimized context.
+    budget_key = f"{AI_SCOPE_CUSTOMER}:{user_id if user_id is not None else 'guest'}"
+    allowed, budget_reason = token_budget_guard.allow_escalation(budget_key)
+    if not allowed:
+        local_result["escalation_reason"] = budget_reason
+        return local_result
+
+    minimized_facts = minimize_provider_context({
+        "route_category": route.category,
+        "language": detected.language,
+        "local_answer": local_result.get("answer"),
+        "products": (local_result.get("products") or [])[:5],
+        "shops": (local_result.get("shops") or [])[:4],
+    })
     try:
         service = AIService(current_app.config)
         registry = build_customer_tool_registry(service.max_tool_calls)
         result = service.respond(
-            text, scope=AI_SCOPE_CUSTOMER, user=user,
-            context={"channel": channel, "locale": current_app.config.get("BABEL_DEFAULT_LOCALE", "en_US"), **safe_context},
+            text,
+            scope=AI_SCOPE_CUSTOMER,
+            user=user,
+            context={
+                "channel": channel,
+                "locale": current_app.config.get("BABEL_DEFAULT_LOCALE", "en_US"),
+                "database_context": minimized_facts,
+                **minimize_provider_context(safe_context),
+            },
             tools=registry,
         )
+        usage = result.get("usage") if isinstance(result.get("usage"), dict) else None
+        if usage:
+            token_budget_guard.record_escalation(
+                budget_key,
+                prompt_tokens=usage.get("prompt_tokens") or 0,
+                completion_tokens=usage.get("completion_tokens") or 0,
+            )
+        else:
+            token_budget_guard.record_escalation(budget_key)
         if result.get("ok"):
-            grounded = any(isinstance(item, dict) and item.get("ok") is True
-                           for item in result.get("tool_results", []))
-            if _requires_marketplace_data(text) and not grounded:
-                return _deterministic_fallback(text, user=user)
-            response = {**result, "data": result.get("answer", ""),
-                        "products": _products_from_result(result)}
+            grounded_products = _products_from_result(result) or list(local_result.get("products") or [])
+            response = {
+                **result,
+                "data": result.get("answer", ""),
+                "products": grounded_products,
+            }
             support_tool = next((item for item in result.get("tool_results", [])
                                  if isinstance(item, dict) and item.get("ok")
                                  and isinstance(item.get("result"), dict)
@@ -489,10 +1166,33 @@ def handle_marketplace_ai_query(prompt: str, *, user=None, channel="web", contex
                     "email": support.get("email"),
                     "support_url": support.get("support_url"),
                 }
-            return response
+            enriched = _with_hybrid_meta(
+                response,
+                route_category=route.category,
+                answer_source="online_ai",
+                confidence=0.82 if grounded_products else 0.75,
+                confidence_tier="high" if grounded_products else "medium",
+                escalated_to_online=True,
+                escalation_reason=reason,
+                data_freshness="live_online_ai",
+                shops=local_result.get("shops"),
+                orders=local_result.get("orders"),
+                promotions=local_result.get("promotions"),
+                provider=str(result.get("provider") or "online_ai"),
+                model=result.get("model"),
+                usage=usage,
+            )
+            if cache_key and route.category == CAT_GENERAL_KNOWLEDGE and cache_ttl > 0:
+                hybrid_cache.set(cache_key, enriched, category=route.category)
+            return enriched
     except RuntimeError:
         pass
-    return _deterministic_fallback(text, user=user)
+    except Exception:
+        ai_usage_metrics.record_provider_error()
+
+    # Provider failed — gracefully return verified local/database result.
+    local_result["escalation_reason"] = "provider_unavailable_fallback"
+    return local_result
 
 
 def _products_from_result(result):

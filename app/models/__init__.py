@@ -1,4 +1,11 @@
-from .ai import AIPreferences, AIRequestWindow
+from .ai import (
+    AIConversation,
+    AIConversationMessage,
+    AIPendingAction,
+    AIPreferences,
+    AIRequestWindow,
+    AIUserMemory,
+)
 from .audit import AuditEvent
 from .catalog import (
     Banner,
@@ -79,6 +86,7 @@ from .wishlist import WishlistItem
 __all__ = [
     "AccountInvitation", "AdminLoginChallenge", "AdminProfile", "AppSetting", "AuditEvent", "AuthThrottle", "Banner", "Category", "CustomerAddress", "CustomerProfile",
     "AIRequestWindow", "AIPreferences",
+    "AIConversation", "AIConversationMessage", "AIUserMemory", "AIPendingAction",
     "SupportConversation", "SupportMessage",
     "DELIVERY_STATUSES", "DELIVERY_TRANSITIONS", "delivery_transition_valid",
     "FdcCategory", "FdcFood", "FdcFoodNutrient", "FdcFoodPortion", "FdcNutrient",

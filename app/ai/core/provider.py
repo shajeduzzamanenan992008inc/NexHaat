@@ -15,6 +15,7 @@ from .memory import AIMemory
 from .permissions import (
     AI_SCOPE_ADMIN,
     AI_SCOPE_CUSTOMER,
+    AI_SCOPE_RIDER,
     AI_SCOPE_SECURITY,
     AI_SCOPE_SELLER,
 )
@@ -75,7 +76,7 @@ class AIService:
         }
 
     def respond(self, prompt, *, scope, user=None, context=None, tools=None):
-        if scope not in {AI_SCOPE_CUSTOMER, AI_SCOPE_SELLER, AI_SCOPE_ADMIN, AI_SCOPE_SECURITY}:
+        if scope not in {AI_SCOPE_CUSTOMER, AI_SCOPE_SELLER, AI_SCOPE_RIDER, AI_SCOPE_ADMIN, AI_SCOPE_SECURITY}:
             return self._fallback("unavailable", reason="This assistant is not available.")
         try:
             prompt = sanitize_prompt(prompt)
@@ -143,8 +144,13 @@ class AIService:
                     )
                     return {
                         "ok": True, "scope": scope, "provider": self.provider_name,
+                        "model": self.model or None,
                         "answer": answer, "tools_used": list(dict.fromkeys(tool_names)),
                         "tool_results": tool_results[-self.max_tool_calls:],
+                        "usage": {
+                            "prompt_tokens": int(input_tokens) if isinstance(input_tokens, int) and input_tokens >= 0 else None,
+                            "completion_tokens": int(output_tokens) if isinstance(output_tokens, int) and output_tokens >= 0 else None,
+                        },
                     }
                 if registry is None or len(tool_names) + len(calls) > self.max_tool_calls:
                     raise AIProviderError("Tool call limit reached.")
@@ -183,6 +189,8 @@ class AIService:
                     })
             raise AIProviderError("The provider exceeded its tool-call budget.")
         except Exception as error:  # fail closed; never log provider body or prompt
+            from .credit_guard import ai_usage_metrics
+            ai_usage_metrics.record_provider_error()
             log_ai_event(
                 "ai_failure", scope=scope, provider=self.provider_name, model=self.model,
                 status="fallback", reason=type(error).__name__,

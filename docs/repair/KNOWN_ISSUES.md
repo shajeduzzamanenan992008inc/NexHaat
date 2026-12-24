@@ -192,3 +192,37 @@
   - Git history secret scan & GitHub `main` reconciliation (`UNVERIFIABLE` — `.git`/auth absent).
   - Owner confirmation of canonical `ADMIN_EMAIL`, custom-claim provisioning via `scripts/set_firebase_admin_claim.py --confirm`, emulator verification, and approval before updating `firestore.rules`.
   - Node `24.12+` CI run, Python `3.11`–`3.14` `pytest`/`ruff`/Flask/Alembic/PostgreSQL, Android Gradle/R8/signing, and external provider sandboxes.
+
+
+---
+
+## WP-01 to WP-50 Findings & Closures (2026-12-24)
+
+- **CI-005 (CRITICAL — OPEN, OA-02):** `.github/workflows/android-ci.yml`, `android-emulator-e2e.yml`, and `android-release.yml` appear imported from another project (`com/omega/nexora/Brand.java` at `android-release.yml:184`) and reference ~29 missing scripts/paths (`scripts/security-gate.sh`, `scripts/validate-supabase-migrations.mjs`, `scripts/verify-release-signing.sh`, etc.). Preserved pending explicit owner decision to delete/replace.
+- **CI-006 (FIXED):** `.github/workflows/ci.yml:60` installed unpinned `ruff` while `requirements-dev.txt` omitted it. Pinned `ruff==0.17.0` in `requirements-dev.txt` and dropped bare `ruff` from `ci.yml`.
+- **SEC-008 (FIXED):** Duplicate `HOST=` removed from `.env.example` (`78` unique keys, `0` duplicates).
+- **SEC-009 (FIXED):** Missing dummy-only `.env.test.example` created (`28` unique keys, zero real secrets).
+- **SEC-010 (OPEN — MEDIUM, OA-15):** `npm audit --audit-level=moderate` reports `4` moderate dev-only transitive vulnerabilities (`vite-plugin-pwa` → `workbox-build` → `glob`/`minimatch`). Fixing requires breaking downgrade to `vite-plugin-pwa@1.1.0`; left unforced pending owner decision.
+- **AND-003 (OPEN — ENV):** `APK/` directory and `main_nexhut.yml` are absent in this checkout (no binary/checksum files present).
+
+
+---
+
+## Addendum (2026-12-24) — Unified AI Known Issues & External Blockers
+- `BLOCKED` locally (external environment): `pytest` / `flask` / `sqlalchemy` runtime execution for `tests/test_unified_ai.py`, `ruff check .`, PostgreSQL migration execution for `20261105_01_unified_ai_assistant.py`, live Gemini/OpenAI-compatible provider calls (`GEMINI_API_KEY` / `AI_API_KEY` unset), ClamAV upload scanning, and `.git` / `gh` CI inspection.
+- Express `GET /api/gemini/capabilities` reports `auxiliaryConfigured: false` safely when `GEMINI_API_KEY` is unset; frontend shows a transparent preview-mode notice rather than fabricating live backend answers.
+
+
+## 2026-12-24 — Database-First Hybrid AI Known Limitations & Blockers
+
+- **Blocked checks (environment):** `pip`, `pytest`, `flask`, `sqlalchemy`, and `ruff` are absent in this container; PostgreSQL and live AI provider credentials are absent; `.git` is absent.
+- **Process-local cache/metrics:** `hybrid_cache`, `request_deduplicator`, `token_budget_guard`, and `ai_usage_metrics` are in-process singletons. Multi-worker production deployments should back cache invalidation and budgets with shared storage (e.g., Redis) and invoke `invalidate_*_cache()` from mutation services.
+- **Integration suite status:** `tests/test_hybrid_ai_integration.py` is syntax-checked only (`py_compile`) until Python dependencies are installed.
+
+
+## 2026-12-24 — Advanced Offline AI Known Limitations & Honest Gaps
+
+- Only `bn` (incl. Banglish), `en`, and `hi` are verified at tier `verified_rules`; the other 53 registered languages honestly report `script_and_normalization` or `registry_only` until optional local translation/LLM packs are provisioned.
+- True full-duplex neural voice is NOT supported (`true_full_duplex_supported: false`); browser-native `Web Speech` / `SpeechSynthesis` with barge-in stop are used client-side.
+- Optional server-side CPU models (`faster-whisper`, Piper TTS, Tesseract OCR `ben+eng`, Argos/NLLB-200) and binary document extractors (PDF/DOCX/QR) are NOT installed in this container.
+- Environment lacks `pytest`, `flask`, `sqlalchemy`, `ruff`, PostgreSQL, live AI credentials, and `.git`.

@@ -1313,6 +1313,506 @@ body::after {
   animation: sound-wave 0.8s ease-in-out infinite 0.4s;
 }
 
+/* Unified NexHaat AI — Futuristic Aurora Glassmorphism & Kinetic Motion */
+@property --ai-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ai-angle-spin {
+  to {
+    --ai-angle: 360deg;
+  }
+}
+
+@keyframes ai-aurora-drift-a {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(38px, -24px, 0) scale(1.12);
+  }
+}
+
+@keyframes ai-aurora-drift-b {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1.04);
+  }
+  50% {
+    transform: translate3d(-32px, 28px, 0) scale(0.96);
+  }
+}
+
+@keyframes ai-msg-enter {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ai-popover-enter {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translate3d(0, 6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ai-sidebar-enter {
+  from {
+    opacity: 0.6;
+    transform: translate3d(-20px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ai-orb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ai-orb-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes ai-shimmer-slide {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes ai-rule-sweep {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes ai-orb-halo {
+  0%, 100% {
+    opacity: 0.48;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes ai-dot-bounce {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translate3d(0, 0, 0) scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.15);
+  }
+}
+
+@keyframes ai-radar-ripple {
+  0% {
+    opacity: 0.78;
+    transform: scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.95);
+  }
+}
+
+@keyframes ai-wave-eq {
+  0%, 100% {
+    transform: scaleY(0.32);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ai-cursor-glow {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 10px rgba(23, 105, 255, 0.8), 0 0 18px rgba(255, 153, 0, 0.45);
+  }
+  50% {
+    opacity: 0.25;
+    box-shadow: 0 0 4px rgba(23, 105, 255, 0.35);
+  }
+}
+
+@keyframes ai-beam-progress {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
+}
+
+/* Unified NexHaat AI — Brand Colors (#0B1F3A · #1769FF · #4D91FF · #FF9900 · #F85606) + Futuristic Glass */
+.ai-future-shell {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(135deg, #f3f7ff 0%, #eaf2ff 52%, #fff7ec 100%);
+}
+
+:root.dark .ai-future-shell {
+  background: radial-gradient(circle at 22% 10%, #0f2c52 0%, #07182b 58%, #040f1d 100%);
+}
+
+.ai-future-shell::before,
+.ai-future-shell::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  z-index: 0;
+  border-radius: 9999px;
+  filter: blur(95px);
+  will-change: transform;
+}
+
+.ai-future-shell::before {
+  width: 36rem;
+  height: 36rem;
+  top: -10rem;
+  right: 4%;
+  background: radial-gradient(circle, rgba(23, 105, 255, 0.3) 0%, rgba(77, 145, 255, 0.16) 46%, transparent 72%);
+  animation: ai-aurora-drift-a 16s ease-in-out infinite;
+}
+
+.ai-future-shell::after {
+  width: 30rem;
+  height: 30rem;
+  bottom: -8rem;
+  left: 22%;
+  background: radial-gradient(circle, rgba(255, 153, 0, 0.2) 0%, rgba(248, 86, 6, 0.1) 45%, transparent 74%);
+  animation: ai-aurora-drift-b 18s ease-in-out infinite;
+}
+
+:root.dark .ai-future-shell::before {
+  background: radial-gradient(circle, rgba(23, 105, 255, 0.4) 0%, rgba(77, 145, 255, 0.2) 48%, transparent 74%);
+}
+
+:root.dark .ai-future-shell::after {
+  background: radial-gradient(circle, rgba(255, 153, 0, 0.2) 0%, rgba(248, 86, 6, 0.11) 48%, transparent 74%);
+}
+
+/* Deep NexHaat Navy Frosted Glass Left Sidebar */
+.ai-sidebar-nexhaat {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(23, 105, 255, 0.38) 0%, transparent 48%),
+    radial-gradient(circle at 95% 100%, rgba(255, 153, 0, 0.22) 0%, transparent 45%),
+    linear-gradient(175deg, rgba(11, 31, 58, 0.96) 0%, rgba(16, 41, 71, 0.95) 55%, rgba(7, 24, 43, 0.98) 100%);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  border-right: 1px solid rgba(77, 145, 255, 0.24);
+  box-shadow: 8px 0 36px rgba(7, 24, 43, 0.22);
+}
+
+.ai-sidebar-nexhaat::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(77, 145, 255, 0.08) 0%, transparent 28%, transparent 78%, rgba(255, 153, 0, 0.07) 100%);
+}
+
+/* Subtle NexHaat brand accent rule under header */
+.ai-brand-rule {
+  position: relative;
+}
+
+.ai-brand-rule::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1.5px;
+  background: linear-gradient(90deg, rgba(23, 105, 255, 0.45), rgba(77, 145, 255, 0.35) 48%, rgba(255, 153, 0, 0.42) 82%, rgba(248, 86, 6, 0.25));
+  opacity: 0.7;
+}
+
+.ai-brand-rule.ai-brand-rule-active::after {
+  height: 2.5px;
+  opacity: 1;
+  background: linear-gradient(90deg, #1769ff, #4d91ff, #ff9900, #f85606, #4d91ff, #1769ff);
+  background-size: 200% 100%;
+  animation: ai-rule-sweep 1.35s linear infinite;
+  box-shadow: 0 0 12px rgba(23, 105, 255, 0.55), 0 0 18px rgba(255, 153, 0, 0.35);
+}
+
+/* Subtle architectural micro-dot texture masked smoothly away at edges */
+.ai-micro-grid {
+  background-image: radial-gradient(rgba(23, 105, 255, 0.16) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 68% 60% at 50% 48%, #000 10%, transparent 78%);
+  mask-image: radial-gradient(ellipse 68% 60% at 50% 48%, #000 10%, transparent 78%);
+}
+
+:root.dark .ai-micro-grid {
+  background-image: radial-gradient(rgba(77, 145, 255, 0.22) 1px, transparent 1px);
+}
+
+/* Rotating NexHaat Prism Border for the centerpiece composer */
+.ai-composer-prism {
+  position: relative;
+  border-radius: 1.625rem;
+  padding: 1.75px;
+  background: conic-gradient(
+    from var(--ai-angle),
+    rgba(23, 105, 255, 0.55),
+    rgba(77, 145, 255, 0.65),
+    rgba(255, 153, 0, 0.58),
+    rgba(248, 86, 6, 0.45),
+    rgba(23, 105, 255, 0.22),
+    rgba(23, 105, 255, 0.55)
+  );
+  animation: ai-angle-spin 6.5s linear infinite;
+  box-shadow: 0 14px 42px rgba(23, 105, 255, 0.14), 0 4px 16px rgba(255, 153, 0, 0.08);
+  transition: box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root.dark .ai-composer-prism {
+  box-shadow: 0 18px 50px rgba(4, 15, 29, 0.68), 0 0 30px rgba(23, 105, 255, 0.2);
+}
+
+.ai-composer-prism:focus-within {
+  background: conic-gradient(
+    from var(--ai-angle),
+    #1769ff,
+    #4d91ff,
+    #ff9900,
+    #f85606,
+    #1769ff
+  );
+  box-shadow: 0 18px 52px rgba(23, 105, 255, 0.24), 0 0 28px rgba(255, 153, 0, 0.18);
+}
+
+:root.dark .ai-composer-prism:focus-within {
+  box-shadow: 0 22px 58px rgba(4, 15, 29, 0.72), 0 0 36px rgba(77, 145, 255, 0.3), 0 0 22px rgba(255, 153, 0, 0.22);
+}
+
+.ai-composer-prism.ai-composer-prism-active {
+  background: conic-gradient(
+    from var(--ai-angle),
+    #1769ff,
+    #4d91ff,
+    #ff9900,
+    #f85606,
+    #1769ff
+  );
+  animation-duration: 2.1s;
+  box-shadow: 0 18px 54px rgba(23, 105, 255, 0.28), 0 0 32px rgba(255, 153, 0, 0.22);
+}
+
+:root.dark .ai-composer-prism.ai-composer-prism-active {
+  box-shadow: 0 22px 60px rgba(4, 15, 29, 0.76), 0 0 40px rgba(77, 145, 255, 0.38), 0 0 26px rgba(255, 153, 0, 0.28);
+}
+
+.ai-composer-inner {
+  border-radius: calc(1.625rem - 1.75px);
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+}
+
+:root.dark .ai-composer-inner {
+  background: rgba(11, 31, 58, 0.76);
+}
+
+/* Futuristic glowing NexHaat AI Core Orb */
+.ai-orb-future {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  isolation: isolate;
+}
+
+.ai-orb-future::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, #1769ff, #4d91ff, #ff9900, #f85606, #1769ff);
+  animation: ai-orb-spin 5.5s linear infinite;
+}
+
+.ai-orb-future.ai-orb-streaming::before {
+  animation-duration: 1.15s;
+  filter: blur(1.5px);
+}
+
+.ai-orb-future.ai-orb-streaming::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  z-index: -2;
+  border-radius: inherit;
+  background: radial-gradient(circle, rgba(23, 105, 255, 0.55) 0%, rgba(255, 153, 0, 0.38) 52%, transparent 74%);
+  filter: blur(7px);
+  animation: ai-orb-halo 1.45s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ai-orb-float {
+  animation: ai-orb-float 4.5s ease-in-out infinite;
+}
+
+.ai-msg-enter {
+  animation: ai-msg-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ai-popover-enter {
+  animation: ai-popover-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ai-sidebar-enter {
+  animation: ai-sidebar-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ai-shimmer-line {
+  background: linear-gradient(
+    90deg,
+    rgba(23, 105, 255, 0.14) 0%,
+    rgba(77, 145, 255, 0.48) 45%,
+    rgba(255, 153, 0, 0.36) 72%,
+    rgba(23, 105, 255, 0.14) 100%
+  );
+  background-size: 200% 100%;
+  animation: ai-shimmer-slide 1.5s linear infinite;
+}
+
+:root.dark .ai-shimmer-line {
+  background: linear-gradient(
+    90deg,
+    rgba(23, 105, 255, 0.2) 0%,
+    rgba(77, 145, 255, 0.52) 45%,
+    rgba(255, 153, 0, 0.42) 72%,
+    rgba(23, 105, 255, 0.2) 100%
+  );
+  background-size: 200% 100%;
+}
+
+/* Continuous AI phase animations: thinking, searching, finding, responding */
+.ai-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #1769ff, #ff9900);
+  animation: ai-dot-bounce 1.2s ease-in-out infinite;
+}
+
+.ai-dot-1 { animation-delay: 0ms; }
+.ai-dot-2 { animation-delay: 160ms; }
+.ai-dot-3 { animation-delay: 320ms; }
+
+.ai-radar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.ai-radar-ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: 9999px;
+  border: 1.5px solid #1769ff;
+  animation: ai-radar-ripple 1.55s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+.ai-radar-ring-amber {
+  border-color: #ff9900;
+  animation-delay: 520ms;
+}
+
+.ai-wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 13px;
+  border-radius: 9999px;
+  transform-origin: center bottom;
+  background: linear-gradient(180deg, #ff9900 0%, #4d91ff 52%, #1769ff 100%);
+  animation: ai-wave-eq 0.95s ease-in-out infinite;
+}
+
+.ai-wave-bar-1 { animation-delay: 0ms; }
+.ai-wave-bar-2 { animation-delay: 140ms; }
+.ai-wave-bar-3 { animation-delay: 280ms; }
+.ai-wave-bar-4 { animation-delay: 420ms; }
+
+.ai-progress-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: rgba(23, 105, 255, 0.14);
+}
+
+:root.dark .ai-progress-track {
+  background: rgba(77, 145, 255, 0.18);
+}
+
+.ai-progress-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, #1769ff 28%, #4d91ff 55%, #ff9900 84%, transparent);
+  animation: ai-beam-progress 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.ai-stream-cursor {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.05em;
+  margin-left: 3px;
+  vertical-align: -0.15em;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #1769ff, #ff9900);
+  animation: ai-cursor-glow 0.9s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html:focus-within {
     scroll-behavior: auto !important;
@@ -1345,7 +1845,24 @@ body::after {
   .motion-nav-link,
   .motion-nav-link::after,
   .marketplace-ai-cta::after,
-  .card-3d-tilt {
+  .card-3d-tilt,
+  .ai-future-shell::before,
+  .ai-future-shell::after,
+  .ai-composer-prism,
+  .ai-orb-future::before,
+  .ai-orb-future.ai-orb-streaming::after,
+  .ai-orb-float,
+  .ai-msg-enter,
+  .ai-popover-enter,
+  .ai-sidebar-enter,
+  .ai-shimmer-line,
+  .ai-brand-rule.ai-brand-rule-active::after,
+  .ai-composer-prism.ai-composer-prism-active,
+  .ai-dot,
+  .ai-radar-ring,
+  .ai-wave-bar,
+  .ai-progress-track::after,
+  .ai-stream-cursor {
     animation: none !important;
     transition: none !important;
     transform: none !important;
