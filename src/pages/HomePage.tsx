@@ -195,14 +195,14 @@ export const HomePage: React.FC = () => {
       <section className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-light text-primary text-xs font-bold mb-1.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-light dark:bg-primary/20 text-primary dark:text-blue-300 text-xs font-bold mb-1.5">
               <Grid className="w-3.5 h-3.5" />
               <span>{t('CATEGORY DIRECTORY', 'হাট ক্যাটাগরি ডিরেক্টরি')}</span>
             </div>
-            <h2 className="text-xl sm:text-3xl font-black text-ink">
+            <h2 className="text-xl sm:text-3xl font-black text-ink dark:text-white">
               {t('Browse Marketplace by Category', 'ক্যাটাগরি অনুযায়ী কেনাকাটা করুন')}
             </h2>
-            <p className="text-xs sm:text-sm text-muted mt-0.5">
+            <p className="text-xs sm:text-sm text-muted dark:text-slate-300 mt-0.5">
               {t('Explore authentic Bangladeshi fresh food, electronics, fashion, and daily staples', 'খামারের খাঁটি খাবার, ইলেকট্রনিক্স, ঐতিহ্যবাহী ফ্যাশন ও নিত্যপণ্য')}
             </p>
           </div>
@@ -210,16 +210,16 @@ export const HomePage: React.FC = () => {
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <button
               onClick={() => setCurrentView('catalog')}
-              className="neu-button px-4 py-2 rounded-xl bg-white border border-slate-200 text-xs font-bold text-ink hover:text-primary flex items-center gap-1.5 shadow-xs"
+              className="neu-button px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-ink dark:text-white hover:text-primary dark:hover:text-blue-300 flex items-center gap-1.5 shadow-xs"
             >
               <span>{t('Explore Full Catalog', 'সব পণ্য দেখুন')}</span>
-              <ChevronRight className="w-4 h-4 text-primary" />
+              <ChevronRight className="w-4 h-4 text-primary dark:text-blue-400" />
             </button>
           </div>
         </div>
 
         {/* Category Navigation Bar (Type Pills) */}
-        <div className="bg-white rounded-2xl p-2.5 border border-slate-200/80 shadow-xs flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-2.5 border border-slate-200/80 dark:border-slate-700/80 shadow-xs flex items-center gap-2 overflow-x-auto no-scrollbar">
           {categoryTypes.map((type) => {
             const Icon = type.icon;
             const isSelected = selectedCategoryType === type.id;
@@ -227,26 +227,26 @@ export const HomePage: React.FC = () => {
               <button
                 key={type.id}
                 onClick={() => setSelectedCategoryType(type.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all shrink-0 border ${
                   isSelected
-                    ? 'bg-primary text-white shadow-md shadow-primary/20 scale-102'
-                    : 'bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-ink'
+                    ? 'bg-primary border-primary text-white shadow-md shadow-primary/20'
+                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200/70 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-ink dark:hover:text-white'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : type.color}`} />
+                <Icon className={`w-4 h-4 ${isSelected ? 'text-white' : `${type.color} dark:brightness-125`}`} />
                 <span>{language === 'bn' ? type.label_bn : type.label}</span>
                 {type.id === 'fresh-food' && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-primary-light text-navy'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-primary-light dark:bg-primary/25 text-navy dark:text-blue-200'}`}>
                     Hot
                   </span>
                 )}
                 {type.id === 'electronics' && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 text-blue-800'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200'}`}>
                     New
                   </span>
                 )}
                 {type.id === 'fashion' && (
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-100 text-purple-800'}`}>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-extrabold ${isSelected ? 'bg-white/20 text-white' : 'bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-200'}`}>
                     Deshi
                   </span>
                 )}
@@ -271,44 +271,44 @@ export const HomePage: React.FC = () => {
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') navigateToCategory(cat.slug);
                 }}
-                className="group relative overflow-hidden rounded-2xl bg-white border border-slate-200/90 p-3.5 sm:p-4 shadow-card hover:shadow-elevated transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex flex-col justify-between"
+                className="group relative overflow-hidden rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700/80 p-3.5 sm:p-4 shadow-card hover:shadow-elevated hover:border-primary/40 dark:hover:border-blue-400/50 transition-all duration-300 hover:-translate-y-1.5 cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   {/* Category Image with Icon Badge Overlay */}
-                  <div className="relative aspect-4/3 w-full rounded-xl overflow-hidden mb-3 bg-slate-100">
+                  <div className="relative aspect-4/3 w-full rounded-xl overflow-hidden mb-3 bg-slate-100 dark:bg-slate-800">
                     <img
                       src={cat.image}
                       alt={cat.name}
-                      className="w-full h-full object-cover group-hover:scale-108 transition-transform duration-500"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent opacity-80 group-hover:opacity-60 transition-opacity" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-900/65 via-slate-900/10 to-transparent opacity-85 group-hover:opacity-70 transition-opacity" />
 
                     {/* Floating Thematic Category Icon */}
-                    <div className="absolute top-2.5 left-2.5 p-2 rounded-xl bg-white/95 backdrop-blur-md shadow-md text-primary group-hover:scale-110 transition-transform">
-                      <CategoryIcon className="w-4 h-4 text-primary" />
+                    <div className="absolute top-2.5 left-2.5 p-2 rounded-xl bg-white/95 dark:bg-slate-900/90 border border-slate-200/60 dark:border-slate-700/80 backdrop-blur-md shadow-md text-primary dark:text-blue-400 group-hover:scale-110 transition-transform">
+                      <CategoryIcon className="w-4 h-4" />
                     </div>
 
                     {/* Item count chip */}
-                    <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-950/80 backdrop-blur-xs text-white text-[10px] font-bold flex items-center gap-1">
+                    <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-slate-950/85 border border-white/10 backdrop-blur-xs text-white text-[10px] font-bold flex items-center gap-1">
                       <Tag className="w-3 h-3 text-amber-400" />
                       <span>{categoryItemCount} {t('products', 'টি পণ্য')}</span>
                     </div>
                   </div>
 
                   {/* Title & Description */}
-                  <h3 className="font-extrabold text-sm sm:text-base text-ink group-hover:text-primary transition-colors flex items-center justify-between">
-                    <span>{language === 'bn' ? cat.name_bn : cat.name}</span>
-                    <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                  <h3 className="font-extrabold text-sm sm:text-base text-ink dark:text-white group-hover:text-primary dark:group-hover:text-blue-300 transition-colors flex items-center justify-between gap-2">
+                    <span className="truncate">{language === 'bn' ? cat.name_bn : cat.name}</span>
+                    <ChevronRight className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500 group-hover:text-primary dark:group-hover:text-blue-300 group-hover:translate-x-0.5 transition-all" />
                   </h3>
 
-                  <p className="text-xs text-muted line-clamp-2 mt-1 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 mt-1 leading-relaxed">
                     {cat.description}
                   </p>
                 </div>
 
                 {/* Card Action Footer */}
-                <div className="mt-3.5 pt-2.5 border-t border-slate-100 flex items-center justify-between text-[11px] font-bold text-primary">
-                  <span className="flex items-center gap-0.5 group-hover:underline">
+                <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold text-primary dark:text-blue-300">
+                  <span className="flex items-center gap-1 group-hover:underline">
                     {t('Explore category', 'ক্যাটাগরি দেখুন')} →
                   </span>
                 </div>

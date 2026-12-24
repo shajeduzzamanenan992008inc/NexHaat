@@ -125,3 +125,93 @@ def test_pg_unix_socket_host_query_param_is_supported():
     ]
     assert env["PGSSLMODE"] == "require"
     assert "PGPASSWORD" not in env
+
+
+def test_pg_ipv6_host_and_options_are_preserved():
+    uri = (
+        f"postgresql+psycopg://nexhaat_app:{quote(PG_SECRET, safe='')}@[::1]:5432/nexhaat_prod"
+        "?sslmode=require&options=-c%20statement_timeout%3D5000&application_name=nexhaat_backup"
+    )
+    with patch.object(backup, "current_app", _fake_app(uri)):
+        args, env = backup._pg_connection_args_and_env()
+
+    assert args == [
+        "--host",
+        "::1",
+        "--port",
+        "5432",
+        "--username",
+        "nexhaat_app",
+        "--dbname",
+        "nexhaat_prod",
+    ]
+    assert env["PGPASSWORD"] == PG_SECRET
+    assert env["PGSSLMODE"] == "require"
+    assert env["PGOPTIONS"] == "-c statement_timeout=5000"
+    assert env["PGAPPNAME"] == "nexhaat_backup"
+    assert PG_SECRET not in " ".join(args)
+
+
+def test_pg_restore_failure_redacts_stderr_and_password():
+    def fake_fail(cmd, env=None, capture_output=False, text=False, check=False):
+        return SimpleNamespace(
+            returncode=1,
+            stdout="",
+            stderr=f"psql: error: connection failed for {PG_URI}",
+        )
+
+    with (
+        patch.object(backup, "current_app", _fake_app()),
+        patch("app.services.backup.shutil.which", return_value="/usr/bin/psql"),
+        patch("app.services.backup.subprocess.run", side_effect=fake_fail),
+        pytest.raises(RuntimeError) as exc_info,
+    ):
+        backup._pg_restore(Path("dump.sql"))
+
+    msg = str(exc_info.value)
+    assert PG_SECRET not in msg
+    assert "db.internal.example" not in msg
+    assert "psql restore failed" in msg
+
+
+def test_pg_start_oserror_redacts_uri_and_password():
+    with (
+        patch.object(backup, "current_app", _fake_app()),
+        patch("app.services.backup.shutil.which", return_value="/usr/bin/pg_dump"),
+        patch("app.services.backup.subprocess.run", side_effect=OSError(f"boom {PG_URI}")),
+        pytest.raises(RuntimeError) as exc_info,
+    ):
+        backup._pg_backup(Path("dump.sql"))
+
+    msg = str(exc_info.value)
+    assert PG_SECRET not in msg
+    assert "failed to start" in msg
+
+    with (
+        patch.object(backup, "current_app", _fake_app()),
+        patch("app.services.backup.shutil.which", return_value="/usr/bin/psql"),
+        patch("app.services.backup.subprocess.run", side_effect=OSError(f"boom {PG_URI}")),
+        pytest.raises(RuntimeError) as exc_info_restore,
+    ):
+        backup._pg_restore(Path("dump.sql"))
+
+    msg_restore = str(exc_info_restore.value)
+    assert PG_SECRET not in msg_restore
+    assert "failed to start" in msg_restore
+
+
+def test_pg_missing_executable_raises_clear_error():
+    with (
+        patch.object(backup, "current_app", _fake_app()),
+        patch("app.services.backup.shutil.which", return_value=None),
+        pytest.raises(RuntimeError, match="pg_dump is not available"),
+    ):
+        backup._pg_backup(Path("dump.sql"))
+
+    with (
+        patch.object(backup, "current_app", _fake_app()),
+        patch("app.services.backup.shutil.which", return_value=None),
+        pytest.raises(RuntimeError, match="psql is not available"),
+    ):
+        backup._pg_restore(Path("dump.sql"))
+

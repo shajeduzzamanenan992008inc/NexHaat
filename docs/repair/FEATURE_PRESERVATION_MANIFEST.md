@@ -78,3 +78,32 @@
 
 - Preserved **100%** of existing features, NexHaat branding, 81 Flask `/api/v1` endpoints, SSR `/rider/dashboard`, React/Vite/Express auxiliary service, `package-lock.json` canonical contract, all 8 GitHub workflows (including both `main_nexhaat.yml` and `main_nexhut.yml`), all 35 Alembic migrations (`20261031_01_banners.py` untouched read-only), and Android `RELEASE_BASE_URL_REPLACE_ME` test placeholder.
 - Only additive/corrective changes made: percent-encoding `PG_SECRET` in `tests/test_backup_security.py` and adding `tests-node/portal-api-adapters.test.mjs`. Zero features deleted, disabled, mocked, or downgraded.
+
+## Phases 51–60 Preservation Confirmation (2026-12-23)
+
+- Confirmed all **81** Flask `/api/v1` route decorators, **57** Express route registrations, **35** Alembic migrations (single head `20261104_01`), and all customer/seller/admin/rider/support/notification/wishlist/Firebase/AI/Android source modules remain intact.
+- Only additive/hardening edits made: `package.json` (`test:unit` includes `apkDownloadService.test.ts`), `tests/test_backup_security.py` (+4 unit tests), and `firestore.rules` (`hasAll` required fields on profile create; NOT deployed).
+- Note: `.github/workflows/ci.yml` and `.github/workflows/main_nexhut.yml` are absent from the current snapshot and must be verified/restored from Git history during reconciliation.
+
+
+---
+
+## Phase 61–70 Preservation Re-Verification Addendum
+
+- **Flask `/api/v1` Decorators (`app/api/routes/*.py`):** `81` preserved (`admin.py`: 19, `auth.py`: 18, `banners.py`: 1, `catalog.py`: 12, `commerce.py`: 22, `health.py`: 1, `notifications.py`: 3, `support.py`: 2, `wishlist.py`: 3). `LOCALLY VERIFIED`.
+- **Express Registrations:** `57` preserved (`server.ts`: 21, `serverMarketplace.ts`: 35, `serverVisualSearch.ts`: 1). `LOCALLY VERIFIED`.
+- **Alembic Migrations (`migrations/versions/*.py`):** `35` files, `35` unique revisions, `1` head (`20261104_01`). `0` applied migrations modified. Note: read-only duplicate `def _check_column_type_legacy_sqlite` in `20261031_01_banners.py` (lines 142 & 191) left untouched.
+- **Structure Validator Counts:** `required_docs=6/6`, `registry_paths_checked=196`, `direct_marketplace_paths_outside_adapters=0`, `express_ai_call_sites=2`, `missing_relative_import_targets=0`, `missing_required_config=0`, `source_deletions_for_review=0`, `source_renames_for_review=0`, `worktree_entries_for_review=0`, `source_entries_for_review=0`.
+- **Frontend/PWA/Android:** Web build/PWA (`dist/sw.js`, 59 precache entries / `2781.42 KiB`) verified locally; `android/` source intact; `APK/` absent (not fabricated).
+- **Remote Parity:** `UNVERIFIABLE` (no `.git` or authenticated GitHub API access).
+
+
+---
+
+## Phase 71–80 Feature Preservation Addendum
+
+- **Flask `/api/v1` decorators:** `81` (`admin`: 19, `auth`: 18, `banners`: 1, `catalog`: 12, `commerce`: 22, `health`: 1, `notifications`: 3, `support`: 2, `wishlist`: 3). `LOCALLY VERIFIED`.
+- **Express HTTP verb registrations:** `54` (`server.ts`: 18, `serverMarketplace.ts`: 35, `serverVisualSearch.ts`: 1) — reconciled against prior historical count of `57` (which included 3 non-HTTP-verb lines in `server.ts`). `LOCALLY VERIFIED`.
+- **Alembic migrations:** `35` files, `35` unique revisions, `1` head (`20261104_01`), `0` modified. `LOCALLY VERIFIED`.
+- **Node test coverage:** `20/20` repository test files wired into `npm test` (`0` duplicates, `0` omissions). `LOCALLY VERIFIED`.
+- **Android / Release metadata:** `android/` intact (`compileSdk`/`targetSdk = 36`, `minSdk = 24`, Gradle `9.7.1`, env-based fail-closed signing); `public/downloads/metadata.json` accurately marks `artifactPresent: false` and `productionRelease.status: "NOT_RELEASED"`. `APK/` absent locally.

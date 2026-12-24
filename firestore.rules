@@ -39,6 +39,7 @@ service cloud.firestore {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if isValidId(userId) &&
         isOwner(userId) &&
+        request.resource.data.keys().hasAll(['userId', 'name', 'email', 'role']) &&
         isValidUserProfile(request.resource.data, userId) &&
         (!('role' in request.resource.data) || request.resource.data.role == 'customer') &&
         (!('isPrime' in request.resource.data) || request.resource.data.isPrime == false);

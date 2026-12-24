@@ -57,3 +57,37 @@
   - `/tests/test_backup_security.py`: percent-encoded `PG_SECRET` inside `PG_URI` via `urllib.parse.quote` (fixes broken SQLAlchemy `make_url()` round-trip).
   - `/tests-node/portal-api-adapters.test.mjs`: added 5 unit tests covering Seller/Admin Flask `/api/v1` adapters (`CSRF`, HTTP methods, `401`/`403` propagation, payload validation).
 - **Status:** Web/Node/TypeScript/static checks PASS (`128/128` Node tests, `compile_applet`, `lint_applet`, `compileall`, `test_apk_validator` `9/9`, `8/8` workflows clean, `35` Alembic revisions single head `20261104_01`). Final production verdict remains **`NO-GO`** pending external CI/runtime/database/Firestore-deployment/Android/provider verification.
+
+## Phases 51–60 Reconciliation & Hardening Addendum (2026-12-23)
+
+- **Reports added:** `PHASE_51_REPOSITORY_RECONCILIATION.md` through `PHASE_60_FINAL_RECONCILIATION_CERTIFICATION.md`.
+- **Safe local fixes applied:**
+  - `package.json`: added `src/services/apkDownloadService.test.ts` to `test:unit` (`npm test` now covers **20/20** Node test files, **132 passed, 0 failed**, exit `0`).
+  - `tests/test_backup_security.py`: added 4 mocked regression tests (IPv6 + `PGOPTIONS`/`PGAPPNAME`, failed restore redaction, `OSError` redaction, missing `pg_dump`/`psql`); total 9 tests (`py_compile` PASS; `pytest` BLOCKED).
+  - `firestore.rules`: added `keys().hasAll(['userId', 'name', 'email', 'role'])` to `users/{userId}` `allow create` (**NOT deployed**).
+- **Critical discrepancies recorded:** `.git` absent and unauthenticated GitHub API returns HTTP 404; `ci.yml`, `android-qa-release.yml`, `main_nexhut.yml`, `APK/`, and `package-lock.json` are absent from the current snapshot; platform-generated `bun.lock` is present (ignored in `.gitignore:61`).
+- **Final Verdict:** **`NO-GO`** (see `PHASE_60_FINAL_RECONCILIATION_CERTIFICATION.md`). No commit, push, merge, tag, release, or deployment occurred.
+
+
+---
+
+## Phase 61–70 Addendum — Canonical Recovery & Stabilization Certification
+
+- **Execution Mode:** Read-only audit, local reconciliation inventory, regression pass, and certification (`NO` source, workflow, migration, rule, or secret edits in Phases 61–70).
+- **Reports Added:** `docs/repair/PHASE_61_ENVIRONMENT_AND_ACCESS_AUDIT.md` through `docs/repair/PHASE_70_FINAL_RECOVERY_CERTIFICATION.md`.
+- **Canonical Remote Status:** `UNVERIFIABLE` (`.git` absent, `gh` missing, unauthenticated GitHub API returned `HTTP 404`).
+- **Missing Snapshot Artifacts:** `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, and `APK/` remain absent locally; none were fabricated.
+- **Local Verification Summary:** `npm test` `132/132` (`20/20` files), `npx tsc --noEmit` exit `0`, `npm run build` exit `0` (`13.89s`), `python3 -m compileall` exit `0`, `tests/test_apk_validator.py` `9/9`, workflows `9/9` SHA-pinned with top-level `permissions:`.
+- **Blocked Checks:** `pytest`, `ruff`, `flask db heads`, `pip check`, `ruby`, PostgreSQL `pg_dump`/`psql` TLS drill, Firestore Emulator/deploy, Android Gradle/signing, remote CI logs (`51526987149`, `51526987106`, `51526987247`, `51526987191`), CodeQL enablement, live external sandboxes.
+- **Final Verdict:** **`NO-GO`** (no Git commit/push/merge/tag/release or deployment performed).
+
+
+---
+
+## Phase 71–80 Addendum — Authenticated Access, Node 24, Python Runtime & Blocker Closure
+
+- **Execution Mode:** Read-only audit, isolated disposable clean-install test, security/integration inventory, regression, and certification (`0` application/workflow/rule/migration edits).
+- **Reports Added:** `docs/repair/PHASE_71_AUTHENTICATED_REPOSITORY_ACCESS.md` through `docs/repair/PHASE_80_FINAL_BLOCKER_CLOSURE.md`.
+- **Key Corrections Verified:** `18` lockfile entries declare `engines.node >=24.12.0` (prior reports cited `17`); Express HTTP verb route registrations = `54` (`server.ts`: 18, `serverMarketplace.ts`: 35, `serverVisualSearch.ts`: 1; prior `57` included non-HTTP-verb lines); `requirements-dev.txt` does not declare `ruff`.
+- **Disposable Clean Install:** `npm --prefix /tmp/nh_ci_test ci --ignore-scripts --no-audit --no-fund` exited **`0`** (`added 660 packages in 26s`, 18 `EBADENGINE` warnings under Node `v22.24.0`).
+- **Final Verdict:** **`NO-GO`** (no Git/deployment/secret/Firestore-deploy action performed).

@@ -70,3 +70,57 @@ NexHaat spans 6 distinct runtime surfaces that must not be collapsed into a sing
 - **Unavailable tools:** `python`, `pip`, `pytest`, `ruff`, `flask`, `alembic`, `ruby`, `gh`, `java`, `javac`, `gradle`, `psql`, `pg_dump`, `clamscan`, Android SDK, Firestore Emulator.
 - **Root manifest/runtime notes:** `runtime.txt` declares `python-3.14` while `pyproject.toml` declares `requires-python = ">=3.11,<4.0"`. Platform-regenerated `/bun.lock` (`192,093` bytes) sits alongside canonical `/package-lock.json` and is not in `.gitignore`.
 - **Flask API inventory (static):** `81` `@*_api` route decorators across `app/api/routes/*.py`; no `/api/v1/rider/*` JSON API exists (SSR `/rider/dashboard` at `app/routes/portals.py:127`).
+
+## Phases 51–60 Baseline Snapshot (2026-12-23)
+
+- **Local VCS:** `.git` absent; remote `main` `UNVERIFIABLE` (HTTP 404 unauthenticated).
+- **Local runtimes:** Node `v22.24.0`, npm `10.9.9`, Python `3.11.2` (no `pip`), no `ruby`, no PostgreSQL, no Android SDK, no Firebase Emulator.
+- **Lockfiles:** `package-lock.json` absent; platform-regenerated `bun.lock` present (listed in `.gitignore:61`).
+- **Workflows present (8):** `android-ci.yml`, `android-emulator-e2e.yml`, `android-release.yml`, `codeql.yml`, `config-validation.yml`, `dependency-review.yml`, `main_nexhaat.yml`, `sbom-provenance.yml` (all SHA-pinned with top-level `permissions:`). Absent from snapshot: `ci.yml`, `android-qa-release.yml`, `main_nexhut.yml`, and `APK/`.
+- **API & migrations:** **81** Flask `/api/v1` route decorators; **57** Express routes; **35** migrations / **35** unique revisions / **1** head (`20261104_01`).
+
+
+---
+
+## Phase 61–70 Snapshot Baseline Addendum
+
+- **Workspace Root:** `/app/applet` (`.git`: **ABSENT**; `git`: `2.34.1`; `gh`: **MISSING**).
+- **Runtimes Detected:** `node v22.24.0`, `npm 10.9.9`, `bun 1.4.5`, `python3 3.11.2`, `firebase 15.39.0`. Missing: `python`, `pip`, `pytest`, `ruff`, `flask`, `sqlalchemy`, `alembic`, `ruby`, `java`, `gradle`, `psql`, `pg_dump`, Android SDK.
+- **Remote Probe:** `GET https://api.github.com/repos/shajeduzzamanenan992008inc/NexHaat/branches/main` → `HTTP 404` unauthenticated (`UNVERIFIABLE` — private repo auth failure vs missing resource indistinguishable).
+- **Key Local SHA-256 Hashes:**
+  - `.github/workflows/ci.yml`: `162f4799d2ea084110626f90d393c7529d447b7ae0e29304724345d4f0a523b9`
+  - `.github/workflows/main_nexhaat.yml`: `92d9836e2466b77419cc53f5621b51141820aeb23e026c031524b9b5ccd6de97`
+  - `.github/workflows/codeql.yml`: `1d911680845d2e2827e6f329ea1b8dd4739e9a705b27f1073d9527acb22ff9a6`
+  - `.github/workflows/config-validation.yml`: `bf251b3bccb0ab17bdb840ae93d1f17f9ead1204c665574c4ae07d7eb2a98f4d`
+  - `.github/workflows/dependency-review.yml`: `df0b3192d213588921ca52757cbd2db00ba343d9a46edf7b6894b02435391db7`
+  - `.github/workflows/sbom-provenance.yml`: `68b7e4c6967d01de110d49492fb603ac064831b29ca6817b3ef9de607d960396`
+  - `.github/dependabot.yml`: `dfe59fb4af8b73f9aa14847a127da77c9e8983cf821b3ec81c63a39c9e58d4d2`
+  - `package.json`: `9d3002578fb5c845b9f19195fdc6e9d626691863fb7ecd67584020bce10acf33`
+  - `package-lock.json`: `41a4e57c10730390148287aa6d5d590c1356f8cf4474b2920ce1eb3b9d9a213d` (`lockfileVersion: 3`, `735` pkgs, `0` missing `resolved`/`integrity`, root `engines: { "node": ">=24.12.0" }`)
+  - `bun.lock`: `0c7594deeb5c2475f37e6a80063383e4adc078acb0e79298b4e84c5fbc0cd7d7` (container-generated; listed in `.gitignore:61`)
+  - `runtime.txt`: `343848b3d2a572650953f8357500fa36e2d2804af88c3cc210975f74da7f5b19` (`python-3.14`)
+  - `pyproject.toml`: `f4ecd21cc4c564def69715c4605a9bcdb3df34d18b661c62f6f0ebce813ef08e`
+  - `app/services/backup.py`: `256bdea39f71ea42112dfac1679af210b1d9120e73577dd4e69d213622a4f38d`
+  - `firestore.rules`: `e58a1c9db01d72e95f0cd23b724baee16cb5b4aaf26e438f98d6226e8f20f427`
+  - `firebase-blueprint.json`: `4bc7da3a6d96aac3dcc6d0d3ea2a7e70ae4c744d65734ce2cc121ef0df847c80`
+  - `tests/test_backup_security.py`: `7483b5f7509cf1431d41a1a2bd539f36f8547c8461d28e7a90999fe9a7263ce2`
+  - `tests-node/portal-api-adapters.test.mjs`: `26bc5a249141af43a0313fc6ef96369b727791f9dbd84157c649da94192bc820`
+  - `src/services/apkDownloadService.test.ts`: `52b3b14751145790a67fa0f7283653682e39532f8f42d85e74f9436ff94d6f1d`
+  - `public/downloads/metadata.json`: `bcd304dda7aa735299017024be0486335aa597c9f1079b5279a95fc93e65f5af`
+- **Absent Locally:** `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, `APK/`.
+
+
+---
+
+## Phase 71–80 Snapshot Baseline Addendum
+
+- **Git Access:** `AUTHENTICATION_REQUIRED` (`.git` absent, `gh` absent, no `~/.config/gh` or `~/.ssh`, unauthenticated GitHub API `HTTP 404`; network egress works).
+- **Node Binaries Found:** `/usr/local/bin/node` (`v22.24.0`), `/usr/local/nodejs/bin/node` (`v22.23.5`); no Node `24.12+` binary or version manager.
+- **Python Environment:** `/usr/bin/python3` (`3.11.2`), `venv` module present, **`ensurepip` missing**, `pip`/`pip3` and all declared packages missing.
+- **External Snapshot Change Observed:** `LICENSE` modified in another session (`# NEXHAAT PUBLIC ATTRIBUTION NON-COMMERCIAL LICENSE` v1.0, SHA-256 `094bc641b323af27a31f86c48c20a9d745c9dfddc9fc0a0977518eb284033ea2`); `LICENSE-1` deleted.
+- **Additional SHA-256 Hashes Recorded:**
+  - `requirements.txt`: `ef20d1217d1eac303bba8aa130b8aa5652818202dcb9cd76534c0d9296e8c73c`
+  - `requirements-dev.txt`: `53e84ee09b822637326162d8b5fa65762881dc574f772dbbb447bb626d048ad7`
+  - `.github/workflows/android-ci.yml`: `a89fa96399aa0f8e77c32549393b91d8ed9d92be3301b79e79f8509adff65e5c`
+  - `.github/workflows/android-emulator-e2e.yml`: `acef642c47d332cfd49c59cd85f4b2e84eb5f0d5df7ab891f435d1f245f75541`
+  - `.github/workflows/android-release.yml`: `a7ebb05770339bc83e06a93042313b3475c550adf41cd7c0e80ebaa7d918696c`

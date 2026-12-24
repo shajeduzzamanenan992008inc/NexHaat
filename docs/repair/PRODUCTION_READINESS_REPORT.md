@@ -35,3 +35,51 @@
 ## Follow-Up Completion Status (2026-12-23)
 
 All safe local repository fixes are complete and verified (`compile_applet`, `lint_applet`, `npm test` **`128/128`**, `test_apk_validator.py` **`9/9`**, **`8/8`** SHA-pinned workflows restored and validated, hardened `/firestore.rules` source ready, `bun.lock` added to `.gitignore`). Final production verdict remains **`NO-GO`** until the external owner/CI gates are executed (`Node 22 vs 24.12+` decision, GitHub Actions logs & Code Scanning enablement, `pytest`/`ruff`/`ruby`/`flask db heads`, PostgreSQL backup/restore drill, `/firestore.rules` Emulator test & deployment, Android signing/R8/release build, and live provider sandboxes).
+
+## Phases 51–60 Final Reconciliation Status (2026-12-23)
+
+- **Final Verdict:** **`NO-GO`** (see `docs/repair/PHASE_60_FINAL_RECONCILIATION_CERTIFICATION.md`).
+- **Confirmed locally:** `npm test` **132/132** PASS (20/20 files, incl. `apkDownloadService.test.ts`), `tsc --noEmit` PASS, `tsc && vite build` PASS, `compileall` PASS, `test_apk_validator.py` **9/9** PASS, `81` Flask `/api/v1` routes + `57` Express routes preserved, `35` Alembic revisions / single head (`20261104_01`), local `app/services/backup.py` & `firestore.rules` hardened (`backup` tests expanded to 9; `firestore.rules` NOT deployed).
+- **Mandatory external/owner gates remaining:** Reconcile local edits against authenticated GitHub `main` (`.git` absent, API HTTP 404); verify/restore `ci.yml`, `main_nexhut.yml`, `package-lock.json`; align Node `24.12+` baseline; inspect remote CI logs & enable CodeQL; execute `pip check`, `pytest`, `ruff`, `flask db heads`, and `ruby validate_github_config.rb`; run disposable PostgreSQL TLS backup/restore drill; confirm Firestore admin email, Emulator-test, and deploy rules; complete Android signing/release build & live provider sandboxes.
+- **Git / Deployment State:** No commit, push, merge, tag, release, deployment, secret rotation, or GitHub setting change occurred.
+
+## Post-Phase 60 Remediation Update (2026-12-24)
+
+- **Closed locally:**
+  - Restored SHA-pinned, least-privilege `.github/workflows/ci.yml` (`WORKFLOWS=9 ERRORS=0`, Python `3.11–3.14`, Node `24`).
+  - Restored registry-resolved `package-lock.json` (`735` packages, `0` missing `resolved`/`integrity`; `npm ci --dry-run` PASS; structure validator reports `missing_required_config=0` with only container-generated `bun.lock` remaining).
+  - Declared `"engines": { "node": ">=24.12.0" }` in `package.json` and `package-lock.json`.
+  - Aligned `firebase-blueprint.json` `User` schema with hardened `firestore.rules`.
+  - Re-verified `compile_applet` PASS, `lint_applet` PASS, and `npm test` **132/132** PASS (20/20 files).
+- **Verdict remains `NO-GO`** strictly for external/owner-only gates: authenticated Git sync & `main_nexhut.yml` Azure secrets, remote CI & CodeQL enablement, Python/Ruby/PostgreSQL/Android/Emulator toolchains, `firestore.rules` admin email confirmation & deployment, and live provider sandboxes.
+
+
+---
+
+## Phase 61–70 Final Production Readiness Addendum
+
+- **Verdict:** **`NO-GO`**
+- **Rationale:**
+  1. Canonical remote `main` state, HEAD SHA, and CI runs `51526987149`, `51526987106`, `51526987247`, `51526987191` are `UNVERIFIABLE` (`.git` absent, `gh` missing, GitHub API HTTP 404 unauthenticated).
+  2. `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, and `APK/` are missing locally and unrecovered.
+  3. Full backend/security/platform suites (`pytest`, `ruff`, `flask db heads`, `pip check`, `ruby`, PG TLS backup drill, Firestore Emulator, Android Gradle/signing) are `BLOCKED` in this container.
+  4. `firestore.rules` is not deployed and its hardcoded admin email (`enan992008microsoft.mail@gmail.com`) requires explicit owner confirmation.
+  5. `bun.lock` is container-generated (ignored by `.gitignore:61`) and causes the sole failure in `validate_repository_structure.py --fail-on-review`.
+  6. CodeQL enablement and live external provider sandboxes (SSLCOMMERZ, Brevo, SMS, Telegram, Gemini, S3, ClamAV) are unverified.
+- **Safety Attestation:** No Git commit, push, merge, tag, release, deployment, Firestore rules deploy, secret rotation, or GitHub settings modification was performed.
+
+
+---
+
+## Phase 71–80 Final Production Readiness Addendum
+
+- **Verdict:** **`NO-GO`**
+- **Core Blockers:**
+  1. Canonical remote `main` HEAD SHA & CI run logs (`51526987149`, `51526987106`, `51526987247`, `51526987191`) are `UNVERIFIABLE` (`AUTHENTICATION_REQUIRED`).
+  2. Node `24.12+` unavailable locally (`18` lockfile entries require `>=24.12.0`).
+  3. Python test/lint/migration runtime blocked (`ensurepip`/`pip` & deps missing; `ruff` not in `requirements-dev.txt`).
+  4. `android-qa-release.yml`, `main_nexhut.yml`, and `APK/` missing locally; Android SDK/Java/signing unavailable; `public/downloads/metadata.json` is `NOT_RELEASED`.
+  5. `firestore.rules` not deployed; admin email (`enan992008microsoft.mail@gmail.com`) awaits explicit owner approval.
+  6. All 8 external integrations unverified against live sandboxes/production; PG TLS backup drill and CodeQL enablement unverified.
+  7. Container-generated `bun.lock` fails `validate_repository_structure.py` (must remain excluded from Git).
+- **Safety Attestation:** No commit, push, merge, tag, release, deployment, Firestore rules deploy, secret rotation, DB mutation, or GitHub settings change occurred.

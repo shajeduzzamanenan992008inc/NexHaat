@@ -6,9 +6,9 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string", "maxLength": 128 },
-        "name": { "type": "string", "maxLength": 100 },
-        "email": { "type": "string", "maxLength": 120 },
-        "role": { "type": "string", "enum": ["customer", "seller", "rider", "admin"] },
+        "name": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 255 },
+        "role": { "type": "string", "enum": ["customer", "seller", "rider", "admin", "super_admin", "support"] },
         "isPrime": { "type": "boolean" },
         "createdAt": { "type": "string", "maxLength": 64 }
       },

@@ -513,10 +513,10 @@ export const Navbar: React.FC = () => {
         aria-hidden="true"
       />
       {/* Compact utility bar */}
-      <div className="marketplace-utility-bar text-xs py-1.5 px-3 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-            <span className="hidden lg:inline text-blue-50">
+      <div className="marketplace-utility-bar text-xs py-1.5 px-2.5 sm:px-6">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
+            <span className="hidden lg:inline truncate text-blue-50">
               {t('A Bangladesh-first marketplace for everyday finds.', 'প্রতিদিনের কেনাকাটার বাংলাদেশি মার্কেটপ্লেস।')}
             </span>
             <button
@@ -697,7 +697,7 @@ export const Navbar: React.FC = () => {
                 type="button"
                 onClick={loginWithGoogle}
                 disabled={isFirebaseAuthLoading}
-                className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-white hover:bg-slate-100 text-slate-900 rounded-md text-xs font-semibold shadow-xs transition-colors shrink-0"
+                className="hidden sm:flex items-center gap-1.5 px-2 py-1 bg-white dark:bg-white hover:bg-slate-100 dark:hover:bg-slate-100 text-slate-900 dark:text-slate-900 rounded-md text-xs font-semibold shadow-xs transition-colors shrink-0"
                 title="Sign in with Google via Firebase Auth"
                 aria-label="Sign in with Google via Firebase Auth"
               >
@@ -716,8 +716,8 @@ export const Navbar: React.FC = () => {
       {isFlaskAuthPanelOpen && <FlaskAuthPanel onClose={() => setIsFlaskAuthPanelOpen(false)} />}
 
       {/* Main Bar */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
-        <div className="flex items-center justify-between gap-3 sm:gap-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+        <div className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 min-w-0">
           {/* Brand Logo with animated circle */}
           <div 
             onClick={() => {
@@ -1308,109 +1308,117 @@ export const Navbar: React.FC = () => {
 
       {/* Categories & Sub-nav Bar */}
       <div className="marketplace-category-bar hidden md:block border-t">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between">
-          <div className="flex items-center gap-5 text-xs font-semibold">
-            {/* Category Mega Dropdown */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setIsCategoryMenuOpen(!isCategoryMenuOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 transition-colors font-bold"
-              >
-                <Menu className="w-4 h-4" />
-                <span>{t('All Haat Categories', 'সব হাট ক্যাটাগরি')}</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCategoryMenuOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              {isCategoryMenuOpen && (
-                <div 
-                  className="absolute left-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-elevated border border-slate-100 dark:border-slate-700 py-2 z-50 motion-popover-enter"
-                  onMouseLeave={() => setIsCategoryMenuOpen(false)}
-                >
-                  {categories.map(cat => (
-                    <button
-                      key={cat.id}
-                      onClick={() => {
-                        navigateToCategory(cat.slug);
-                        setIsCategoryMenuOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-left hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors"
-                    >
-                      <span>{language === 'bn' ? cat.name_bn : cat.name}</span>
-                      <ArrowRight className="w-3 h-3 text-slate-300" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Quick Links */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex items-center gap-2 lg:gap-3 text-xs font-semibold">
+          {/* Category Mega Dropdown (kept outside scroll container so menu never clips) */}
+          <div className="relative shrink-0 z-20">
             <button
+              type="button"
+              onClick={() => setIsCategoryMenuOpen(!isCategoryMenuOpen)}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/15 transition-colors font-bold whitespace-nowrap"
+            >
+              <Menu className="w-4 h-4 shrink-0" />
+              <span>{t('All Haat Categories', 'সব হাট ক্যাটাগরি')}</span>
+              <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${isCategoryMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+
+            {isCategoryMenuOpen && (
+              <div
+                className="absolute left-0 mt-2 w-64 bg-white dark:bg-slate-800 rounded-2xl shadow-elevated border border-slate-100 dark:border-slate-700 py-2 z-50 motion-popover-enter"
+                onMouseLeave={() => setIsCategoryMenuOpen(false)}
+              >
+                {categories.map(cat => (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      navigateToCategory(cat.slug);
+                      setIsCategoryMenuOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-left hover:bg-primary/10 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 hover:text-primary transition-colors"
+                  >
+                    <span>{language === 'bn' ? cat.name_bn : cat.name}</span>
+                    <ArrowRight className="w-3 h-3 text-slate-400" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Smoothly scrollable single-row links on tablets; right-aligned utilities on desktop */}
+          <div className="flex flex-1 min-w-0 items-center gap-0.5 lg:gap-1 overflow-x-auto no-scrollbar whitespace-nowrap py-0.5">
+            <button
+              type="button"
               onClick={() => {
                 setActiveCategorySlug(null);
                 setCurrentView('catalog');
               }}
-              className={`motion-nav-link hover:text-primary transition-colors ${currentView === 'catalog' ? 'text-primary font-bold' : 'text-slate-600 dark:text-slate-300'}`}
+              className={`motion-nav-link shrink-0 ${currentView === 'catalog' ? 'font-bold' : ''}`}
               data-active={currentView === 'catalog'}
             >
               {t('Browse Catalog', 'সম্পূর্ণ ক্যাটালগ')}
             </button>
 
             <button
+              type="button"
               onClick={() => setCurrentView('deals')}
-              className={`motion-nav-link flex items-center gap-1 hover:text-primary transition-colors ${currentView === 'deals' ? 'text-primary font-bold' : 'text-slate-600 dark:text-slate-300'}`}
+              className={`motion-nav-link shrink-0 ${currentView === 'deals' ? 'font-bold' : ''}`}
               data-active={currentView === 'deals'}
             >
-              <Tag className="w-3.5 h-3.5 text-accent" />
+              <Tag className="w-3.5 h-3.5 text-accent shrink-0" />
               <span>{t('Mega Deals & Offers', 'মেগা ডিল ও ছাড়')}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => setIsPrimeModalOpen(true)}
-              className="text-amber-500 font-bold hover:underline flex items-center gap-1"
+              className="motion-nav-link motion-nav-link--accent font-bold shrink-0"
             >
-              <Sparkles className="w-3 h-3" />
+              <Sparkles className="w-3 h-3 shrink-0" />
               <span>{t('Membership preview', 'মেম্বারশিপ প্রিভিউ')}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => navigateToCategory('fruits-vegetables')}
-              className="text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+              className="motion-nav-link shrink-0"
             >
               {t('Fresh Produce', 'তাজা ফল ও সবজি')}
             </button>
 
             <button
+              type="button"
               onClick={() => navigateToCategory('meat-seafood')}
-              className="text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+              className="motion-nav-link shrink-0"
             >
               {t('Padma Fish & Meat', 'পদ্মার মাছ ও মাংস')}
             </button>
 
             <button
+              type="button"
               onClick={() => navigateToCategory('dairy-eggs')}
-              className="text-slate-600 dark:text-slate-300 hover:text-primary transition-colors"
+              className="motion-nav-link shrink-0"
             >
               {t('Bogra Curd & Dairy', 'বগুড়ার দই ও দুগ্ধপণ্য')}
             </button>
-          </div>
 
-          <div className="flex items-center gap-4 text-xs font-semibold">
-            <button
-              onClick={() => setCurrentView('my-orders')}
-              className={`motion-nav-link hover:text-primary transition-colors ${currentView === 'my-orders' ? 'text-primary font-bold' : 'text-slate-600 dark:text-slate-300'}`}
-              data-active={currentView === 'my-orders'}
-            >
-              {t('Track My Orders', 'অর্ডার ট্র্যাক করুন')}
-            </button>
+            <div className="flex items-center gap-0.5 lg:gap-1 pl-2 lg:ml-auto shrink-0 border-l border-slate-200/80 dark:border-slate-700/80 lg:border-l-0 lg:pl-0">
+              <button
+                type="button"
+                onClick={() => setCurrentView('my-orders')}
+                className={`motion-nav-link shrink-0 ${currentView === 'my-orders' ? 'font-bold' : ''}`}
+                data-active={currentView === 'my-orders'}
+              >
+                {t('Track My Orders', 'অর্ডার ট্র্যাক করুন')}
+              </button>
 
-            <button
-              onClick={() => setCurrentView('support')}
-              className={`motion-nav-link hover:text-primary transition-colors ${currentView === 'support' ? 'text-primary font-bold' : 'text-slate-600 dark:text-slate-300'}`}
-              data-active={currentView === 'support'}
-            >
-              {t('Customer Support', 'গ্রাহক সেবা')}
-            </button>
+              <button
+                type="button"
+                onClick={() => setCurrentView('support')}
+                className={`motion-nav-link shrink-0 ${currentView === 'support' ? 'font-bold' : ''}`}
+                data-active={currentView === 'support'}
+              >
+                {t('Customer Support', 'গ্রাহক সেবা')}
+              </button>
+            </div>
           </div>
         </div>
       </div>

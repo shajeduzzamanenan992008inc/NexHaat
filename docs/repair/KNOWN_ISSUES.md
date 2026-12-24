@@ -73,3 +73,45 @@
 - **REPO-001 (MITIGATED IN `.gitignore`):** Added `bun.lock` to `/.gitignore` so npm + `package-lock.json` stays canonical in Git. (Structure validator still notes `/bun.lock` on disk while present in this preview container.)
 - **PY-001 (CLOSED — INTENTIONAL):** `SETUP.md:3` explicitly documents that `pyproject.toml` supports Python `>=3.11,<4.0`, CI tests `3.11–3.14`, and Azure production deploys `runtime.txt` (`python-3.14`).
 - **External session deletions restored:** Restored `.github/workflows/ci.yml`, `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, `APK/status.json`, `APK/latest.json`, and `APK/checksums.txt` (`WORKFLOWS=8 ISSUES=0`, `JSON=5/5 PASS`).
+
+## Phases 51–60 Addendum (2026-12-23)
+
+- **TEST-001 (FIXED):** `src/services/apkDownloadService.test.ts` (4 tests) was omitted from `package.json` `test:unit`; added so `npm test` executes all **20/20** Node test files (**132 passed, 0 failed**, exit `0`).
+- **SEC-008 (HARDENED IN SOURCE — NOT DEPLOYED):** Added `keys().hasAll(['userId', 'name', 'email', 'role'])` to `users/{userId}` `allow create` in `firestore.rules` (owner must confirm admin email on line 20, run Emulator tests, and deploy).
+- **TEST-002 (ADDED — PYTEST BLOCKED):** Added 4 regression tests to `tests/test_backup_security.py` (total 9 functions; syntax verified via `py_compile`; `pytest` not installed in container).
+- **SNAP-001 (OPEN — HIGH):** Current workspace snapshot is missing `.github/workflows/ci.yml`, `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, `APK/`, and `package-lock.json` despite prior execution logs claiming restoration. Reconcile in an authenticated Git clone.
+- **NODE-001 (OPEN — MEDIUM):** **17** `@firebase/*` packages declare `engines.node >=24.12.0` while container runs `v22.24.0` and `@types/node` is `^22.13.4` (Android workflows already declare `NODE_VERSION: "24"`).
+- **AUTH-001 (OPEN — BLOCKED):** Remote GitHub Actions logs (`51526987149`, `51526987106`, `51526987247`, `51526987191`) and remote `main` HEAD cannot be inspected without GitHub authentication (`HTTP 404`).
+
+
+---
+
+## Phase 61–70 Known Issues Addendum
+
+| ID | Issue | Status | Required Action |
+|---|---|---|---|
+| KI-61-01 | `.git` absent and `gh` CLI missing; unauthenticated GitHub API returns `HTTP 404` for `main` | `OPEN / UNVERIFIABLE` | Reconcile in an authenticated Git clone |
+| KI-63-01 | `.github/workflows/android-qa-release.yml`, `.github/workflows/main_nexhut.yml`, and `APK/` missing from snapshot | `OPEN / BLOCKED` | Recover from authenticated canonical history or confirm owner disposition; never fabricate |
+| KI-64-01 | Container Node `v22.24.0` is below `engines.node >=24.12.0` required by 17 `@firebase/*` packages (`@types/node` `^22.13.4`) | `OPEN (ENV)` | Run CI/release builds on Node `24.12+` (workflows already pin `NODE_VERSION: "24"`) |
+| KI-64-02 | Container-generated `bun.lock` triggers sole failure in `validate_repository_structure.py --fail-on-review` | `OPEN (ENV)` | Already in `.gitignore:61`; ensure never committed to remote `main` |
+| KI-65-01 | Missing Python/Ruby/PG/Java/Android toolchains (`pytest`, `ruff`, `flask`, `pip`, `ruby`, `pg_dump`, `psql`, Java, Gradle, Android SDK) | `OPEN / BLOCKED` | Execute full matrix in CI or provisioned dev environment |
+| KI-65-02 | Duplicate `def _check_column_type_legacy_sqlite` in `migrations/versions/20261031_01_banners.py` (lines 142, 191) | `ACCEPTED / READ-ONLY` | Do not edit applied migration |
+| KI-66-01 | `firestore.rules` admin email (`enan992008microsoft.mail@gmail.com`) unconfirmed against active operator account; rules not deployed | `OWNER ACTION REQUIRED` | Owner must confirm exact verified email before authorized deployment |
+| KI-67-01 | Remote GitHub Actions run logs (`51526987149`, `51526987106`, `51526987247`, `51526987191`) & CodeQL enablement inaccessible | `OPEN / UNVERIFIABLE` | Inspect via authenticated GitHub access |
+| KI-69-01 | Non-fatal Vite chunk-size warning (>500 kB) during `npm run build` | `LOW / ADVISORY` | Optional future code-splitting optimization outside stabilization phase |
+
+
+---
+
+## Phase 71–80 Known Issues Addendum
+
+| ID | Issue | Status | Required Action |
+|---|---|---|---|
+| KI-71-01 | `AUTHENTICATION_REQUIRED` — `.git`, `gh`, SSH/GH config absent; remote `main` HEAD SHA `UNVERIFIABLE` | `OPEN / BLOCKED` | Reconcile in authenticated clone |
+| KI-73-01 | No Node `24.12+` binary or manager in container (`v22.24.0` / `v22.23.5`); `18` lockfile entries require `>=24.12.0` | `OPEN (ENV)` | Run CI/local builds on Node `24.12+` |
+| KI-74-01 | Deprecation warnings during `npm ci`: `node-domexception@1.0.0`, `glob@11.1.0` | `LOW / ADVISORY` | Track transitive updates via Dependabot |
+| KI-75-01 | Python `venv` lacks `ensurepip`/`pip`; `ruff` is not declared in `requirements-dev.txt` | `OPEN / BLOCKED` | Run in full Python `3.11–3.14` dev/CI environment |
+| KI-77-01 | `android-qa-release.yml`, `main_nexhut.yml`, and `APK/` absent; `android/app/` contains legacy `.disabled` / `.kapt-debug-backup` files | `OPEN / UNVERIFIABLE` | Recover/confirm disposition from canonical Git history |
+| KI-78-01 | No standalone Brevo test filename found in `tests/`; live sandbox/production verification absent for all 8 external integrations | `OPEN / NOT RUN` | Test approved sandboxes with explicit owner authorization |
+| KI-78-02 | `firestore.rules` line 20 admin email (`enan992008microsoft.mail@gmail.com`) awaits owner confirmation before deployment | `OWNER ACTION REQUIRED` | Confirm exact verified admin email |
+| KI-79-01 | Vite build chunks >500 kB (`vendor-firebase` `717.90 kB`, `vendor-charts` `841.25 kB`) | `LOW / ADVISORY` | Optional future code splitting |

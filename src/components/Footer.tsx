@@ -80,7 +80,7 @@ export const Footer: React.FC = () => {
               Nex<span className="text-primary">Haat</span>
             </span>
           </div>
-          <p className="text-xs text-slate-400 leading-relaxed pr-6">
+          <p className="text-xs text-slate-400 leading-relaxed sm:pr-6">
             {t(
               'NexHaat is a Bangladesh-first marketplace for groceries, everyday essentials, and products from local sellers.',
               'NexHaat বাংলাদেশের নিত্যপণ্য, দরকারি সামগ্রী ও স্থানীয় বিক্রেতাদের পণ্যের মার্কেটপ্লেস।'
