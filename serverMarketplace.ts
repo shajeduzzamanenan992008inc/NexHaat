@@ -1,5 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
+import { createRateLimit } from './serverSecurity.ts';
 import {
   INITIAL_CATEGORIES,
   INITIAL_PRODUCTS,
