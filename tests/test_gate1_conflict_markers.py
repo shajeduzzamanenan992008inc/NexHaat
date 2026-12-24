@@ -61,7 +61,7 @@ def _facts(marker_text: str, scan_rc: int = 0) -> dict:
     }
 
 
-def test_genuine_conflict_marker_is_detected(_: Path) -> None:
+def test_genuine_conflict_marker_is_detected(tmp_path: Path) -> None:
     """A normal Git conflict triple at line start is detected as a conflict.
 
     The Gate 1 normalizer sees marker text after ``git grep -n`` strips the
@@ -81,7 +81,7 @@ def test_genuine_conflict_marker_is_detected(_: Path) -> None:
     assert facts["currentScan"]["normalizedMarkerLines"]
 
 
-def test_no_conflict_markers_returns_pass_shape(_: Path) -> None:
+def test_no_conflict_markers_returns_pass_shape(tmp_path: Path) -> None:
     """A clean checkout produces an empty conflict-marker list and a present
     currentScan."""
     facts = _facts("")
@@ -90,7 +90,7 @@ def test_no_conflict_markers_returns_pass_shape(_: Path) -> None:
     assert isinstance(facts["currentScan"]["exitStatus"], int)
 
 
-def test_css_section_separators_do_not_false_positive(_: Path) -> None:
+def test_css_section_separators_do_not_false_positive(tmp_path: Path) -> None:
     """Intentional CSS comment separators such as `/* ==== ... ==== */` are
     not reported as merge conflicts."""
     css_like = _lines(
@@ -106,7 +106,7 @@ def test_css_section_separators_do_not_false_positive(_: Path) -> None:
     assert facts["conflictMarkers"] == [], facts
 
 
-def test_documentation_examples_do_not_false_positive(_: Path) -> None:
+def test_documentation_examples_do_not_false_positive(tmp_path: Path) -> None:
     """Documentation/examples that contain indented conflict-style markup are
     not treated as tracked merge conflicts, because Gate 1 anchors its patterns
     at line start."""
@@ -123,7 +123,7 @@ def test_documentation_examples_do_not_false_positive(_: Path) -> None:
     assert facts["conflictMarkers"] == [], facts
 
 
-def test_scan_failure_never_returns_pass(_: Path) -> None:
+def test_scan_failure_never_returns_pass(tmp_path: Path) -> None:
     """If the marker scan itself fails, Gate 1 never fabricates a PASS result.
     The facts still record the failed scan rather than pretending the checkout
     is clean."""
@@ -133,7 +133,7 @@ def test_scan_failure_never_returns_pass(_: Path) -> None:
     assert facts["currentScan"]["rawMarkerLines"] == []
 
 
-def test_git_grep_no_match_exit_is_clean(_: Path) -> None:
+def test_git_grep_no_match_exit_is_clean(tmp_path: Path) -> None:
     """``git grep`` returns exit status 1 when nothing matches, and Gate 1 must
     still treat that as a clean scan. The current-scan record should preserve the
     real exit status without manufacturing markers."""
@@ -143,7 +143,7 @@ def test_git_grep_no_match_exit_is_clean(_: Path) -> None:
     assert facts["currentScan"]["normalizedMarkerLines"] == []
 
 
-def test_current_scan_replaces_stale_conflict_data(_: Path) -> None:
+def test_current_scan_replaces_stale_conflict_data(tmp_path: Path) -> None:
     """A fresh Gate 1 facts shape must include a currentScan and a
     normalizedMarkerLines list that reflects the supplied marker text, even when
     a previously persisted status recorded a long stale conflict list."""
@@ -161,7 +161,7 @@ def test_current_scan_replaces_stale_conflict_data(_: Path) -> None:
     assert facts["conflictMarkers"] == facts["currentScan"]["normalizedMarkerLines"]
 
 
-def test_signing_missing_keeps_release_blocked(_: Path) -> None:
+def test_signing_missing_keeps_release_blocked(tmp_path: Path) -> None:
     """Even with a clean Gate 1 scan, release remains blocked when production
     signing is not configured. This is asserted on the orchestrator helper rather
     than on the live environment so the test is deterministic."""
@@ -173,7 +173,7 @@ def test_signing_missing_keeps_release_blocked(_: Path) -> None:
         assert orc.toolchain.get("signingConfigured") is False
 
 
-def test_stable_apk_missing_keeps_get_app_unavailable(_: Path) -> None:
+def test_stable_apk_missing_keeps_get_app_unavailable(tmp_path: Path) -> None:
     """Get App availability depends on an existing verified Stable APK artifact,
     not on Gate 1 alone. The orchestrator's describe_live_release() reflects the
     real absence of APK/latest.apk."""
@@ -185,7 +185,7 @@ def test_stable_apk_missing_keeps_get_app_unavailable(_: Path) -> None:
         assert live.get("latestApkExists") is False
 
 
-def test_debug_apk_is_never_selected_as_public_download_candidate(_: Path) -> None:
+def test_debug_apk_is_never_selected_as_public_download_candidate(tmp_path: Path) -> None:
     """The download pipeline is expected to prefer a verified Stable artifact in
     APK/NexHaat.apk and to never expose an internal debug build. This test
     asserts the documented project policy rather than a runtime download, because

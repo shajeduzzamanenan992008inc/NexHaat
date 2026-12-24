@@ -22,7 +22,6 @@ def client(app):
 
 
 @pytest.fixture
-@pytest.fixture
 def customer_user(tmp_path):
     """Create a deterministic customer user via SQLite test DB.
 
