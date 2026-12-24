@@ -32,15 +32,15 @@ env:
   # Every script the pipeline executes directly (made executable inside each job).
   SCRIPTS_TO_CHMOD: >-
     android/gradlew
-    android/scripts/verify-release-signing.sh
-    android/scripts/test-verify-release-signing.mjs
-    android/scripts/security-gate.sh
-    android/scripts/test-security-gate.mjs
-    android/scripts/filter-public-assets.mjs
-    android/scripts/run-firebase-emulator-ci.sh
-    android/scripts/test-supabase-postgres.sh
-    android/scripts/test-supabase-pglite.mjs
-    android/scripts/lib/check-executable-sms-refs.mjs
+    scripts/verify-release-signing.sh
+    scripts/test-verify-release-signing.mjs
+    scripts/security-gate.sh
+    scripts/test-security-gate.mjs
+    scripts/filter-public-assets.mjs
+    scripts/run-firebase-emulator-ci.sh
+    scripts/test-supabase-postgres.sh
+    scripts/test-supabase-pglite.mjs
+    scripts/lib/check-executable-sms-refs.mjs
 
 jobs:
   # ── 1. Fast static policy gates (no Android toolchain needed) ──────────────────────────────

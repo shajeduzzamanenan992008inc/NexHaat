@@ -36,12 +36,12 @@ env:
   RELEASE_BRANCH: main
   SCRIPTS_TO_CHMOD: >-
     android/gradlew
-    android/scripts/verify-release-signing.sh
-    android/scripts/test-verify-release-signing.mjs
-    android/scripts/security-gate.sh
-    android/scripts/test-security-gate.mjs
-    android/scripts/filter-public-assets.mjs
-    android/scripts/lib/check-executable-sms-refs.mjs
+    scripts/verify-release-signing.sh
+    scripts/test-verify-release-signing.mjs
+    scripts/security-gate.sh
+    scripts/test-security-gate.mjs
+    scripts/filter-public-assets.mjs
+    scripts/lib/check-executable-sms-refs.mjs
 
 jobs:
   build:
