@@ -871,3 +871,307 @@ export async function submitSupportTicket(subject: string, message: string): Pro
   }
   return response.data;
 }
+
+// --- Seller portal adapters (authoritative Flask /api/v1/seller/* routes) ---
+
+export interface SellerDashboardStats {
+  products: number;
+  active_products: number;
+  pending_orders: number;
+  completed_orders: number;
+  sales: string;
+}
+
+export interface SellerProductPayload {
+  name: string;
+  description: string;
+  slug?: string;
+  category_id: number;
+  original_locale?: string;
+  price: string;
+  discount_price?: string | null;
+  stock_quantity: number;
+  translations?: Record<string, { name: string; description: string }>;
+}
+
+export type SellerAllowedOrderStatus = 'confirmed' | 'preparing' | 'declined';
+
+export async function fetchSellerDashboard(): Promise<SellerDashboardStats> {
+  const response = await requestApi<SellerDashboardStats>('/api/v1/seller/dashboard');
+  const data = response.data;
+  if (
+    !isRecord(data)
+    || typeof data.products !== 'number'
+    || typeof data.active_products !== 'number'
+    || typeof data.pending_orders !== 'number'
+    || typeof data.completed_orders !== 'number'
+    || !isMoneyString(data.sales)
+  ) {
+    throw invalidResponse('The server returned invalid seller dashboard metrics.');
+  }
+  return data;
+}
+
+export async function fetchSellerProducts(categories: Category[] = []): Promise<Product[]> {
+  const response = await requestApi<ApiProduct[]>('/api/v1/seller/products');
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid seller products.');
+  }
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  return response.data.map((item) => mapMarketplaceProduct(item, categoryById.get(item.category_id)));
+}
+
+export async function createSellerProduct(
+  payload: SellerProductPayload,
+  categories: Category[] = [],
+): Promise<Product> {
+  const response = await requestApi<ApiProduct>('/api/v1/seller/products', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  if (!isApiProduct(response.data)) {
+    throw invalidResponse('The server did not return a valid created product.');
+  }
+  const category = categories.find((entry) => entry.id === response.data?.category_id);
+  return mapMarketplaceProduct(response.data, category);
+}
+
+export async function updateSellerProduct(
+  productId: number,
+  payload: SellerProductPayload,
+  categories: Category[] = [],
+): Promise<Product> {
+  const response = await requestApi<ApiProduct>(`/api/v1/seller/products/${productId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+  if (!isApiProduct(response.data)) {
+    throw invalidResponse('The server did not return a valid updated product.');
+  }
+  const category = categories.find((entry) => entry.id === response.data?.category_id);
+  return mapMarketplaceProduct(response.data, category);
+}
+
+export async function deactivateSellerProduct(productId: number): Promise<void> {
+  await requestApi<{ id: number; is_available: boolean }>(`/api/v1/seller/products/${productId}`, {
+    method: 'DELETE',
+  });
+}
+
+export async function fetchSellerOrders(): Promise<Order[]> {
+  const response = await requestApi<ApiOrder[]>('/api/v1/seller/orders');
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid seller orders.');
+  }
+  return response.data.filter((item) => isApiOrder(item, false)).map(mapOrder);
+}
+
+export async function updateSellerOrderStatus(
+  orderId: number,
+  input: {
+    status: SellerAllowedOrderStatus;
+    tracking_reference?: string;
+    carrier?: string;
+    tracking_note?: string;
+    estimated_delivery_at?: string;
+  },
+): Promise<Order> {
+  const response = await requestApi<ApiOrder>(`/api/v1/seller/orders/${orderId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  if (!response.data || !isApiOrder(response.data, false)) {
+    throw invalidResponse('The server did not return a valid updated order.');
+  }
+  return mapOrder(response.data);
+}
+
+// --- Admin portal adapters (authoritative Flask /api/v1/admin/* routes) ---
+
+export interface AdminDashboardStats {
+  users: number;
+  customers: number;
+  sellers: number;
+  pending_sellers: number;
+  products: number;
+  pending_products: number;
+  orders: number;
+  pending_orders: number;
+  pending_reviews: number;
+}
+
+export interface AdminSellerApplication {
+  id: number;
+  user_id: number;
+  email: string;
+  store_name: string;
+  contact_name: string;
+  approval_status: 'pending' | 'approved' | 'rejected';
+  review_note: string | null;
+}
+
+export interface AdminPaymentSummary {
+  id: number;
+  checkout_group: string;
+  amount: string;
+  currency: string;
+  status: string;
+  bank_tran_id: string | null;
+  validation_id: string | null;
+  created_at: string;
+  paid_at: string | null;
+  attempts: Array<{
+    transaction_id: string;
+    status: string;
+    risk_level: number | null;
+    bank_tran_id: string | null;
+    validation_id: string | null;
+  }>;
+  refunds: Array<{
+    id: number;
+    order_id: number;
+    amount: string;
+    status: string;
+  }>;
+}
+
+export async function fetchAdminDashboard(): Promise<AdminDashboardStats> {
+  const response = await requestApi<AdminDashboardStats>('/api/v1/admin/dashboard');
+  const data = response.data;
+  if (
+    !isRecord(data)
+    || typeof data.users !== 'number'
+    || typeof data.sellers !== 'number'
+    || typeof data.pending_sellers !== 'number'
+    || typeof data.products !== 'number'
+    || typeof data.pending_products !== 'number'
+    || typeof data.orders !== 'number'
+    || typeof data.pending_orders !== 'number'
+    || typeof data.pending_reviews !== 'number'
+  ) {
+    throw invalidResponse('The server returned invalid admin dashboard metrics.');
+  }
+  return data;
+}
+
+export async function fetchAdminProducts(
+  categories: Category[] = [],
+  page = 1,
+  limit = 50,
+): Promise<{ products: Product[]; total: number }> {
+  const response = await requestApi<ApiProduct[]>(`/api/v1/admin/products?page=${page}&limit=${limit}`);
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid admin products.');
+  }
+  const categoryById = new Map(categories.map((category) => [category.id, category]));
+  return {
+    products: response.data.map((item) => mapMarketplaceProduct(item, categoryById.get(item.category_id))),
+    total: response.pagination?.total ?? response.data.length,
+  };
+}
+
+export async function moderateAdminProduct(
+  productId: number,
+  moderationStatus: 'approved' | 'rejected',
+  moderationNote?: string,
+): Promise<{ id: number; moderation_status: 'approved' | 'rejected' }> {
+  const response = await requestApi<{ id: number; moderation_status: 'approved' | 'rejected' }>(
+    `/api/v1/admin/products/${productId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        moderation_status: moderationStatus,
+        ...(moderationNote ? { moderation_note: moderationNote } : {}),
+      }),
+    },
+  );
+  if (!isRecord(response.data) || typeof response.data.id !== 'number') {
+    throw invalidResponse('The server did not confirm product moderation.');
+  }
+  return response.data;
+}
+
+export async function fetchAdminSellers(page = 1, limit = 50): Promise<AdminSellerApplication[]> {
+  const response = await requestApi<AdminSellerApplication[]>(
+    `/api/v1/admin/sellers?page=${page}&limit=${limit}`,
+  );
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid seller applications.');
+  }
+  return response.data;
+}
+
+export async function reviewAdminSeller(
+  profileId: number,
+  approvalStatus: 'approved' | 'rejected',
+  reviewNote?: string,
+): Promise<{ id: number; approval_status: 'approved' | 'rejected' }> {
+  const response = await requestApi<{ id: number; approval_status: 'approved' | 'rejected' }>(
+    `/api/v1/admin/sellers/${profileId}`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({
+        approval_status: approvalStatus,
+        ...(reviewNote ? { review_note: reviewNote } : {}),
+      }),
+    },
+  );
+  if (!isRecord(response.data) || typeof response.data.id !== 'number') {
+    throw invalidResponse('The server did not confirm seller review.');
+  }
+  return response.data;
+}
+
+export async function fetchAdminOrders(page = 1, limit = 50): Promise<Order[]> {
+  const response = await requestApi<ApiOrder[]>(`/api/v1/admin/orders?page=${page}&limit=${limit}`);
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid admin orders.');
+  }
+  return response.data.filter((item) => isApiOrder(item, false)).map(mapOrder);
+}
+
+export async function updateAdminOrderStatus(orderId: number, status: string): Promise<Order> {
+  const response = await requestApi<ApiOrder>(`/api/v1/admin/orders/${orderId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+  if (!response.data || !isApiOrder(response.data, false)) {
+    throw invalidResponse('The server did not return a valid updated order.');
+  }
+  return mapOrder(response.data);
+}
+
+export async function fetchAdminPayments(): Promise<AdminPaymentSummary[]> {
+  const response = await requestApi<AdminPaymentSummary[]>('/api/v1/admin/payments');
+  if (!Array.isArray(response.data)) {
+    throw invalidResponse('The server returned invalid payment records.');
+  }
+  return response.data;
+}
+
+export async function approveAdminPaymentRisk(
+  paymentId: number,
+): Promise<{ id: number; status: string }> {
+  const response = await requestApi<{ id: number; status: string }>(
+    `/api/v1/admin/payments/${paymentId}/approve-risk`,
+    { method: 'POST' },
+  );
+  if (!isRecord(response.data) || typeof response.data.id !== 'number') {
+    throw invalidResponse('The server did not confirm payment risk approval.');
+  }
+  return response.data;
+}
+
+export async function refreshAdminRefund(
+  refundId: number,
+): Promise<{ id: number; status: string }> {
+  const response = await requestApi<{ id: number; status: string }>(
+    `/api/v1/admin/refunds/${refundId}/refresh`,
+    { method: 'POST' },
+  );
+  if (!isRecord(response.data) || typeof response.data.id !== 'number') {
+    throw invalidResponse('The server did not return a valid refund status.');
+  }
+  return response.data;
+}
+

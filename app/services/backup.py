@@ -1,5 +1,6 @@
 """Database size limits plus simple, verifiable backup and restore helpers."""
 
+import os
 import shutil
 import sqlite3
 import subprocess
@@ -7,6 +8,7 @@ from pathlib import Path
 
 from flask import current_app
 from sqlalchemy import text
+from sqlalchemy.engine import make_url
 
 from ..extensions import db
 
@@ -115,22 +117,86 @@ def restore_database(source):
     return source
 
 
-def _database_url_for_tools():
-    url = current_app.config.get("SQLALCHEMY_DATABASE_URI", "")
-    return url.replace("postgresql+psycopg://", "postgresql://", 1).replace(
-        "postgres://", "postgresql://", 1
-    )
+def _pg_connection_args_and_env():
+    """Parse PostgreSQL URI into password-free CLI flags and a restricted env dict.
+
+    Keeps passwords out of argv (process listings / /proc/<pid>/cmdline) and avoids
+    exposing raw connection URLs in error messages while preserving TLS/SSL settings.
+    """
+    raw_url = current_app.config.get("SQLALCHEMY_DATABASE_URI", "")
+    if not raw_url or not isinstance(raw_url, str):
+        raise RuntimeError("PostgreSQL database URI is not configured.")
+
+    try:
+        parsed = make_url(raw_url)
+    except Exception:
+        raise RuntimeError("PostgreSQL database URI could not be parsed.") from None
+
+    if not (parsed.drivername or "").startswith("postgres"):
+        raise RuntimeError("Configured database URI is not a PostgreSQL URI.")
+
+    args = []
+    query = dict(parsed.query or {})
+
+    host = parsed.host or query.get("host")
+    if isinstance(host, (list, tuple)):
+        host = host[0] if host else None
+    if host:
+        args.extend(["--host", str(host)])
+
+    if parsed.port is not None:
+        args.extend(["--port", str(parsed.port)])
+
+    if parsed.username:
+        args.extend(["--username", str(parsed.username)])
+
+    if parsed.database:
+        args.extend(["--dbname", str(parsed.database)])
+
+    # Minimal environment for pg_dump / psql; never pass unrelated app secrets.
+    env = {}
+    for key in ("PATH", "HOME", "TMPDIR", "TEMP", "TMP", "LANG", "LC_ALL", "SYSTEMROOT", "WINDIR"):
+        if key in os.environ:
+            env[key] = os.environ[key]
+
+    if parsed.password is not None:
+        env["PGPASSWORD"] = str(parsed.password)
+
+    query_to_env = {
+        "sslmode": "PGSSLMODE",
+        "sslrootcert": "PGSSLROOTCERT",
+        "sslcert": "PGSSLCERT",
+        "sslkey": "PGSSLKEY",
+        "sslcrl": "PGSSLCRL",
+        "connect_timeout": "PGCONNECT_TIMEOUT",
+        "options": "PGOPTIONS",
+        "application_name": "PGAPPNAME",
+    }
+    for param, env_key in query_to_env.items():
+        value = query.get(param)
+        if isinstance(value, (list, tuple)):
+            value = value[0] if value else None
+        if value is not None and str(value) != "":
+            env[env_key] = str(value)
+
+    return args, env
 
 
 def _pg_backup(destination):
     executable = shutil.which("pg_dump")
     if not executable:
         raise RuntimeError("pg_dump is not available in this runtime for PostgreSQL backups.")
-    result = subprocess.run(
-        [executable, "--no-owner", "--file", str(destination), _database_url_for_tools()],
-        capture_output=True,
-        text=True,
-    )
+    conn_args, env = _pg_connection_args_and_env()
+    try:
+        result = subprocess.run(
+            [executable, "--no-owner", "--file", str(destination), *conn_args],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        raise RuntimeError("pg_dump failed to start; the backup was not written.") from None
     if result.returncode != 0:
         raise RuntimeError("pg_dump failed; the backup was not written.")
 
@@ -139,10 +205,16 @@ def _pg_restore(source):
     executable = shutil.which("psql")
     if not executable:
         raise RuntimeError("psql is not available in this runtime for PostgreSQL restores.")
-    result = subprocess.run(
-        [executable, "-v", "ON_ERROR_STOP=1", "-f", str(source), _database_url_for_tools()],
-        capture_output=True,
-        text=True,
-    )
+    conn_args, env = _pg_connection_args_and_env()
+    try:
+        result = subprocess.run(
+            [executable, "-v", "ON_ERROR_STOP=1", "-f", str(source), *conn_args],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        raise RuntimeError("psql restore failed to start; review the server logs and retry.") from None
     if result.returncode != 0:
         raise RuntimeError("psql restore failed; review the server logs and retry.")

@@ -1,39 +1,69 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
-import { 
-  Truck, CheckCircle2, Phone, MapPin, Navigation, 
-  DollarSign, Package, AlertCircle, Clock 
+import { getFlaskAuthOrigin } from '../lib/flaskAuth';
+import {
+  Truck, CheckCircle2, Phone, MapPin, ExternalLink,
+  DollarSign, Package, AlertCircle, Clock,
 } from 'lucide-react';
 
 export const RiderPortalPage: React.FC = () => {
-  const { orders, updateOrderStatus, formatPrice, t, currentUser } = useApp();
+  const { orders, updateOrderStatus, formatPrice, t, currentUser, flaskUser } = useApp();
 
-  const activeDeliveries = orders.filter(o => ['processing', 'shipped'].includes(o.status));
-  const completedDeliveries = orders.filter(o => o.status === 'delivered');
+  const isFlaskRider = flaskUser?.role === 'rider';
+  const activeDeliveries = orders.filter((o) => ['processing', 'shipped'].includes(o.status));
+  const completedDeliveries = orders.filter((o) => o.status === 'delivered');
   const totalCashCollected = completedDeliveries
-    .filter(o => o.payment_method === 'cod')
+    .filter((o) => o.payment_method === 'cod')
     .reduce((sum, o) => sum + o.total_amount, 0);
 
   return (
     <div className="space-y-8 pb-16">
+      {/* Architecture boundary notice: Flask rider workflows are server-rendered at /rider/dashboard */}
+      <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+          <div>
+            <strong className="font-bold">
+              {t('Preview Mode — No JSON Rider API', 'প্রিভিউ মোড — কোনো JSON রাইডার API নেই')}
+            </strong>{' '}
+            <span>
+              {t(
+                'Live rider assignments and proof-of-delivery uploads are served by the Flask portal at /rider/dashboard.',
+                'লাইভ রাইডার অ্যাসাইনমেন্ট ও প্রুফ-অফ-ডেলিভারি আপলোড ফ্লাস্ক পোর্টাল /rider/dashboard থেকে পরিচালিত হয়।',
+              )}
+            </span>
+          </div>
+        </div>
+        {isFlaskRider && (
+          <a
+            href={`${getFlaskAuthOrigin()}/rider/dashboard`}
+            className="px-3.5 py-2 rounded-xl bg-amber-700 text-white font-bold hover:bg-amber-800 inline-flex items-center gap-1.5 shrink-0"
+          >
+            <span>{t('Open Live Rider Portal', 'লাইভ রাইডার পোর্টাল খুলুন')}</span>
+            <ExternalLink className="w-3.5 h-3.5" />
+          </a>
+        )}
+      </div>
+
       {/* Header */}
       <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-navy via-primary to-[#1748A8] text-white shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-blue-100 font-bold text-xs mb-2">
             <Truck className="w-4 h-4" />
-            <span>{t('NEXHAAT EXPRESS RIDER HUB', 'নেক্সহাট এক্সপ্রেস রাইডার হাব')}</span>
+            <span>{t('NEXHAAT EXPRESS RIDER HUB (PREVIEW)', 'নেক্সহাট এক্সপ্রেস রাইডার হাব (প্রিভিউ)')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
-            {currentUser.name || 'Kamal Hossain'}
+            {currentUser.name || flaskUser?.email || 'Rider Preview'}
           </h1>
           <p className="text-xs sm:text-sm text-blue-100 mt-1">
-            Mirpur Hub 10, Dhaka • Rider ID: NH-RDR-4402 • Status: Active on Duty
+            {isFlaskRider
+              ? `Signed in as ${flaskUser.email} • Authoritative deliveries managed on /rider/dashboard`
+              : 'Local preview workspace — live GPS tracking and payout settlement are not connected here'}
           </p>
         </div>
 
         <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-white/10 backdrop-blur-md text-white text-xs font-bold self-start sm:self-auto">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-          <span>GPS Live Tracking Online</span>
+          <span>{t('Preview Workspace', 'প্রিভিউ ওয়ার্কস্পেস')}</span>
         </div>
       </div>
 
@@ -45,7 +75,7 @@ export const RiderPortalPage: React.FC = () => {
             <Clock className="w-4 h-4 text-primary" />
           </div>
           <p className="text-xl sm:text-2xl font-black text-ink">{activeDeliveries.length}</p>
-          <span className="text-[11px] text-primary font-semibold mt-1 block">Assigned in your zone</span>
+          <span className="text-[11px] text-primary font-semibold mt-1 block">Local preview queue</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
@@ -54,7 +84,7 @@ export const RiderPortalPage: React.FC = () => {
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-xl sm:text-2xl font-black text-ink">{completedDeliveries.length}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">100% on-time rating</span>
+          <span className="text-[11px] text-muted mt-1 block">Preview session</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
@@ -63,16 +93,16 @@ export const RiderPortalPage: React.FC = () => {
             <DollarSign className="w-4 h-4 text-amber-500" />
           </div>
           <p className="text-xl sm:text-2xl font-black text-ink">{formatPrice(totalCashCollected)}</p>
-          <span className="text-[11px] text-muted mt-1 block">Ready for settlement</span>
+          <span className="text-[11px] text-muted mt-1 block">Preview total</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
           <div className="flex items-center justify-between text-muted text-xs mb-2">
-            <span>{t("Rider Today's Earnings", 'আজকের মোট আয়')}</span>
-            <span className="text-emerald-600 font-bold">BDT</span>
+            <span>{t('Live Settlement', 'লাইভ সেটেলমেন্ট')}</span>
+            <span className="text-slate-500 font-bold">N/A</span>
           </div>
-          <p className="text-xl sm:text-2xl font-black text-ink">৳ 1,450.00</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 block">৳70/drop + bonus</span>
+          <p className="text-xl sm:text-2xl font-black text-ink">—</p>
+          <span className="text-[11px] text-muted mt-1 block">Backend ledger required</span>
         </div>
       </div>
 

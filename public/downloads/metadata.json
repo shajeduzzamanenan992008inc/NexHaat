@@ -13,11 +13,12 @@
   "sha256": "f42061b46ade21d0bfc584fb75cb374d8bc45ac775655454fa8d7c21ce87608c",
   "sizeBytes": 21884019,
   "sizeFormatted": "20.87 MB",
-  "verified": true,
-  "status": "verified-testing",
+  "verified": false,
+  "status": "unavailable-in-checkout",
+  "artifactPresent": false,
   "verification": {
-    "status": "VERIFIED_TESTING_NOT_PRODUCTION",
-    "auditedAt": "2026-11-07",
+    "status": "ARTIFACT_ABSENT_IN_CHECKOUT_NOT_PRODUCTION",
+    "auditedAt": "2026-12-23",
     "buildType": "debug",
     "signing": {
       "type": "android-debug",

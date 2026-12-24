@@ -1,26 +1,96 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { 
-  Shield, Check, X, Layers, Users, ShoppingCart, 
-  Activity, AlertCircle, Plus, Sparkles, Building, Percent, RefreshCw,
-  Search, TrendingUp 
+import { Order, Product } from '../types';
+import {
+  AdminDashboardStats,
+  AdminPaymentSummary,
+  AdminSellerApplication,
+  fetchAdminDashboard,
+  fetchAdminOrders,
+  fetchAdminPayments,
+  fetchAdminProducts,
+  fetchAdminSellers,
+  MarketplaceApiError,
+  moderateAdminProduct,
+  reviewAdminSeller,
+} from '../lib/marketplaceApi';
+import {
+  Shield, Check, X, Activity, AlertCircle, Percent, RefreshCw, Search, Store, CreditCard,
 } from 'lucide-react';
 import { SearchAnalyticsDashboard } from '../components/SearchAnalyticsDashboard';
 
 export const AdminPortalPage: React.FC = () => {
-  const { 
-    products, 
-    orders, 
-    categories, 
-    approveProduct, 
-    formatPrice, 
-    showToast, 
-    t 
+  const {
+    flaskUser,
+    products,
+    orders,
+    categories,
+    approveProduct,
+    formatPrice,
+    showToast,
+    t,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'search-trends' | 'moderation' | 'categories' | 'warehouses' | 'commissions' | 'audit'>('search-trends');
+  const isLiveAdmin = flaskUser?.role === 'admin' || flaskUser?.role === 'super_admin';
 
-  const totalGMV = orders.reduce((sum, ord) => sum + ord.total_amount, 0);
+  const [activeTab, setActiveTab] = useState<
+    'search-trends' | 'moderation' | 'sellers' | 'payments' | 'categories' | 'warehouses' | 'commissions' | 'audit'
+  >('search-trends');
+
+  // Live Flask admin state
+  const [liveStats, setLiveStats] = useState<AdminDashboardStats | null>(null);
+  const [liveProducts, setLiveProducts] = useState<Product[]>([]);
+  const [liveSellers, setLiveSellers] = useState<AdminSellerApplication[]>([]);
+  const [liveOrders, setLiveOrders] = useState<Order[]>([]);
+  const [livePayments, setLivePayments] = useState<AdminPaymentSummary[]>([]);
+  const [isLoadingLive, setIsLoadingLive] = useState(false);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [isMutating, setIsMutating] = useState(false);
+
+  const formatApiError = useCallback((error: unknown, fallback: string): string => {
+    if (error instanceof MarketplaceApiError) {
+      if (error.status === 401) {
+        return t('Your admin session has expired. Please sign in again.', 'আপনার অ্যাডমিন সেশনের মেয়াদ শেষ হয়েছে। আবার সাইন ইন করুন।');
+      }
+      if (error.status === 403) {
+        return t('Administrator permissions are required.', 'অ্যাডমিনিস্ট্রেটর অনুমতি প্রয়োজন।');
+      }
+      return error.message || fallback;
+    }
+    return fallback;
+  }, [t]);
+
+  const loadLiveAdminData = useCallback(async () => {
+    if (!isLiveAdmin) return;
+    setIsLoadingLive(true);
+    setLiveError(null);
+    try {
+      const [stats, prodResult, sellers, fetchedOrders, payments] = await Promise.all([
+        fetchAdminDashboard(),
+        fetchAdminProducts(categories, 1, 50),
+        fetchAdminSellers(1, 50),
+        fetchAdminOrders(1, 50),
+        fetchAdminPayments(),
+      ]);
+      setLiveStats(stats);
+      setLiveProducts(prodResult.products);
+      setLiveSellers(sellers);
+      setLiveOrders(fetchedOrders);
+      setLivePayments(payments);
+    } catch (error) {
+      setLiveError(formatApiError(error, t('Failed to load admin operations data.', 'অ্যাডমিন অপারেশন তথ্য লোড করা যায়নি।')));
+    } finally {
+      setIsLoadingLive(false);
+    }
+  }, [isLiveAdmin, categories, formatApiError, t]);
+
+  useEffect(() => {
+    void loadLiveAdminData();
+  }, [loadLiveAdminData]);
+
+  const displayedProducts = isLiveAdmin ? liveProducts : products;
+  const displayedOrders = isLiveAdmin ? liveOrders : orders;
+  const totalGMV = displayedOrders.reduce((sum, ord) => sum + ord.total_amount, 0);
 
   const warehouses = [
     { id: 'wh-1', name: 'Karwan Bazar Central Fulfillment Hub', location: 'Dhaka', capacity: '88% Full', activeStaff: 28, dispatchTime: '18 mins' },
@@ -41,12 +111,38 @@ export const AdminPortalPage: React.FC = () => {
   const [editingCommissionValue, setEditingCommissionValue] = useState<string>('');
 
   const auditEvents = [
-    { id: 1, action: 'Order Placed', details: 'Order NH-2026-8821 confirmed with bKash payment', time: '10 mins ago' },
-    { id: 2, action: 'Prime Subscription', details: 'Tanvir Rahman renewed Yearly NexHaat Prime', time: '22 mins ago' },
-    { id: 3, action: 'Product Moderated', details: 'Dinajpur Aromatic Rice approved for listing', time: '35 mins ago' },
-    { id: 4, action: 'Seller Ad Campaign', details: 'Dhaka Fresh launched "Aromatic Rice Promo" (৳500/day)', time: '1 hr ago' },
-    { id: 5, action: 'Rider Settlement', details: 'Kamal Hossain cleared ৳2,800 COD cash at Mirpur Hub', time: '3 hrs ago' },
+    { id: 1, action: 'Order Placed', details: 'Preview sample event (live audit log resides in Flask /admin)', time: 'Sample' },
   ];
+
+  const handleModerateProduct = async (productId: number, approve: boolean) => {
+    if (!isLiveAdmin) {
+      approveProduct(productId, approve);
+      return;
+    }
+    setIsMutating(true);
+    try {
+      await moderateAdminProduct(productId, approve ? 'approved' : 'rejected');
+      showToast(approve ? 'Product approved on server.' : 'Product rejected on server.', approve ? 'success' : 'info');
+      await loadLiveAdminData();
+    } catch (error) {
+      showToast(formatApiError(error, 'Product moderation failed.'), 'error');
+    } finally {
+      setIsMutating(false);
+    }
+  };
+
+  const handleReviewSeller = async (profileId: number, decision: 'approved' | 'rejected') => {
+    setIsMutating(true);
+    try {
+      await reviewAdminSeller(profileId, decision);
+      showToast(`Seller application ${decision}.`, decision === 'approved' ? 'success' : 'info');
+      await loadLiveAdminData();
+    } catch (error) {
+      showToast(formatApiError(error, 'Seller review failed.'), 'error');
+    } finally {
+      setIsMutating(false);
+    }
+  };
 
   const handleUpdateCommission = (idx: number, rawValue: string) => {
     const parsed = Number(rawValue);
@@ -54,59 +150,107 @@ export const AdminPortalPage: React.FC = () => {
       showToast('Enter a commission rate between 0% and 50%.', 'warning');
       return;
     }
-    setCommissions(prev => prev.map((entry, i) => (i === idx ? { ...entry, rate: Number(parsed.toFixed(2)) } : entry)));
+    setCommissions((prev) => prev.map((entry, i) => (i === idx ? { ...entry, rate: Number(parsed.toFixed(2)) } : entry)));
     setEditingCommissionIdx(null);
     setEditingCommissionValue('');
-    showToast('Commission rate updated successfully');
+    showToast('Commission rate updated in local preview only (not persisted to backend).', 'info');
   };
 
   return (
     <div className="space-y-8 pb-16">
+      {!isLiveAdmin && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+          <div>
+            <strong className="font-bold">Preview Mode (Not Connected to Live Backend)</strong>{' '}
+            <span>Sign in with an Administrator account on Flask to view live marketplace metrics, moderate products, review sellers, and inspect payments.</span>
+          </div>
+        </div>
+      )}
+
+      {isLiveAdmin && liveError && (
+        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+            <span>{liveError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadLiveAdminData()}
+            className="px-3 py-1.5 rounded-xl bg-rose-600 text-white font-bold hover:bg-rose-700 inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Retry</span>
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="p-6 sm:p-8 rounded-3xl bg-slate-900 text-white shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 font-bold text-xs mb-2">
             <Shield className="w-4 h-4" />
-            <span>{t('AMAZON-GRADE SUPER ADMIN HUB', 'আমাজন-মানের সুপার অ্যাডমিন হাব')}</span>
+            <span>{isLiveAdmin ? t('CONNECTED SUPER ADMIN HUB', 'সংযুক্ত সুপার অ্যাডমিন হাব') : t('SUPER ADMIN HUB (PREVIEW)', 'সুপার অ্যাডমিন হাব (প্রিভিউ)')}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white">
             NexHaat Platform Operations Control
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 mt-1">
-            Governance, commission splits, Prime membership analytics, warehouse oversight & audit stream
+            {isLiveAdmin
+              ? `Connected to Flask Admin API as ${flaskUser.email}`
+              : 'Governance preview — live moderation and payments require Flask admin authentication'}
           </p>
         </div>
 
-        <div className="px-4 py-2 rounded-2xl bg-slate-800 text-xs font-bold text-emerald-400 border border-slate-700 flex items-center gap-2">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>Platform Health: Operational (100%)</span>
-        </div>
+        {isLiveAdmin ? (
+          <button
+            type="button"
+            onClick={() => void loadLiveAdminData()}
+            disabled={isLoadingLive}
+            className="px-4 py-2 rounded-2xl bg-slate-800 text-xs font-bold text-slate-100 border border-slate-700 flex items-center gap-2 hover:bg-slate-700 disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingLive ? 'animate-spin' : ''}`} />
+            <span>Refresh Data</span>
+          </button>
+        ) : (
+          <div className="px-4 py-2 rounded-2xl bg-slate-800 text-xs font-bold text-amber-300 border border-slate-700">
+            Preview Workspace
+          </div>
+        )}
       </div>
 
       {/* High-level KPIs */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
-          <span className="text-xs text-muted block mb-1">Platform GMV (Monthly)</span>
-          <p className="text-xl sm:text-2xl font-black text-ink">{formatPrice(totalGMV + 248000)}</p>
-          <span className="text-[11px] text-emerald-600 font-bold mt-1 block">↑ 24.5% vs last month</span>
+          <span className="text-xs text-muted block mb-1">{isLiveAdmin ? 'Loaded Orders GMV' : 'Preview Orders GMV'}</span>
+          <p className="text-xl sm:text-2xl font-black text-ink">{formatPrice(totalGMV)}</p>
+          <span className="text-[11px] text-slate-500 font-bold mt-1 block">{displayedOrders.length} orders loaded</span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
-          <span className="text-xs text-muted block mb-1">NexHaat Prime Subscribers</span>
-          <p className="text-xl sm:text-2xl font-black text-amber-500">14,820 Members</p>
-          <span className="text-[11px] text-primary font-bold mt-1 block">৳2.9M recurring ARR</span>
+          <span className="text-xs text-muted block mb-1">{isLiveAdmin ? 'Total Registered Users' : 'Pending Review Queue'}</span>
+          <p className="text-xl sm:text-2xl font-black text-amber-500">
+            {isLiveAdmin ? (liveStats?.users ?? 0) : displayedProducts.filter((p) => p.moderation_status === 'pending').length}
+          </p>
+          <span className="text-[11px] text-primary font-bold mt-1 block">
+            {isLiveAdmin ? `${liveStats?.customers ?? 0} customers` : 'Preview catalog'}
+          </span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
-          <span className="text-xs text-muted block mb-1">Total Platform Orders</span>
-          <p className="text-xl sm:text-2xl font-black text-ink">{orders.length + 840}</p>
-          <span className="text-[11px] text-slate-500 mt-1 block">99.1% on-time 3-hr delivery</span>
+          <span className="text-xs text-muted block mb-1">Total Orders</span>
+          <p className="text-xl sm:text-2xl font-black text-ink">{isLiveAdmin ? (liveStats?.orders ?? 0) : orders.length}</p>
+          <span className="text-[11px] text-slate-500 mt-1 block">
+            {isLiveAdmin ? `${liveStats?.pending_orders ?? 0} pending` : 'Local preview'}
+          </span>
         </div>
 
         <div className="p-5 rounded-2xl bg-white border border-border shadow-xs">
-          <span className="text-xs text-muted block mb-1">Active Merchants</span>
-          <p className="text-xl sm:text-2xl font-black text-ink">48 Stores</p>
-          <span className="text-[11px] text-emerald-600 font-bold mt-1 block">4 hubs active</span>
+          <span className="text-xs text-muted block mb-1">{isLiveAdmin ? 'Sellers & Pending Queue' : 'Active Categories'}</span>
+          <p className="text-xl sm:text-2xl font-black text-ink">{isLiveAdmin ? (liveStats?.sellers ?? 0) : categories.length}</p>
+          <span className="text-[11px] text-emerald-600 font-bold mt-1 block">
+            {isLiveAdmin ? `${liveStats?.pending_sellers ?? 0} seller apps • ${liveStats?.pending_products ?? 0} products` : 'Preview taxonomy'}
+          </span>
         </div>
       </div>
 
@@ -119,10 +263,7 @@ export const AdminPortalPage: React.FC = () => {
           }`}
         >
           <Search className="w-3.5 h-3.5" />
-          <span>User Search Trends & Keywords</span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-900 font-black">
-            LIVE
-          </span>
+          <span>User Search Trends</span>
         </button>
 
         <button
@@ -131,8 +272,32 @@ export const AdminPortalPage: React.FC = () => {
             activeTab === 'moderation' ? 'bg-primary text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Catalog Review ({products.length})
+          Catalog Review ({displayedProducts.length})
         </button>
+
+        {isLiveAdmin && (
+          <button
+            onClick={() => setActiveTab('sellers')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
+              activeTab === 'sellers' ? 'bg-primary text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <Store className="w-3.5 h-3.5" />
+            <span>Sellers ({liveSellers.length})</span>
+          </button>
+        )}
+
+        {isLiveAdmin && (
+          <button
+            onClick={() => setActiveTab('payments')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shrink-0 flex items-center gap-1.5 ${
+              activeTab === 'payments' ? 'bg-primary text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            <CreditCard className="w-3.5 h-3.5" />
+            <span>Payments ({livePayments.length})</span>
+          </button>
+        )}
 
         <button
           onClick={() => setActiveTab('warehouses')}
@@ -149,7 +314,7 @@ export const AdminPortalPage: React.FC = () => {
             activeTab === 'commissions' ? 'bg-primary text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Marketplace Commission Rates
+          Commission Rates (Preview)
         </button>
 
         <button
@@ -167,7 +332,7 @@ export const AdminPortalPage: React.FC = () => {
             activeTab === 'audit' ? 'bg-primary text-white shadow-xs' : 'bg-white text-slate-600 hover:bg-slate-50'
           }`}
         >
-          Security Audit Trail
+          Audit Trail
         </button>
       </div>
 
@@ -187,45 +352,146 @@ export const AdminPortalPage: React.FC = () => {
           </div>
 
           <div className="divide-y divide-slate-100">
-            {products.map((p) => (
-              <div key={p.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <img src={p.image} alt={p.name} className="w-12 h-12 rounded-xl object-cover bg-slate-50 shrink-0" />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-ink">{p.name}</span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        p.moderation_status === 'approved'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}>
-                        {p.moderation_status || 'approved'}
-                      </span>
+            {displayedProducts.length === 0 ? (
+              <div className="p-10 text-center text-xs text-muted">No products found in the review queue.</div>
+            ) : (
+              displayedProducts.map((p) => (
+                <div key={p.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    {p.image ? (
+                      <img src={p.image} alt={p.name} className="w-12 h-12 rounded-xl object-cover bg-slate-50 shrink-0" />
+                    ) : (
+                      <div className="w-12 h-12 rounded-xl bg-slate-100 shrink-0" />
+                    )}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-xs text-ink">{p.name}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          p.moderation_status === 'approved'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : p.moderation_status === 'rejected'
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-amber-100 text-amber-800'
+                        }`}>
+                          {p.moderation_status || 'approved'}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-muted">
+                        SKU: <strong className="font-mono">{p.sku || '-'}</strong> • Seller: <strong>{p.seller_name || `#${p.seller_id}`}</strong> • Price: {formatPrice(p.price)}
+                      </p>
                     </div>
-                    <p className="text-[11px] text-muted">
-                      SKU: <strong className="font-mono">{p.sku}</strong> • Seller: <strong>{p.seller_name}</strong> • Price: {formatPrice(p.price)}
-                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isMutating || (isLiveAdmin && p.moderation_status !== 'pending')}
+                      onClick={() => void handleModerateProduct(p.id, true)}
+                      className="px-3.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>Approve</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isMutating || (isLiveAdmin && p.moderation_status !== 'pending')}
+                      onClick={() => void handleModerateProduct(p.id, false)}
+                      className="px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Reject</span>
+                    </button>
                   </div>
                 </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => approveProduct(p.id, true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-1"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Approve</span>
-                  </button>
-                  <button
-                    onClick={() => approveProduct(p.id, false)}
-                    className="px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold flex items-center gap-1"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Reject</span>
-                  </button>
+      {/* Tab: Seller Applications (Live Flask Admin) */}
+      {activeTab === 'sellers' && isLiveAdmin && (
+        <div className="bg-white rounded-3xl border border-border shadow-card overflow-hidden">
+          <div className="p-5 border-b border-slate-100">
+            <h3 className="font-bold text-sm text-ink">Seller Applications</h3>
+            <p className="text-xs text-muted">Backed directly by Flask GET/PATCH /api/v1/admin/sellers</p>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {liveSellers.length === 0 ? (
+              <div className="p-10 text-center text-xs text-muted">No seller applications found.</div>
+            ) : (
+              liveSellers.map((seller) => (
+                <div key={seller.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-ink">{seller.store_name}</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        seller.approval_status === 'approved'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : seller.approval_status === 'rejected'
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                      }`}>
+                        {seller.approval_status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted">{seller.contact_name} • {seller.email}</p>
+                  </div>
+                  {seller.approval_status === 'pending' && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isMutating}
+                        onClick={() => void handleReviewSeller(seller.id, 'approved')}
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold disabled:opacity-50"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isMutating}
+                        onClick={() => void handleReviewSeller(seller.id, 'rejected')}
+                        className="px-3.5 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold disabled:opacity-50"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))}
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Payments (Live Flask Admin) */}
+      {activeTab === 'payments' && isLiveAdmin && (
+        <div className="bg-white rounded-3xl border border-border shadow-card overflow-hidden">
+          <div className="p-5 border-b border-slate-100">
+            <h3 className="font-bold text-sm text-ink">Payment Records & Refunds</h3>
+            <p className="text-xs text-muted">Backed directly by Flask GET /api/v1/admin/payments</p>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {livePayments.length === 0 ? (
+              <div className="p-10 text-center text-xs text-muted">No online payment records found.</div>
+            ) : (
+              livePayments.map((payment) => (
+                <div key={payment.id} className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-ink">{payment.checkout_group}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
+                        {payment.status}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-muted mt-0.5">
+                      {payment.amount} {payment.currency} • {payment.attempts.length} attempts • {payment.refunds.length} refunds
+                    </p>
+                  </div>
+                  <span className="text-[11px] text-slate-500">{payment.created_at}</span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}

@@ -31,3 +31,13 @@
   1. Re-run `workflow_dispatch` on the previous known-good `main` commit (or swap back via Azure App Service deployment center).
   2. Do **not** run automatic destructive Alembic downgrades against populated tables (`20261031_01_banners.py` intentionally refuses automatic downgrade). Follow `DISASTER_RECOVERY.md` and `PHASE_29_OBSERVABILITY_RUNBOOK.md` if data rollback or incident triage is required.
   3. Confirm pre-launch resolution/review of `SEC-005` (`firestore.rules` `email_verified`), `SEC-006` (`backup.py` `PGPASSWORD`), and GitHub `bun.lock` removal.
+
+
+---
+
+## Phase 31–40 Deployment Gate Update (2026-12-23)
+- Verify `bun.lock` is excluded from Git commits (`package-lock.json` is authoritative).
+- Evaluate Node `24` upgrade in `ci.yml` / `android-qa-release.yml` (18 `@firebase/*` packages declare `>=24.12.0`).
+- Enable GitHub Code Scanning before expecting `codeql.yml` to pass.
+- Deploy updated `/firestore.rules` (Phase 32 `SEC-005`) via an authorized Firebase deployment window after emulator verification.
+- Provide `NEXHAAT_KEYSTORE_*`, `NEXHAAT_RELEASE_BASE_URL`, and `NEXHAAT_MEDIA_BASE_URL` before running Android release builds.

@@ -70,3 +70,11 @@
 | CI, CodeQL, dependency review, SBOM/provenance | `.github/workflows/*.yml` | Preserve all security/supply-chain workflows; fix `CI-002`, `CI-003`, `CI-004` | `SOURCE_VERIFIED` (defects recorded in `KNOWN_ISSUES.md`) |
 | Azure deployment workflows | `.github/workflows/main_nexhaat.yml`, `.github/workflows/main_nexhut.yml` | Preserve deployment capability, but add CI/approval gates (`CI-003`) | `BLOCKED_BY_CONFIGURATION` / P0 risk |
 | Firebase client configuration | `firebase-applet-config.json`, `firebase-blueprint.json`, `firestore.rules` | Preserve provisioned config; do not assume Flask identity bridge | `SOURCE_VERIFIED` |
+
+
+---
+
+## Phases 41–50 Preservation Confirmation (2026-12-23)
+
+- Preserved **100%** of existing features, NexHaat branding, 81 Flask `/api/v1` endpoints, SSR `/rider/dashboard`, React/Vite/Express auxiliary service, `package-lock.json` canonical contract, all 8 GitHub workflows (including both `main_nexhaat.yml` and `main_nexhut.yml`), all 35 Alembic migrations (`20261031_01_banners.py` untouched read-only), and Android `RELEASE_BASE_URL_REPLACE_ME` test placeholder.
+- Only additive/corrective changes made: percent-encoding `PG_SECRET` in `tests/test_backup_security.py` and adding `tests-node/portal-api-adapters.test.mjs`. Zero features deleted, disabled, mocked, or downgraded.

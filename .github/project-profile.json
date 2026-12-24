@@ -19,15 +19,51 @@
     "enabled": true,
     "noChecksPolicy": "fail",
     "checks": [
-      "python -m compileall -q app migrations tests run.py wsgi.py",
-      "python -m flask --app run.py db heads",
-      "python -m pytest -q",
-      "python -m ruff check .",
-      "npm ci",
-      "npm run lint",
-      "npm run test",
-      "npm run build",
-      "python scripts/validate_repository_structure.py --fail-on-review"
+      {
+        "name": "Byte-compile Python sources",
+        "command": ["python3", "-m", "compileall", "-q", "app", "migrations", "tests", "run.py", "wsgi.py"],
+        "timeoutSeconds": 300
+      },
+      {
+        "name": "Check Alembic migration heads",
+        "command": ["python3", "-m", "flask", "--app", "run.py", "db", "heads"],
+        "timeoutSeconds": 180
+      },
+      {
+        "name": "Run Python test suite",
+        "command": ["python3", "-m", "pytest", "-q"],
+        "timeoutSeconds": 900
+      },
+      {
+        "name": "Run Ruff lint",
+        "command": ["python3", "-m", "ruff", "check", "."],
+        "timeoutSeconds": 300
+      },
+      {
+        "name": "Install locked Node dependencies",
+        "command": ["npm", "ci"],
+        "timeoutSeconds": 600
+      },
+      {
+        "name": "Run TypeScript lint",
+        "command": ["npm", "run", "lint"],
+        "timeoutSeconds": 300
+      },
+      {
+        "name": "Run server security tests",
+        "command": ["npm", "run", "test"],
+        "timeoutSeconds": 300
+      },
+      {
+        "name": "Build web application",
+        "command": ["npm", "run", "build"],
+        "timeoutSeconds": 600
+      },
+      {
+        "name": "Validate repository structure",
+        "command": ["python3", "scripts/validate_repository_structure.py", "--fail-on-review"],
+        "timeoutSeconds": 180
+      }
     ]
   }
 }

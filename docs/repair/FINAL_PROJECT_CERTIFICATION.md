@@ -44,3 +44,11 @@
   4. Approve or reject remediation of applied migration `20261031_01_banners.py` (`DB-001`/`DB-002`), remaining `.github/` kit template files (`CI-005`), and stray root/backup files (`HYG-001`).
   5. Connect React Seller/Admin/Rider portals directly to Flask `/api/v1` (`INT-001`).
   6. Provision production PostgreSQL (`sslmode=require`), SSLCOMMERZ, Brevo, SMS, ClamAV/S3, Telegram, `GEMINI_API_KEY`, Android release keystore/URLs, and execute staging backup/restore drills.
+
+
+---
+
+## Phase 40 Certification Update (2026-12-23)
+- **Overall Verdict:** **NO-GO / CONDITIONALLY BLOCKED** (see `PHASE_40_FINAL_PRODUCTION_CERTIFICATION.md`).
+- Resolved in source: `CI-003`, `SEC-005` (rules deploy pending), `SEC-006` (Python/PG runtime verification pending), `BE-002` (APK metadata corrected), and React Seller/Admin portal live wiring (`INT-001` partially closed; Rider remains server-rendered at `/rider/dashboard`).
+- Outstanding launch blockers: GitHub Actions remote log review, Node 22 vs `@firebase/*` `>=24.12.0` decision, CodeQL repo setting enablement, Firestore rules deployment, Python/PostgreSQL CI execution, Android release keystore & origins, and staging provider verification.

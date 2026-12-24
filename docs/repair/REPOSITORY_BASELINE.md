@@ -59,3 +59,14 @@ NexHaat spans 6 distinct runtime surfaces that must not be collapsed into a sing
 - **Missing APK Binaries vs Metadata:** `/APK/status.json` (build `20261107093347`, debug-signed `VERIFIED_TESTING`, `productionSigned: false`) claims `latestApkExists: true` and `publicMirrorExists: true`, and `/public/downloads/metadata.json` references `/downloads/nexhaat.apk` and `APK/NexHaat.apk`. Neither `/APK/NexHaat.apk` nor `/public/downloads/nexhaat.apk` exists in this checkout (`BE-002`).
 - **Historical/Stray Root & Android Files (`HYG-001`):** `pytest_results.txt` (contains Windows `.pth` path), `build-log.txt`, `freebuff_final_report.md`, `android/app/build.gradle.disabled`, `android/app/build.gradle.kapt-debug-backup`, and `android/app/local.properties.debug` exist in the workspace. Preserved untouched pending hygiene review.
 - **Test File Counts:** `38` Python files in `/tests/` (including `conftest.py`), `5` Node test files in `/tests-node/`.
+
+
+---
+
+## Phases 41–50 Baseline Addendum (2026-12-23)
+
+- **Git metadata:** `.git` directory absent (`fatal: not a git repository`).
+- **Installed toolchain:** `node v22.24.0`, `npm 10.9.9`, `python3 3.11.2`.
+- **Unavailable tools:** `python`, `pip`, `pytest`, `ruff`, `flask`, `alembic`, `ruby`, `gh`, `java`, `javac`, `gradle`, `psql`, `pg_dump`, `clamscan`, Android SDK, Firestore Emulator.
+- **Root manifest/runtime notes:** `runtime.txt` declares `python-3.14` while `pyproject.toml` declares `requires-python = ">=3.11,<4.0"`. Platform-regenerated `/bun.lock` (`192,093` bytes) sits alongside canonical `/package-lock.json` and is not in `.gitignore`.
+- **Flask API inventory (static):** `81` `@*_api` route decorators across `app/api/routes/*.py`; no `/api/v1/rider/*` JSON API exists (SSR `/rider/dashboard` at `app/routes/portals.py:127`).

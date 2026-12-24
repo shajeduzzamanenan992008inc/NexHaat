@@ -58,6 +58,7 @@ wheels/
 # Node, React, Vite, TypeScript and Express
 node_modules/
 **/node_modules/
+bun.lock
 .npm/
 .pnpm-store/
 .yarn/cache/

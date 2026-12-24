@@ -36,3 +36,24 @@
 - `npm` is canonical (`package-lock.json` authoritative; keep `bun.lock` removed on GitHub).
 - Both Azure Web Apps (`nexhaat`, `nexhut`) remain active, gated on successful CI on `main`, exact CI-tested commit SHA, `Production` GitHub Environment approval, concurrency, and OIDC auth.
 - NexHaat-specific GitHub automation preserved; only verified unreferenced generic sales sheet (`PRODUCT-SALES-PAGE.md`) removed.
+
+
+---
+
+## Phase 31–40 Update (2026-12-23)
+- **Phase 31:** Fixed `.github/project-profile.json` `ci.checks` schema (`9/9` validated by `run_project_checks.py`); flagged `@firebase/*` `engines.node >=24.12.0` vs CI Node `22`; GitHub run logs `51526987149/106/247/191` marked **BLOCKED** (no `.git`/`gh`).
+- **Phase 32:** Fixed **`SEC-005`** (`firestore.rules` `email_verified == true` + `isValidId` + non-admin `role`/`isPrime`/`createdAt`/`userId` protection — source-only, NOT deployed) and **`SEC-006`** (`app/services/backup.py` password-free argv + restricted env + SSL preservation + `tests/test_backup_security.py`).
+- **Phase 33:** Wired `SellerPortalPage` and `AdminPortalPage` to real Flask `/api/v1/seller/*` and `/api/v1/admin/*` routes with preview fallback banners; made `RiderPortalPage` honest about server-rendered `/rider/dashboard`.
+- **Phase 34:** Fixed misleading APK metadata (`APK/status.json`, `APK/latest.json`, `public/downloads/metadata.json`) — binary absent in checkout, production signing unconfigured.
+- **Phase 35–40:** Completed audits & reports (`PHASE_31_*` through `PHASE_40_*`). Local checks passed (`compile_applet`, `tsc --noEmit`, Node `67/67`, `test_apk_validator.py` `9/9`, `compileall`, Alembic AST `35` / head `20261104_01`). Production verdict remains **NO-GO / CONDITIONALLY BLOCKED** on external runtime/signing/deployment gates.
+
+
+---
+
+## Phases 41–50 Update (2026-12-23) — Final Runtime Validation, CI Recovery & Go-Live Readiness
+
+- **Reports added:** `PHASE_41_BASELINE.md`, `PHASE_42_NODE_CI_RECOVERY.md`, `PHASE_43_GITHUB_ACTIONS_RECOVERY.md`, `PHASE_44_FLASK_RUNTIME_VALIDATION.md`, `PHASE_45_DATABASE_RELIABILITY.md`, `PHASE_46_SECURITY_VALIDATION.md`, `PHASE_47_FRONTEND_BACKEND_INTEGRATION.md`, `PHASE_48_ANDROID_RELEASE_READINESS.md`, `PHASE_49_REGRESSION_REPORT.md`, `PHASE_50_FINAL_PRODUCTION_CERTIFICATION.md`.
+- **Source fixes completed in Phases 41–50:**
+  - `/tests/test_backup_security.py`: percent-encoded `PG_SECRET` inside `PG_URI` via `urllib.parse.quote` (fixes broken SQLAlchemy `make_url()` round-trip).
+  - `/tests-node/portal-api-adapters.test.mjs`: added 5 unit tests covering Seller/Admin Flask `/api/v1` adapters (`CSRF`, HTTP methods, `401`/`403` propagation, payload validation).
+- **Status:** Web/Node/TypeScript/static checks PASS (`128/128` Node tests, `compile_applet`, `lint_applet`, `compileall`, `test_apk_validator` `9/9`, `8/8` workflows clean, `35` Alembic revisions single head `20261104_01`). Final production verdict remains **`NO-GO`** pending external CI/runtime/database/Firestore-deployment/Android/provider verification.

@@ -52,3 +52,11 @@
 - **Seller (`/app/api/routes/commerce.py`):** `GET /seller/dashboard`, `GET /seller/orders`, `PATCH /seller/orders/:id`, `GET /seller/orders/:id/timeline`, `GET/POST /seller/products`, `PATCH/DELETE /seller/products/:id` — **FLASK_ONLY** (`SellerPortalPage.tsx` still uses local/demo state in preview, tracked under `INT-001`).
 - **Admin (`/app/api/routes/admin.py`):** `GET /dashboard`, `GET/PATCH /users`, `GET/PATCH /sellers`, `GET/POST/PATCH/DELETE /categories`, `GET/PATCH /products`, `GET/PATCH /orders`, `GET/PATCH /reviews`, `GET /payments`, `POST /payments/:id/approve-risk`, `POST /refunds/:id/refresh`, `POST /sellers/:id/payouts` — **FLASK_ONLY** (`AdminPortalPage.tsx` still uses local/demo state in preview, tracked under `INT-001`).
 - **Note on `src/lib/authValidation.ts`:** Minimum signup password length updated from `6` to `8` (`SEC-004` fixed) to align with Flask `Config.MIN_PASSWORD_LENGTH` (`8` dev/test, `12` production) and Express (`8`).
+
+
+---
+
+## Phase 33 Portal API Matrix Addendum (2026-12-23)
+- **Seller Portal (`SellerPortalPage.tsx`):** Connected to Flask `GET /api/v1/seller/dashboard`, `GET/POST /api/v1/seller/products`, `PATCH/DELETE /api/v1/seller/products/<id>`, `GET /api/v1/seller/orders`, `PATCH /api/v1/seller/orders/<id>` (`confirmed`/`preparing`/`declined`). Preview banner shown when not signed in as a Flask seller.
+- **Admin Portal (`AdminPortalPage.tsx`):** Connected to Flask `GET /api/v1/admin/dashboard`, `GET/PATCH /api/v1/admin/products`, `GET/PATCH /api/v1/admin/sellers`, `GET /api/v1/admin/orders`, `GET /api/v1/admin/payments`. Adapters for `reviews`, `approve-risk`, and `refunds/refresh` added in `src/lib/marketplaceApi.ts`.
+- **Rider Portal (`RiderPortalPage.tsx`):** **No `/api/v1/rider/*` JSON API exists in Flask.** Preview workspace only; links directly to server-rendered Flask `/rider/dashboard` for signed-in riders.

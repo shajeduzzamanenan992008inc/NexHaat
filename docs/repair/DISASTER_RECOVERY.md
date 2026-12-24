@@ -21,3 +21,11 @@
 3. **Restore to disposable DB first:** Restore snapshot into a fresh PostgreSQL instance, verify `flask --app run.py db heads` and table counts (`users`, `orders`, `payments`, `products`, `reviews`, `banners`), and run read-only smoke queries.
 4. **Cut over & verify:** Point staging/production `DATABASE_URL` (with `sslmode=require`) to verified restored DB, start Gunicorn (`Procfile`), verify `GET /api/v1/health`, auth/CSRF, catalog, and payment reconciliation ledger before reopening traffic.
 5. **Post-incident:** Record timeline, root cause, data-loss window, and preventive fixes in `PHASE_EXECUTION_LOG.md`.
+
+
+---
+
+## Phase 32 Backup Credential Hygiene Update (2026-12-23)
+- `app/services/backup.py` (`SEC-006` fix) no longer passes the PostgreSQL connection URI or password on `pg_dump`/`psql` command lines.
+- Uses explicit `--host`, `--port`, `--username`, `--dbname` CLI flags with `PGPASSWORD` and SSL libpq environment variables (`PGSSLMODE`, `PGSSLROOTCERT`, `PGSSLCERT`, `PGSSLKEY`, `PGSSLCRL`, `PGCONNECT_TIMEOUT`, `PGOPTIONS`, `PGAPPNAME`) in a minimal restricted environment.
+- Restore drills must be executed against a disposable staging PostgreSQL database once runtime access is available.
