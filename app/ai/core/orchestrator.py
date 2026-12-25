@@ -448,7 +448,7 @@ def confirm_pending_action(raw_token: str, user) -> dict:
             status="confirmed",
         )
         return {"ok": True, "action_type": action.action_type, "message": message, "result": result}
-    except (CartError, PermissionError, ValueError) as error:
+    except (CartError, PermissionError, ValueError):
         db.session.rollback()
         return {
             "ok": False,

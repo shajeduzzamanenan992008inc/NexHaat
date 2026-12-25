@@ -369,7 +369,7 @@ def create_bulk_order_action(
     if address_id is not None:
         try:
             address_defaults = _saved_address_defaults(user, address_id)
-        except ShoppingListError as error:
+        except ShoppingListError:
             return {
                 "ok": False,
                 "code": "ADDRESS_NOT_FOUND",
@@ -521,7 +521,7 @@ def execute_bulk_order(user, payload: dict) -> dict:
             email=user.email,
             payment_method=payment_method,
         )
-    except CheckoutError as error:
+    except CheckoutError:
         db.session.rollback()
         return {
             "ok": False,
@@ -637,7 +637,7 @@ def cancel_customer_order(user, order_number: str, *, reason: str | None = None)
         cancel_order_with_refund(
             order, actor=user, reason=(reason or "Customer cancelled from assistant")[:255]
         )
-    except PaymentError as error:
+    except PaymentError:
         db.session.rollback()
         return {
             "ok": False,
