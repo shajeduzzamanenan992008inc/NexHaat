@@ -7,6 +7,7 @@ zero auto-downloads, CPU-only defaults, and bounded file/resource guards.
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
 import io
@@ -399,10 +400,8 @@ class ResourceManager:
         with self._lock:
             if self._active > 0:
                 self._active -= 1
-        try:
+        with contextlib.suppress(ValueError):
             self._sem.release()
-        except ValueError:
-            pass
 
     def snapshot(self) -> dict:
         with self._lock:

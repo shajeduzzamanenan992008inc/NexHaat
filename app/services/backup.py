@@ -1,5 +1,6 @@
 """Database size limits plus simple, verifiable backup and restore helpers."""
 
+import contextlib
 import os
 import shutil
 import sqlite3
@@ -184,10 +185,8 @@ def _pg_connection_args_and_env():
 
 
 def _unlink_quietly(path):
-    try:
+    with contextlib.suppress(OSError):
         Path(path).unlink(missing_ok=True)
-    except OSError:
-        pass
 
 
 def _pg_backup(destination):

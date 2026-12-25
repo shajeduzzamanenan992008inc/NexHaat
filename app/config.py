@@ -258,7 +258,8 @@ def validate_runtime_config(config_obj):
     if isinstance(config_obj, dict):
         getter = config_obj.get
     else:
-        getter = lambda key, default=None: getattr(config_obj, key, default)
+        def getter(key, default=None):
+            return getattr(config_obj, key, default)
 
     environment = str(getter("ENVIRONMENT", "development") or "development").lower()
     secret_key = str(getter("SECRET_KEY", "") or "")

@@ -11,6 +11,7 @@ All blueprint setup happens at import time. ``create_app`` may run many times
 from flask import Blueprint, request
 
 from .errors import ApiError, register_error_handlers
+from .routes.addresses import addresses_api
 from .routes.admin import admin_api
 from .routes.ai import ai_api
 from .routes.auth import auth_api
@@ -18,6 +19,7 @@ from .routes.banners import banners_api
 from .routes.catalog import catalog_api
 from .routes.commerce import commerce_api
 from .routes.health import health_api
+from .routes.intelligence import intelligence_api
 from .routes.notifications import notifications_api
 from .routes.support import support_api
 from .routes.wishlist import wishlist_api
@@ -50,6 +52,8 @@ api_bp.register_blueprint(notifications_api)
 api_bp.register_blueprint(wishlist_api)
 api_bp.register_blueprint(banners_api)
 api_bp.register_blueprint(support_api)
+api_bp.register_blueprint(addresses_api)
+api_bp.register_blueprint(intelligence_api)
 api_bp.register_blueprint(ai_api)
 
 

@@ -201,3 +201,20 @@ Remaining external gates require owner credentials, CI runtimes, or explicit app
 - **Verdict:** **B — IMPLEMENTED, OWNER ACTION REQUIRED** (code and pure-stdlib/Node unit tests pass cleanly; container cannot run full Flask/PostgreSQL `pytest` or host optional local neural STT/TTS/OCR/translation weights).
 - **Owner actions:** Run full `pytest`/`ruff`/PostgreSQL integration verification; manually provision optional CPU-only Whisper/Piper/Tesseract/Argos/NLLB weights if server-side offline audio/OCR/50+-language neural translation is required (verify NLLB license before commercial deployment); validate browser-native Web Speech/TTS and RTL rendering on target browsers.
 - Full details: `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`.
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+- Local implementation and targeted runtime tests pass for the additive intelligence slice; production readiness remains **NOT CERTIFIED**.
+- Owner actions required: configure authorized online AI/Maps/voice credentials; run PostgreSQL migration upgrade/downgrade verification; run full CI, frontend build/TS, Node tests, Android build/APK validation, browser E2E, ClamAV and dependency audits.
+- No production order, payment, message, deploy, or real customer action was performed. No commit/push/release.
+- Prompt verdict: **C — PARTIALLY COMPLETE** while the listed features remain missing/blocked.

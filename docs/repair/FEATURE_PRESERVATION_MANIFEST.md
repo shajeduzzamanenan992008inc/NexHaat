@@ -187,3 +187,20 @@
 - Preserved unchanged: Flask `/api/v1` marketplace authority, DB schema/migrations, Telegram bots, Android contracts, five auxiliary studio tabs, SSE events, confirmation cards, memory/history controls, NexHaat brand palette (`#0B1F3A`, `#1769FF`, `#4D91FF`, `#FF9900`, `#F85606`), frosted glass surfaces, and continuous phase animations.
 - Added strictly additive offline capabilities, voice read-aloud/stop/repeat/auto-read/speed/language selector, RTL directionality, and safe offline arithmetic/discount/phrase translation.
 - All client `/api/v1/ai/*` paths remain exclusively inside `src/lib/unifiedAiApi.ts` (`direct_marketplace_paths_outside_adapters=0`).
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+- All existing features preserved: no existing route, AI endpoint, tool, model, migration, frontend tab, Telegram bot, or Android behavior was removed or disabled.
+- New `/api/v1/intelligence/*` endpoints are additive and read-only; existing unified AI conversation/tool registry, hybrid routing, offline package, seller/admin/security tools, shopping/address services remain intact.
+- Test harness edits changed only fixture setup/seed data to match current models; no production code behavior was downgraded.
+- Missing prompt features recorded honestly in `docs/architecture/ULTIMATE_100_FEATURE_IMPLEMENTATION_REPORT.md` (#29, #40, #48, #75, #87, #94 and blocked live integrations).

@@ -77,6 +77,7 @@ from .user import (
     AppSetting,
     CustomerAddress,
     CustomerProfile,
+    CustomerSavedAddress,
     RiderProfile,
     SellerProfile,
     User,
@@ -84,7 +85,7 @@ from .user import (
 from .wishlist import WishlistItem
 
 __all__ = [
-    "AccountInvitation", "AdminLoginChallenge", "AdminProfile", "AppSetting", "AuditEvent", "AuthThrottle", "Banner", "Category", "CustomerAddress", "CustomerProfile",
+    "AccountInvitation", "AdminLoginChallenge", "AdminProfile", "AppSetting", "AuditEvent", "AuthThrottle", "Banner", "Category", "CustomerAddress", "CustomerProfile", "CustomerSavedAddress",
     "AIRequestWindow", "AIPreferences",
     "AIConversation", "AIConversationMessage", "AIUserMemory", "AIPendingAction",
     "SupportConversation", "SupportMessage",

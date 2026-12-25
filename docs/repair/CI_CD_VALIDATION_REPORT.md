@@ -50,3 +50,12 @@ Copilot frontmatter presence check: **`37` files checked, `0` errors** (YAML syn
 - `@firebase/*` packages emit `EBADENGINE` warnings requiring `node >= 24.12.0` while `ci.yml` and container run Node `22` (`v22.24.0`). Tracked as `CI-007` (P2).
 - `main_nexhaat.yml` / `main_nexhut.yml` remain on Python `3.14` matching `runtime.txt`; local container runs Python `3.11.2` (`CI-006`).
 - Broader cleanup of remaining referenced generic kit docs (`KIT-METADATA.json`, `KIT-VALIDATION-REPORT.md`, `PRODUCT-LAUNCH-CHECKLIST.md`, `licensing/COMMERCIAL-LICENSE-TEMPLATE.md`, non-used language instruction docs) deferred pending explicit owner approval.
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.

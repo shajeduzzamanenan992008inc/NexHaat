@@ -445,6 +445,85 @@ def get_order_timeline_tool(user=None, order_number="", limit=5, **_kwargs):
     )
 
 
+def navigate_marketplace_tool(user=None, destination="", **_kwargs):
+    from ..services.autonomous_shopping import resolve_navigation
+
+    result = resolve_navigation(str(destination or "").strip().lower(), user)
+    if not result.get("ok"):
+        raise ValueError(result.get("message") or "That page is not available.")
+    return result
+
+
+def track_delivery_tool(user=None, order_number="", **_kwargs):
+    from ..services.autonomous_shopping import track_delivery
+
+    result = track_delivery(user, str(order_number or "").strip()[:40])
+    if not result.get("ok"):
+        raise ValueError(result.get("message") or "Order not found.")
+    return result
+
+
+def get_saved_addresses_tool(user=None, **_kwargs):
+    from ..services.addresses import address_to_dict, list_addresses
+
+    if user is None:
+        raise ValueError("Sign in to view saved addresses.")
+    return [
+        {
+            "id": row.id,
+            "label": row.label,
+            "formatted_address": address_to_dict(row)["formatted_address"],
+            "is_default": bool(row.is_default),
+        }
+        for row in list_addresses(user)
+    ]
+
+
+def check_shopping_list_tool(text="", **_kwargs):
+    from ..services.autonomous_shopping import (
+        build_order_preview,
+        parse_shopping_list,
+        verify_shopping_items,
+    )
+
+    parsed = parse_shopping_list(str(text or "")[:2000])
+    verified = verify_shopping_items(parsed)
+    preview = build_order_preview(verified)
+    return {"items": verified, "preview": preview}
+
+
+def budget_products_tool(max_price=0, query="", min_price=None, limit=5, **_kwargs):
+    from ..services.marketplace_intelligence import budget_recommendations
+
+    return budget_recommendations(
+        Decimal(str(max_price)), query=str(query or "")[:100], min_price=min_price, limit=limit
+    )
+
+
+def cheapest_seller_tool(query="", limit=5, **_kwargs):
+    from ..services.marketplace_intelligence import cheapest_available_for_query
+
+    return cheapest_available_for_query(str(query or "")[:100], limit=limit)
+
+
+def product_alternatives_tool(product_id=0, limit=5, **_kwargs):
+    from ..services.marketplace_intelligence import product_alternatives
+
+    return product_alternatives(int(product_id), limit=limit)
+
+
+def review_sentiment_tool(slug="", **_kwargs):
+    from ..services.marketplace_intelligence import review_sentiment
+
+    return review_sentiment(str(slug or "")[:180])
+
+
+def get_watchlist_status_tool(user=None, **_kwargs):
+    from ..services.marketplace_intelligence import watchlist_status
+
+    return watchlist_status(user)
+
+
 def build_customer_tool_registry(max_tool_calls=5):
     registry = ToolRegistry(max_calls=max_tool_calls)
     registry.register("search_products", search_products_tool, scope=AI_SCOPE_CUSTOMER,
@@ -496,6 +575,44 @@ def build_customer_tool_registry(max_tool_calls=5):
     registry.register("get_review_summary_source", get_review_summary_source, scope=AI_SCOPE_CUSTOMER,
                       description="Return approved public reviews and ratings for a product.",
                       parameters={"type": "object", "properties": {"product_slug": {"type": "string", "maxLength": 180}}, "required": ["product_slug"], "additionalProperties": False})
+    registry.register("navigate_marketplace", navigate_marketplace_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Resolve an approved marketplace page route from the allowlist.",
+                      parameters={"type": "object", "properties": {"destination": {"type": "string", "maxLength": 40}}, "required": ["destination"], "additionalProperties": False})
+    registry.register("track_delivery", track_delivery_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Read the authenticated customer's real delivery record and timeline.",
+                      parameters={"type": "object", "properties": {"order_number": {"type": "string", "maxLength": 40}}, "required": ["order_number"], "additionalProperties": False})
+    registry.register("get_saved_addresses", get_saved_addresses_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="List the authenticated user's own saved delivery addresses.")
+    registry.register("check_shopping_list", check_shopping_list_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Read-only shopping list parser, stock check and preview.",
+                      parameters={"type": "object", "properties": {"text": {"type": "string", "maxLength": 2000}}, "required": ["text"], "additionalProperties": False})
+    registry.register("budget_recommendations", budget_products_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="List in-stock products whose current price fits a customer budget.",
+                      parameters={"type": "object", "properties": {
+                          "max_price": {"type": "number", "minimum": 0, "maximum": 100000000},
+                          "min_price": {"type": "number", "minimum": 0, "maximum": 100000000},
+                          "query": {"type": "string", "maxLength": 100},
+                          "limit": {"type": "integer", "minimum": 1, "maximum": 8},
+                      }, "required": ["max_price"], "additionalProperties": False})
+    registry.register("cheapest_seller", cheapest_seller_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Find the cheapest currently available verified listings for a query.",
+                      parameters={"type": "object", "properties": {
+                          "query": {"type": "string", "maxLength": 100, "minLength": 1},
+                          "limit": {"type": "integer", "minimum": 1, "maximum": 8},
+                      }, "required": ["query"], "additionalProperties": False})
+    registry.register("product_alternatives", product_alternatives_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Suggest in-stock same-category product alternatives.",
+                      parameters={"type": "object", "properties": {
+                          "product_id": {"type": "integer", "minimum": 1},
+                          "limit": {"type": "integer", "minimum": 1, "maximum": 8},
+                      }, "required": ["product_id"], "additionalProperties": False})
+    registry.register("review_sentiment_summary", review_sentiment_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Summarize approved review ratings by product slug.",
+                      parameters={"type": "object", "properties": {
+                          "slug": {"type": "string", "maxLength": 180, "minLength": 1},
+                      }, "required": ["slug"], "additionalProperties": False})
+    registry.register("get_watchlist_status", get_watchlist_status_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="Show the signed-in customer's saved products and current stock.")
     return registry
 
 
@@ -584,13 +701,10 @@ def _with_hybrid_meta(
 
 def _format_local_response(text: str, *, user, route, detected):
     """Resolve marketplace/database/FAQ requests strictly from local authoritative sources."""
-    lowered = text.lower()
     as_of = None
     shops = None
-    stock_summary = None
     orders = None
     promotions = None
-    permission_denied = False
     db_retrieval_failed = False
 
     # 1. Static verified FAQ match (EN / BN / Banglish)
@@ -665,7 +779,6 @@ def _format_local_response(text: str, *, user, route, detected):
                 ), False, True
 
             if stock_data.get("permission_denied"):
-                permission_denied = True
                 conf = evaluate_answer_confidence(
                     intent_reliability=0.9,
                     entity_resolved=True,

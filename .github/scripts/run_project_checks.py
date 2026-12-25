@@ -105,7 +105,7 @@ def detect_stacks() -> list[str]:
         "SQL / Database": {".sql"},
     }
     found: set[str] = set()
-    for current_root, directories, filenames in os.walk(ROOT):
+    for _current_root, directories, filenames in os.walk(ROOT):
         directories[:] = [name for name in directories if name not in ignored_dirs]
         # Skip irrelevant hidden directories while still scanning .github and .devcontainer.
         directories[:] = [name for name in directories if not name.startswith(".") or name in {".github", ".devcontainer"}]

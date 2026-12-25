@@ -226,3 +226,21 @@
 - True full-duplex neural voice is NOT supported (`true_full_duplex_supported: false`); browser-native `Web Speech` / `SpeechSynthesis` with barge-in stop are used client-side.
 - Optional server-side CPU models (`faster-whisper`, Piper TTS, Tesseract OCR `ben+eng`, Argos/NLLB-200) and binary document extractors (PDF/DOCX/QR) are NOT installed in this container.
 - Environment lacks `pytest`, `flask`, `sqlalchemy`, `ruff`, PostgreSQL, live AI credentials, and `.git`.
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+- **Incomplete 100-feature items:** #29 family shopping lists with explicit sharing, #40 order modification assistant, #48 hands-free shopping, #75 loyalty assistant, #87 delivery route optimization, #94 delivery cost optimization.
+- **Blocked by owner credentials:** live online AI provider, Google Maps geocoding/picker, STT/TTS providers, reverse geocoding (fails closed without `GOOGLE_MAPS_SERVER_API_KEY`).
+- **Blocked by environment / not run this pass:** PostgreSQL migration runtime, Android build/APK, frontend TypeScript/build, Node tests, browser E2E, ClamAV/dependency audits.
+- **Test isolation:** `tests/test_ai_features.py::test_customer_language_fallback_extracts_banglish_and_hindi_budget` passed 27/27 alone but failed once in a combined multi-module run, indicating shared in-process AI rate-limit/cache state across test modules.
+- **Honesty limits:** fraud/suspicious-order detection is rule-based heuristics, not proof of fraud; delivery ETA is a marked estimate without GPS; review sentiment uses approved reviews only; speech counts are browser hints, not verified offline speech models.

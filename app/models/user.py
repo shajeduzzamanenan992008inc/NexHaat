@@ -79,6 +79,10 @@ class User(UserMixin, TimestampMixin, db.Model):
         "WishlistItem", back_populates="user", cascade="all, delete-orphan",
         order_by="WishlistItem.created_at.desc()",
     )
+    saved_addresses = db.relationship(
+        "CustomerSavedAddress", back_populates="user", cascade="all, delete-orphan",
+        order_by="CustomerSavedAddress.created_at.asc(), CustomerSavedAddress.id.asc()",
+    )
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -117,6 +121,57 @@ class CustomerAddress(TimestampMixin, db.Model):
     city = db.Column(db.String(100), nullable=False)
 
     customer = db.relationship("CustomerProfile", back_populates="address")
+
+
+class CustomerSavedAddress(TimestampMixin, db.Model):
+    """Multi-address delivery book owned by one user (label, map pin, GPS).
+
+    This is additive to the single ``addresses`` profile row so existing
+    profile, checkout and historical order snapshots keep working unchanged.
+    """
+
+    __tablename__ = "customer_saved_addresses"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    label = db.Column(db.String(20), nullable=False, default="Home", server_default="Home")
+    full_name = db.Column(db.String(120), nullable=False)
+    phone = db.Column(db.String(30), nullable=False)
+    country = db.Column(db.String(80), nullable=False, default="Bangladesh", server_default="Bangladesh")
+    division = db.Column(db.String(100), nullable=True)
+    district = db.Column(db.String(100), nullable=True)
+    upazila = db.Column(db.String(100), nullable=True)
+    area = db.Column(db.String(200), nullable=True)
+    address_line = db.Column(db.Text, nullable=True)
+    postal_code = db.Column(db.String(20), nullable=True)
+    landmark = db.Column(db.String(200), nullable=True)
+    delivery_instructions = db.Column(db.String(500), nullable=True)
+    latitude = db.Column(db.Numeric(10, 7), nullable=True)
+    longitude = db.Column(db.Numeric(10, 7), nullable=True)
+    place_id = db.Column(db.String(255), nullable=True)
+    is_default = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    __table_args__ = (
+        db.CheckConstraint(
+            "label IN ('Home', 'Work', 'Other')", name="ck_saved_address_label_valid"
+        ),
+        db.CheckConstraint(
+            "(latitude IS NULL AND longitude IS NULL) OR (latitude IS NOT NULL AND longitude IS NOT NULL)",
+            name="ck_saved_address_coords_paired",
+        ),
+        db.CheckConstraint(
+            "latitude IS NULL OR (latitude >= -90 AND latitude <= 90)",
+            name="ck_saved_address_latitude_range",
+        ),
+        db.CheckConstraint(
+            "longitude IS NULL OR (longitude >= -180 AND longitude <= 180)",
+            name="ck_saved_address_longitude_range",
+        ),
+        db.Index("ix_saved_addresses_user_default", "user_id", "is_default"),
+    )
+
+    user = db.relationship("User", back_populates="saved_addresses")
 
 
 class AdminProfile(TimestampMixin, db.Model):

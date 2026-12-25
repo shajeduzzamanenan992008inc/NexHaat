@@ -22,6 +22,7 @@ from ...ai.core.orchestrator import (
     serialize_memory,
     stream_unified_chat,
 )
+from ...ai.core.permissions import AI_SCOPE_CUSTOMER
 from ...ai.offline import LANGUAGE_REGISTRY, offline_ai_orchestrator
 from ...extensions import db
 from ...models import AIConversation, AIConversationMessage, AIUserMemory
@@ -474,3 +475,203 @@ def clear_memory():
     db.session.execute(delete(AIUserMemory).where(AIUserMemory.user_id == user.id))
     db.session.commit()
     return success_response({"cleared": True}, "All saved memory cleared.")
+
+
+@ai_api.post("/ai/shopping/preview")
+def ai_shopping_preview():
+    """Parse a shopping list, verify stock, and prepare a confirmable order preview."""
+    user = _require_user()
+    payload = _json_dict()
+    text = payload.get("text") or payload.get("message") or ""
+    if not isinstance(text, str) or not text.strip():
+        raise ApiError("Send a shopping list.", "VALIDATION_ERROR", 422)
+    raw_address_id = payload.get("address_id")
+    address_id = None
+    if raw_address_id is not None:
+        if isinstance(raw_address_id, bool) or not isinstance(raw_address_id, int):
+            raise ApiError("address_id must be an integer.", "VALIDATION_ERROR", 422)
+        address_id = raw_address_id
+    from ...services.autonomous_shopping import create_bulk_order_action
+
+    result = create_bulk_order_action(
+        user,
+        text,
+        address_id=address_id,
+        customer_name=str(payload.get("customer_name") or ""),
+        phone=str(payload.get("phone") or ""),
+        address=str(payload.get("address") or ""),
+        city=str(payload.get("city") or ""),
+        payment_method=str(payload.get("payment_method") or "cod").lower(),
+    )
+    if not result.get("ok"):
+        code = result.get("code", "SHOPPING_PREVIEW_REJECTED")
+        status = 403 if code == "FORBIDDEN" else 409
+        raise ApiError(result.get("message", "Could not prepare this order."), code, status)
+    return success_response(result, result.get("message") or "Shopping preview ready.")
+
+
+@ai_api.post("/ai/navigation")
+def ai_navigation():
+    """Resolve an allowlisted marketplace route; never returns arbitrary URLs."""
+    user = current_session_user()
+    payload = _json_dict()
+    destination = str(payload.get("destination") or "").strip().lower()
+    text = str(payload.get("text") or "").strip()
+    from ...services.autonomous_shopping import navigate_from_text, resolve_navigation
+
+    result = resolve_navigation(destination, user) if destination else navigate_from_text(text, user)
+    if not result.get("ok"):
+        code = result.get("code", "UNKNOWN_ROUTE")
+        status = 403 if code == "FORBIDDEN" else 401 if code == "AUTH_REQUIRED" else 404
+        raise ApiError(result.get("message", "That page is not available."), code, status)
+    return success_response(result, f"Opening {result['label']}.")
+
+
+@ai_api.post("/ai/support/handoff")
+def ai_support_handoff():
+    """Create or queue an asynchronous human-support ticket with verified status."""
+    user = _require_user()
+    if getattr(user, "role", None) != "customer":
+        raise ApiError("Support handoff is only available to customers.", "FORBIDDEN", 403)
+    payload = _json_dict()
+    order_number = str(payload.get("order_number") or "").strip()[:40] or None
+    category = str(payload.get("category") or ("delivery" if order_number else "other")).lower()
+    issue = str(payload.get("message") or payload.get("issue") or "").strip()
+    from ...services.autonomous_shopping import request_human_support
+
+    result = request_human_support(user, issue, category=category, order_number=order_number)
+    if not result.get("ok"):
+        raise ApiError(
+            result.get("message", "Support handoff is unavailable."),
+            result.get("code", "SUPPORT_UNAVAILABLE"),
+            422,
+        )
+    return success_response(result, result.get("message") or "Support ticket queued.")
+
+
+@ai_api.get("/ai/support/status/<int:ticket_id>")
+def ai_support_status(ticket_id: int):
+    user = _require_user()
+    from ...services.autonomous_shopping import support_status
+
+    result = support_status(user, ticket_id)
+    if not result.get("ok"):
+        raise ApiError(result.get("message", "Support ticket not found."), result.get("code", "NOT_FOUND"), 404)
+    return success_response(result)
+
+
+@ai_api.post("/ai/orders/cancel")
+def ai_order_cancel_request():
+    """Stage a confirmed-cancellation request for one owned, eligible order."""
+    user = _require_user()
+    if getattr(user, "role", None) != "customer":
+        raise ApiError("Order cancellation is only available to customers.", "FORBIDDEN", 403)
+    payload = _json_dict()
+    order_number = str(payload.get("order_number") or "").strip()[:40]
+    if not order_number:
+        raise ApiError("Provide an order number.", "VALIDATION_ERROR", 422)
+    from ...models import Order
+    from ...services.autonomous_shopping import cancel_eligibility
+
+    order = db.session.scalar(
+        select(Order).where(Order.order_number == order_number, Order.user_id == user.id)
+    )
+    if order is None:
+        raise ApiError("Order not found.", "NOT_FOUND", 404)
+    eligibility = cancel_eligibility(order)
+    if not eligibility["eligible"]:
+        raise ApiError(eligibility["reason"], "NOT_ELIGIBLE", 409)
+    from ...ai.core.orchestrator import create_pending_action
+
+    pending = create_pending_action(
+        user,
+        scope=AI_SCOPE_CUSTOMER,
+        action_type="order_cancel",
+        summary=f"Cancel order {order.order_number}",
+        payload={"order_number": order.order_number,
+                 "reason": str(payload.get("reason") or "")[:255]},
+    )
+    return success_response(
+        {"order_number": order.order_number, "pending_action": pending,
+         "message": "Confirm to cancel this order."},
+        "Confirmation required to cancel this order.",
+    )
+
+
+@ai_api.post("/ai/orders/reorder")
+def ai_order_reorder():
+    user = _require_user()
+    if getattr(user, "role", None) != "customer":
+        raise ApiError("Reordering is only available to customers.", "FORBIDDEN", 403)
+    payload = _json_dict()
+    order_number = str(payload.get("order_number") or "").strip()[:40]
+    if not order_number:
+        raise ApiError("Provide an order number.", "VALIDATION_ERROR", 422)
+    from ...services.autonomous_shopping import reorder_customer_order
+
+    result = reorder_customer_order(user, order_number)
+    if not result.get("ok"):
+        raise ApiError(result.get("message", "Order not found."), result.get("code", "NOT_FOUND"), 404)
+    return success_response(result, result.get("message"))
+
+
+@ai_api.get("/ai/delivery/<order_number>")
+def ai_delivery_track(order_number: str):
+    user = current_session_user()
+    from ...services.autonomous_shopping import track_delivery
+
+    result = track_delivery(user, order_number)
+    if not result.get("ok"):
+        code = result.get("code", "NOT_FOUND")
+        status = 401 if code == "UNAUTHENTICATED" else 404
+        raise ApiError(result.get("message", "Order not found."), code, status)
+    return success_response(result)
+
+
+@ai_api.post("/ai/address/draft")
+def ai_address_draft():
+    """Turn natural-language address text into a validated, confirmable draft."""
+    user = _require_user()
+    payload = _json_dict()
+    text = str(payload.get("text") or "").strip()
+    if not text or len(text) > 1500:
+        raise ApiError("Send a short address description.", "VALIDATION_ERROR", 422)
+    from ...services.addresses import AddressError, parse_natural_address, validate_address_payload
+
+    parsed = parse_natural_address(text, user=user)
+    draft = dict(parsed)
+    if payload.get("full_name"):
+        draft["full_name"] = str(payload.get("full_name")).strip()[:120]
+    if payload.get("phone"):
+        draft["phone"] = str(payload.get("phone")).strip()[:30]
+    if payload.get("label"):
+        draft["label"] = str(payload.get("label")).strip()[:20]
+    missing = []
+    if not (draft.get("full_name") or "").strip():
+        missing.append("full_name")
+    if not (draft.get("phone") or "").strip():
+        missing.append("phone")
+    if not (draft.get("address_line") or "").strip():
+        missing.append("address_line")
+    if missing:
+        return success_response(
+            {"requires_clarification": True, "missing_fields": missing, "draft": draft},
+            "More details are needed before this address can be saved.",
+        )
+    try:
+        cleaned = validate_address_payload(draft)
+    except AddressError as error:
+        raise ApiError(str(error), "VALIDATION_ERROR", 422) from error
+    from ...ai.core.orchestrator import create_pending_action
+
+    pending = create_pending_action(
+        user,
+        scope=AI_SCOPE_CUSTOMER,
+        action_type="address_save",
+        summary=f"Save {cleaned['label']} address",
+        payload=cleaned,
+    )
+    return success_response(
+        {"requires_confirmation": True, "draft": cleaned, "pending_action": pending},
+        "Review and confirm to save this address.",
+    )

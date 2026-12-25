@@ -252,3 +252,21 @@
 3. Created `src/lib/offlineLanguageRegistry.ts`, `src/lib/offlineVoice.ts`, and `src/lib/offlineLanguageRegistry.test.ts`; updated `src/lib/unifiedAiApi.ts`, `src/lib/unifiedAiEngine.ts`, `src/components/UnifiedAiChat.tsx`, and `package.json`.
 4. Created `tests/test_offline_ai_platform.py` and `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`.
 5. Verified: `py_compile` PASS, `unittest` 30/30 PASS, `npm test` 88/88 PASS, `lint_applet` PASS, `compile_applet` PASS, `validate_repository_structure.py --fail-on-review` PASS, `check_secrets.py` PASS (`confirmed_findings=0`).
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+- Reconciled existing AI/shopping/address/seller/rider capabilities before adding code (no duplicate implementations).
+- Implemented read-only marketplace intelligence service + API + 5 customer tools; added 8 integration tests.
+- Verified: `pytest tests/test_marketplace_intelligence.py tests/test_hybrid_ai_integration.py` → 11 passed; intelligence/addresses/autonomous/support → 32 passed; unified AI + admin order status → 6 passed; `test_ai_features.py` alone → 27 passed; ruff on changed files passed; compileall passed; alembic head `20261224_01`; `git diff --check` clean.
+- Observed limitation: `test_ai_features.py` language-fallback assertion failed once in a combined run (passes alone) due to shared in-process rate-limit state. Reported honestly.
+- Wrote 9 required reports and appended entries to all seven repair docs. No commit/push/deploy.

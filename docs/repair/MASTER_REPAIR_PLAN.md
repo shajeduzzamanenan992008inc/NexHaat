@@ -187,3 +187,21 @@
 - Wired `offline_ai_orchestrator` additively into `app/ai/core/orchestrator.py` and added `/api/v1/ai/offline/{languages,models,translate,analyze-text}` in `app/api/routes/ai.py`.
 - Added client modules `src/lib/offlineLanguageRegistry.ts` and `src/lib/offlineVoice.ts` and extended `src/components/UnifiedAiChat.tsx` with browser-native TTS read-aloud/stop/repeat/auto-read/speed/56-language selector, barge-in stop, RTL message rendering, and local math/discount/phrase fallback.
 - Report: `docs/architecture/ADVANCED_OFFLINE_AI_REPORT.md`. Verdict: **B — IMPLEMENTED, OWNER ACTION REQUIRED** (container lacks `pytest`/`flask`/`ruff`/PostgreSQL/optional Whisper, Piper, Tesseract, NLLB weights).
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+- Added read-only marketplace intelligence slice: `app/services/marketplace_intelligence.py`, `app/api/routes/intelligence.py` (11 endpoints under `/api/v1/intelligence/*`), 5 read-only customer tools in `app/ai/marketplace_tools.py`, and `tests/test_marketplace_intelligence.py` (8 passed).
+- Covered: budget search, cheapest available listings, same-category alternatives, product comparison, approved-review sentiment, honest delivery estimate, failed-delivery exceptions, staff-only suspicious-order rules, honest voice/text language matrix, seller low-stock alerts, watchlist status.
+- Repaired broken pytest harness fixtures in `tests/conftest.py`, `tests/test_unified_ai.py`, `tests/test_hybrid_ai_integration.py` without weakening assertions.
+- No new migration (head remains `20261224_01`); no frontend/Android changes; no commit/push/deploy.
+- Reports: `docs/architecture/ULTIMATE_100_FEATURE_IMPLEMENTATION_REPORT.md` and the 9 required prompt reports. Verdict: **C — PARTIALLY COMPLETE** (#29, #40, #48, #75, #87, #94 missing; live providers/Maps/voice blocked).

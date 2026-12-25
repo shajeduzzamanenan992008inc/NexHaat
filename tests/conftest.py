@@ -22,57 +22,32 @@ def client(app):
 
 
 @pytest.fixture
-def customer_user(tmp_path):
-    """Create a deterministic customer user via SQLite test DB.
+def customer_user(app):
+    """Create a deterministic customer user in the test database."""
+    from app.models import CustomerProfile, User
 
-    The route layer authenticates against the real Flask-SQLAlchemy session,
-    so we insert directly into the models used by /api/v1/auth/login.
-    """
-    from app import create_app
-    from app.config import TestingConfig
-    from app.extensions import db
-    from app.models.user import User
-
-    app = create_app(TestingConfig)
-    with app.app_context():
-        user = User(
-            email="customer@nexhaat.test",
-            password_hash="$2b$12$examplehashplaceholder",
-            full_name="Test Customer",
-            role="customer",
-            is_active=True,
-            email_verified=True,
-        )
-        db.session.add(user)
-        db.session.commit()
-        db.session.refresh(user)
-        return user
+    user = User(email="customer@nexhaat.test", role="customer", is_active=True)
+    user.set_password("Password123!")
+    user.customer_profile = CustomerProfile(full_name="Test Customer", phone="01712345678")
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
 @pytest.fixture
-def second_customer_user(tmp_path):
+def second_customer_user(app):
     """Second customer user for isolation tests."""
-    from app import create_app
-    from app.config import TestingConfig
-    from app.extensions import db
-    from app.models.user import User
+    from app.models import CustomerProfile, User
 
-    app = create_app(TestingConfig)
-    with app.app_context():
-        user = User(
-            email="customer2@nexhaat.test",
-            password_hash="$2b$12$examplehashplaceholder",
-            full_name="Second Customer",
-            role="customer",
-            is_active=True,
-            email_verified=True,
-        )
-        db.session.add(user)
-        db.session.commit()
-        db.session.refresh(user)
-        return user
+    user = User(email="customer2@nexhaat.test", role="customer", is_active=True)
+    user.set_password("Password123!")
+    user.customer_profile = CustomerProfile(full_name="Second Customer", phone="01712345679")
+    db.session.add(user)
+    db.session.commit()
+    return user
 
 
+@pytest.fixture
 def login_admin(monkeypatch):
     """Complete the Admin OTP flow with a deterministic test code."""
     monkeypatch.setattr("app.routes.auth.queue_admin_login_code", lambda *args, **kwargs: None)

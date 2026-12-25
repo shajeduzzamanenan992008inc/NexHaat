@@ -319,3 +319,26 @@
 - `python3 scripts/validate_repository_structure.py --fail-on-review`: **PASS** (`direct_marketplace_paths_outside_adapters=0`)
 - `python3 scripts/check_secrets.py`: **PASS** (`confirmed_findings=0`)
 - `pytest`, `ruff`, `flask`, PostgreSQL, optional Whisper/Piper/Tesseract/NLLB checks: **BLOCKED** (not installed in container)
+
+---
+
+## 2026-12-24 — Autonomous Marketplace AI + Smart Address (additive)
+
+- Added saved-address book (`customer_saved_addresses`, migration `20261224_01`) with owner-scoped CRUD/API and natural-language parsing; Google Maps geocoding fails closed when unconfigured (status B: owner credentials required).
+- Added autonomous shopping engines (list parsing, stock verification, order preview, one-YES confirmation via single-use `AIPendingAction`, order cancel/reorder, delivery tracking, navigation allowlist, honest asynchronous human-support handoff).
+- Tests: `tests/test_addresses_api.py` + `tests/test_autonomous_shopping.py` (17 passed). Existing suites 53 passed (1 pre-existing conftest `login_admin` fixture error in `tests/test_orders.py`).
+- Reports: `docs/architecture/AUTONOMOUS_MARKETPLACE_AI_REPORT.md`, `docs/architecture/SMART_ADDRESS_AI_LOCATION_REPORT.md`.
+
+---
+
+## 2026-12-24 — Ultimate 100-Feature Offline-First AI Slice (append-only)
+| Suite | Result |
+|-------|--------|
+| `tests/test_marketplace_intelligence.py` | 8 passed |
+| `tests/test_marketplace_intelligence.py` + `tests/test_hybrid_ai_integration.py` | 11 passed |
+| intelligence + addresses + autonomous shopping + support | 32 passed |
+| `tests/test_unified_ai.py` + `test_orders.py::test_admin_can_change_order_status` | 6 passed |
+| offline/hybrid core/AI core/intent suites (batch) | 44 passed (plus hybrid integration 3 passed separately) |
+| `tests/test_ai_features.py` alone | 27 passed |
+| ruff changed files / compileall / alembic heads / diff check | passed / `20261224_01` / clean |
+| Full repo suite, frontend build, Node tests, Android build, PostgreSQL runtime, browser E2E | not run this pass |

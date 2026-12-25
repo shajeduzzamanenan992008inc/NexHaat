@@ -38,9 +38,17 @@ def test_ai_capabilities_and_tools_guest(client):
     assert tools.get_json()["data"]["scope"] == "customer_ai"
 
 
-def test_conversations_require_auth_and_isolate_owners(client, customer_headers, second_customer_user):
+def test_conversations_require_auth_and_isolate_owners(client, customer_headers, customer_user, second_customer_user):
+    client.post("/api/v1/auth/logout", headers=customer_headers)
     unauth = client.get("/api/v1/ai/conversations")
     assert unauth.status_code == 401
+    csrf = client.get("/api/v1/auth/csrf").get_json()["data"]["csrf_token"]
+    relogin = client.post(
+        "/api/v1/auth/login",
+        json={"email": customer_user.email, "password": "Password123!"},
+        headers={"X-CSRFToken": csrf},
+    )
+    assert relogin.status_code == 200
 
     created = client.post(
         "/api/v1/ai/conversations",

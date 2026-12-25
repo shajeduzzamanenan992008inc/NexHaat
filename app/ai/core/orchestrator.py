@@ -386,6 +386,55 @@ def confirm_pending_action(raw_token: str, user) -> dict:
                     "status": "open",
                 }
                 message = f"Support ticket {result['ticket_number']} has been created."
+        elif action.action_type == "bulk_order_confirm":
+            if getattr(user, "role", None) != "customer":
+                raise PermissionError("Orders are only available to customers.")
+            from ...services.autonomous_shopping import execute_bulk_order
+
+            outcome = execute_bulk_order(user, payload)
+            if not outcome.get("ok"):
+                action.status = "expired"
+                action.consumed_at = now
+                db.session.commit()
+                return {
+                    "ok": False,
+                    "code": outcome.get("code", "ACTION_REJECTED"),
+                    "message": outcome.get(
+                        "message", "The order preview changed. Please ask again."
+                    ),
+                }
+            result = outcome
+            message = outcome.get("message") or "Order placed."
+        elif action.action_type == "order_cancel":
+            if getattr(user, "role", None) != "customer":
+                raise PermissionError("Orders are only available to customers.")
+            from ...services.autonomous_shopping import cancel_customer_order
+
+            outcome = cancel_customer_order(
+                user,
+                str(payload.get("order_number") or ""),
+                reason=payload.get("reason") or None,
+            )
+            if not outcome.get("ok"):
+                action.status = "expired"
+                action.consumed_at = now
+                db.session.commit()
+                return {
+                    "ok": False,
+                    "code": outcome.get("code", "ACTION_REJECTED"),
+                    "message": outcome.get("message", "Cancellation was rejected."),
+                }
+            result = outcome
+            message = outcome.get("message") or "Order cancelled."
+        elif action.action_type == "address_save":
+            from ...services.addresses import AddressError, address_to_dict, create_address
+
+            try:
+                row = create_address(user, payload)
+            except AddressError as error:
+                raise ValueError(str(error)) from error
+            result = address_to_dict(row)
+            message = "Address saved."
         else:
             raise ValueError("Unsupported action type.")
 
