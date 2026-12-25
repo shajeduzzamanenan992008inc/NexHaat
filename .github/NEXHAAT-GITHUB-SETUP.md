@@ -100,15 +100,15 @@ Expand-Archive -LiteralPath ".\NexHaat-MEGA-ULTRA-GitHub-System.zip" -Destinatio
   severity or higher.
 
 ### Azure Production deployment
-- The old independent push-to-production behavior has been replaced.
-- Automatic deployment runs only after a successful `CI` workflow on a `push` to
-  `main`.
-- It checks out the exact commit associated with the successful CI run.
-- It repeats production build/test checks before packaging.
-- It uses a GitHub Environment named `production`, deployment concurrency, short-lived
+- On a `push` to `main`, `CI` builds the deployment artifact after the Python
+  matrix, Node checks, and repository structure checks pass.
+- Automatic deployment runs only after that `CI` workflow succeeds on `main`. It
+  downloads the artifact for the exact CI-tested commit from the triggering
+  `workflow_run` instead of checking out or rebuilding source.
+- It uses the `Production` GitHub Environment, deployment concurrency, short-lived
   artifact retention, and OIDC authentication.
-- Manual deployment is restricted to `main` and requires typing
-  `DEPLOY-PRODUCTION`; build/test verification still runs.
+- The deployment workflow does not use `workflow_dispatch`; production deployments
+  are gated on successful `CI` runs for `main` pushes.
 
 ## CRITICAL: Azure OIDC configuration must be reviewed
 
@@ -219,10 +219,13 @@ Otherwise the SBOM and source snapshot are still generated and uploaded, but
 attestation is skipped.
 
 ### Azure workflow corrections
-- Artifact upload and download now use the same resolved source SHA for `workflow_run`
-  and manual runs, avoiding a workflow-run artifact-name mismatch.
-- Azure Login is pinned to immutable v3.1.0 and Azure Web Apps Deploy to v3.0.7.
-- The workflow remains CI-gated and checks out the exact tested commit.
+- On pushes to `main`, `ci.yml` builds the deployment artifact only after the
+  Python, Node, and structure jobs pass. `main_nexhaat.yml` downloads the artifact
+  for the exact `SOURCE_SHA` from the triggering `workflow_run` using its `run-id`.
+- Azure Login is pinned to v2.3.1 and Azure Web Apps Deploy to v3.0.8.
+- The workflow remains CI-gated, requires the `Production` Environment approval,
+  and deploys the CI-built artifact without checking out source in the privileged
+  deployment workflow.
 - Azure Environment/OIDC configuration and the actual Azure application settings
   still need validation in the owner's account.
 

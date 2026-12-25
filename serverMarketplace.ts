@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
-import { createRateLimit } from './serverSecurity.ts';
+import { rateLimit } from 'express-rate-limit';
 import {
   INITIAL_CATEGORIES,
   INITIAL_PRODUCTS,
@@ -139,8 +139,8 @@ const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const MAX_LOGIN_FAILURES = 10;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function parseCookies(header: string | undefined): Record<string, string> {
-  const cookies: Record<string, string> = {};
+function parseCookies(header: string | undefined): Map<string, string> {
+  const cookies = new Map<string, string>();
   if (!header) return cookies;
   for (const part of header.split(';')) {
     const idx = part.indexOf('=');
@@ -149,9 +149,9 @@ function parseCookies(header: string | undefined): Record<string, string> {
     const val = part.slice(idx + 1).trim();
     if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
     try {
-      cookies[key] = decodeURIComponent(val);
+      cookies.set(key, decodeURIComponent(val));
     } catch {
-      cookies[key] = val;
+      cookies.set(key, val);
     }
   }
   return cookies;
@@ -346,7 +346,7 @@ export function createMarketplaceRouter(): Router {
 
   const getActiveSession = (req: Request): LocalSession | null => {
     const cookies = parseCookies(req.headers.cookie);
-    const token = cookies[SESSION_COOKIE_NAME];
+    const token = cookies.get(SESSION_COOKIE_NAME);
     if (!token) return null;
     const session = sessions.get(token);
     if (!session) return null;
@@ -593,9 +593,12 @@ export function createMarketplaceRouter(): Router {
   });
 
   // Login endpoint
-  // codeql[js/missing-rate-limiting]
-  // lgtm[js/missing-rate-limiting]
-  router.post('/auth/login', createRateLimit(10, 60_000), (req: Request, res: Response) => {
+  const loginRateLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 10,
+    message: { error: 'Request limit reached. Please try again later.' },
+  });
+  router.post('/auth/login', loginRateLimit, (req: Request, res: Response) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEmail = sanitizeText(body.email, 255).toLowerCase();
     const password = typeof body.password === 'string' ? body.password : '';
@@ -650,7 +653,7 @@ export function createMarketplaceRouter(): Router {
   // Logout endpoint
   router.post('/auth/logout', verifyCsrfForSession, (req: Request, res: Response) => {
     const cookies = parseCookies(req.headers.cookie);
-    const token = cookies[SESSION_COOKIE_NAME];
+    const token = cookies.get(SESSION_COOKIE_NAME);
     if (token) {
       sessions.delete(token);
     }

@@ -20,7 +20,7 @@
 
 ## 2. Standard Release Sequence (Both `nexhaat` and `nexhut`)
 1. Merge reviewed PR to `main` → wait for `CI` (`tests` across Python `3.11–3.14`, `lint`, `web-build`, `structure-validation`) and `CodeQL` / `Dependency Review` / `Config Validation` to pass.
-2. `main_nexhaat.yml` and `main_nexhut.yml` trigger automatically on `workflow_run` (`CI` completed with `success` on `main`), check out the **exact `SOURCE_SHA`**, build the artifact (excluding `.git`, `.env*`, `*.pem`, `*.key`, `antenv/`), and pause at the **`Production` Environment approval gate**.
+2. `CI` packages the deployment artifact for `main` pushes after its Python, Node, and structure jobs pass. `main_nexhaat.yml` triggers automatically on `workflow_run` (`CI` completed with `success` on `main`), downloads the artifact for the exact `SOURCE_SHA` from that run (excluding `.git`, `.env*`, `*.pem`, `*.key`, `antenv/`), and pauses at the **`Production` Environment approval gate** without checking out source or rebuilding.
 3. Reviewer approves deployment after confirming backup status and migration compatibility.
 4. Post-deploy smoke verification:
    - `GET /api/v1/health` returns HTTP `200` (`{"success": true, "data": {"status": "ok"}}`).

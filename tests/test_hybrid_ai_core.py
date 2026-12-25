@@ -307,5 +307,49 @@ class SecuritySanitizationTests(unittest.TestCase):
             self.assertFalse(escalate)
 
 
+class MultiStepMatcherTests(unittest.TestCase):
+    def test_matches_supported_english_and_bangla_multi_step_cues(self):
+        for prompt in (
+            "AND THEN add rice to the cart",
+            "after that show my order history",
+            "plan my weekly groceries",
+            "build a full shopping list",
+            "give me multiple steps for Eid shopping",
+            "compare phones and create a shortlist",
+            "First check stock then place the order",
+            "আগে ভাত তারপর মাছ এবং সবজি",
+            "তারপর এক এবং",
+            "ধাপে ধাপে বলুন",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertTrue(hybrid._is_multi_step_request(prompt))
+
+    def test_requires_word_boundaries_and_ordered_terms(self):
+        for prompt in (
+            "expand then",
+            "and thenx",
+            "compare phones and createx",
+            "compare and create",
+            "first then",
+            "firstx then",
+            "first x thenx",
+            "then first",
+            "and create compare phones",
+            "তারপর এবং",
+        ):
+            with self.subTest(prompt=prompt):
+                self.assertFalse(hybrid._is_multi_step_request(prompt))
+
+    def test_handles_long_pathological_ordered_phrase_inputs(self):
+        long_inputs = (
+            "first " * 5_000 + "no match",
+            "compare " * 5_000 + "and create",
+            "তারপর " + ("শব্দ " * 5_000) + "এবং",
+        )
+        for prompt in long_inputs:
+            with self.subTest(length=len(prompt)):
+                self.assertIsInstance(hybrid._is_multi_step_request(prompt), bool)
+
+
 if __name__ == "__main__":
     unittest.main()

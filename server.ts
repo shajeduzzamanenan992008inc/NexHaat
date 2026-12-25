@@ -1,4 +1,5 @@
 import express, { type Request, type Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import http from 'http';
 import { WebSocketServer, WebSocket } from 'ws';
 import path from 'path';
@@ -1243,9 +1244,11 @@ if (!isProduction) {
 } else {
   const distPath = path.resolve(__dirname, 'dist');
   app.use(express.static(distPath));
-  // codeql[js/missing-rate-limiting]
-  // lgtm[js/missing-rate-limiting]
-  const spaFallbackRateLimit = createRateLimit(120, 60_000);
+  const spaFallbackRateLimit = rateLimit({
+    windowMs: 60_000,
+    limit: 120,
+    message: { error: 'Request limit reached. Please try again later.' },
+  });
   app.get('/{*splat}', spaFallbackRateLimit, (_req, res) => {
     res.sendFile(path.resolve(distPath, 'index.html'));
   });

@@ -61,10 +61,85 @@ _COMPLEX_REASONING_RE = re.compile(
     r"|বিস্তারিত\s*ব্যাখ্যা|কৌশল|মার্কেটিং\s*প্ল্যান|রচনা|কবিতা|লিখে\s*দাও"
 )
 
-_MULTI_STEP_RE = re.compile(
-    r"(?i)\b(and\s+then|after\s+that|compare\s+.+?\s+and\s+create|plan\s+my|build\s+a\s+full|"
-    r"first\s+.+?\s+then|multiple\s+steps)\b|তারপর\s+.+?\s+এবং|ধাপে\s+ধাপে"
+_MULTI_STEP_FIXED_PHRASES = (
+    "and then",
+    "after that",
+    "plan my",
+    "build a full",
+    "multiple steps",
 )
+_MULTI_STEP_ORDERED_PHRASES = (
+    ("compare", "and create"),
+    ("first", "then"),
+)
+
+
+def _is_word_char(char: str) -> bool:
+    return char == "_" or char.isalnum()
+
+
+def _has_word_boundaries(text: str, start: int, end: int) -> bool:
+    before_ok = start == 0 or _is_word_char(text[start - 1]) != _is_word_char(text[start])
+    after_ok = end == len(text) or _is_word_char(text[end - 1]) != _is_word_char(text[end])
+    return before_ok and after_ok
+
+
+def _contains_word_phrase(text: str, phrase: str) -> bool:
+    start = 0
+    while True:
+        index = text.find(phrase, start)
+        if index == -1:
+            return False
+        if _has_word_boundaries(text, index, index + len(phrase)):
+            return True
+        start = index + 1
+
+
+def _contains_ordered_phrase(
+    text: str, first: str, last: str, *, word_boundaries: bool = True
+) -> bool:
+    start = 0
+    first_end = -1
+    while True:
+        index = text.find(first, start)
+        if index == -1:
+            return False
+        end = index + len(first)
+        if (
+            (not word_boundaries or _has_word_boundaries(text, index, end))
+            and end < len(text)
+            and text[end] == " "
+        ):
+            first_end = end
+            break
+        start = index + 1
+
+    search_from = first_end + 3
+    position = text.find(last, search_from)
+    while position != -1:
+        end = position + len(last)
+        if text[position - 1] == " " and (
+            not word_boundaries or _has_word_boundaries(text, position, end)
+        ):
+            return True
+        position = text.find(last, position + 1)
+    return False
+
+
+def _is_multi_step_request(raw: str) -> bool:
+    text = " ".join(raw.lower().split())
+    if not text:
+        return False
+    if "ধাপে ধাপে" in text:
+        return True
+    if _contains_ordered_phrase(text, "তারপর", "এবং", word_boundaries=False):
+        return True
+    if any(_contains_word_phrase(text, phrase) for phrase in _MULTI_STEP_FIXED_PHRASES):
+        return True
+    return any(
+        _contains_ordered_phrase(text, first, last)
+        for first, last in _MULTI_STEP_ORDERED_PHRASES
+    )
 
 _EXPLICIT_AI_RE = re.compile(
     r"(?i)\b(ask\s+(?:ai|gemini|online)|use\s+(?:online|advanced)\s+ai|deep\s+think|think\s+harder)\b"
@@ -231,7 +306,7 @@ def classify_hybrid_route(
         )
 
     # Customer / Guest scope — prioritize live database queries over online AI.
-    if _MULTI_STEP_RE.search(raw) and not detected.entities.get("order_number"):
+    if _is_multi_step_request(raw) and not detected.entities.get("order_number"):
         return HybridRouteDecision(
             category=CAT_MULTI_STEP_TASK,
             language=detected.language,

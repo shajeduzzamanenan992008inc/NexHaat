@@ -40,7 +40,7 @@ SKIP_FILENAMES = frozenset({".env", ".env.local", ".env.development.local", ".en
 
 MAX_SCAN_BYTES = 2_000_000
 
-SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+CREDENTIAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("google_api_key", re.compile(r"AIza[0-9A-Za-z_\-]{30,}")),
     ("openai_or_sk_key", re.compile(r"\bsk-[A-Za-z0-9_\-]{20,}")),
     ("aws_access_key", re.compile(r"\bAKIA[0-9A-Z]{16}\b")),
@@ -70,6 +70,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
 }
 
 
+def _hash_public_firebase_key(api_key: str) -> str:
+    return hashlib.pbkdf2_hmac(
+        "sha256", api_key.encode("utf-8"), b"nexhaat-firebase-key", 100000
+    ).hex()
+
+
 def _load_public_firebase_key_hashes(root: Path) -> frozenset[str]:
     cfg_path = root / "firebase-applet-config.json"
     if not cfg_path.is_file():
@@ -78,7 +84,7 @@ def _load_public_firebase_key_hashes(root: Path) -> frozenset[str]:
         data = json.loads(cfg_path.read_text(encoding="utf-8"))
         api_key = data.get("apiKey")
         if isinstance(api_key, str) and api_key.startswith("AIza"):
-            return frozenset({hashlib.pbkdf2_hmac("sha256", api_key.encode("utf-8"), b"nexhaat-firebase-key", 100000).hex()})
+            return frozenset({_hash_public_firebase_key(api_key)})
     except (OSError, ValueError):
         return frozenset()
     return frozenset()
@@ -120,7 +126,7 @@ def scan_directory(
 
         rel_posix = rel.as_posix()
         for line_no, line in enumerate(text.splitlines(), 1):
-            for pattern_id, regex in SECRET_PATTERNS:
+            for pattern_id, regex in CREDENTIAL_PATTERNS:
                 for match in regex.finditer(line):
                     key = (rel_posix, pattern_id)
                     if key in active_allowlist:
@@ -128,7 +134,7 @@ def scan_directory(
                     elif (
                         is_dist
                         and pattern_id == "google_api_key"
-                        and hashlib.sha256(match.group(0).encode("utf-8")).hexdigest() in public_firebase_hashes
+                        and _hash_public_firebase_key(match.group(0)) in public_firebase_hashes
                     ):
                         allowlisted.append((
                             pattern_id,
@@ -158,13 +164,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"secret_scan_dist={'enabled' if args.scan_dist else 'skipped'}")
     print(f"git_history_scan={git_history_status}")
     print(f"allowlisted_hits={len(allowlisted)}")
-    # codeql[py/clear-text-logging-sensitive-data]
-    # lgtm[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no, reason in allowlisted:
         print(f"  ALLOWLISTED [{pattern_id}] {rel_posix}:{line_no} (REDACTED) — {reason}")
     print(f"confirmed_findings={len(findings)}")
-    # codeql[py/clear-text-logging-sensitive-data]
-    # lgtm[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no in findings:
         print(f"  FINDING [{pattern_id}] {rel_posix}:{line_no} (REDACTED)")
 

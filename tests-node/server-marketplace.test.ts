@@ -115,11 +115,16 @@ test('Auth: blocks privilege escalation, rejects weak/duplicate accounts, verifi
   });
   assert.equal(badLogin.status, 401);
 
-  // /auth/me succeeds with session cookie
+  // /auth/me succeeds with session cookie even when a hostile cookie key is present
   const meAuth = await fetch(`${baseUrl}/auth/me`, { headers: { Cookie: alice.cookie } });
   assert.equal(meAuth.status, 200);
   const meBody = await meAuth.json();
   assert.equal(meBody.data.email, 'alice@example.com');
+
+  const meWithProtoCookie = await fetch(`${baseUrl}/auth/me`, {
+    headers: { Cookie: `__proto__=polluted; constructor=1; prototype=2; ${alice.cookie}` },
+  });
+  assert.equal(meWithProtoCookie.status, 200);
 
   // State-changing request with cookie but missing CSRF header is rejected
   const noCsrf = await fetch(`${baseUrl}/wishlist/items`, {
@@ -451,4 +456,41 @@ test('Support tickets: validates input and persists user-scoped tickets', async 
   const otherBody = await otherListRes.json();
   assert.equal(otherBody.data.tickets.length, 0);
   assert.deepEqual(otherBody.pagination, { page: 1, limit: 20, total: 0 });
+});
+
+test('Auth: repeated login attempts are rate-limited with a safe 429 response', async () => {
+  const isolatedApp = express();
+  isolatedApp.use(express.json());
+  isolatedApp.use('/api/v1', createMarketplaceRouter());
+  const isolatedServer = isolatedApp.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => isolatedServer.once('listening', () => resolve()));
+  const address = isolatedServer.address() as AddressInfo;
+  const loginUrl = `http://127.0.0.1:${address.port}/api/v1/auth/login`;
+  try {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const response = await fetch(loginUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: `missing-${attempt}@example.com`,
+          password: 'WrongPassword!',
+        }),
+      });
+      assert.equal(response.status, 401);
+    }
+    const limited = await fetch(loginUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'missing-final@example.com', password: 'WrongPassword!' }),
+    });
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) >= 1);
+    assert.deepEqual(await limited.json(), {
+      error: 'Request limit reached. Please try again later.',
+    });
+  } finally {
+    await new Promise<void>((resolve, reject) => {
+      isolatedServer.close((error) => (error ? reject(error) : resolve()));
+    });
+  }
 });

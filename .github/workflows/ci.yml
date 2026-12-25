@@ -1,6 +1,8 @@
 # NexHaat Continuous Integration
 # Triggers on push/PR to main and feeds workflow_run gates in main_nexhaat.yml
 # and sbom-provenance.yml (workflow name MUST remain "CI").
+# On pushes to main, also builds the exact Python deployment artifact consumed by
+# the Production deployment workflow.
 # Every third-party action is pinned to a verified 40-character commit SHA.
 
 name: CI
@@ -127,3 +129,46 @@ jobs:
 
       - name: Check whitespace and conflict markers
         run: git diff --check
+
+  package:
+    name: Build main deployment artifact
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs:
+      - python
+      - node
+      - structure
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout main commit without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Create virtual environment and verify dependency install
+        run: |
+          python -m venv antenv
+          source antenv/bin/activate
+          pip install -r requirements.txt
+
+      - name: Upload artifact for deployment workflow
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-app-nexhaat-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            .
+            !antenv/
+            !.git/
+            !.env
+            !.env.*
+            !*.pem
+            !*.key

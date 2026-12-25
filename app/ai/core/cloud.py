@@ -153,8 +153,6 @@ _IMPORT_CHECK_CODE = (
 )
 
 
-# codeql[py/clear-text-logging-sensitive-data]
-# lgtm[py/clear-text-logging-sensitive-data]
 def _say(text: str) -> None:
     try:
         print(text, flush=True)
@@ -202,6 +200,11 @@ def redact_pair_code(code: str) -> str:
     if not slash:
         return raw
     return f"{prefix}{hostport}/{'<redacted>'}{sep}{fp}"
+
+
+def format_redacted_pair_code(host: str, port: int, fingerprint: str) -> str:
+    """Format the display-safe pairing code without taking the secret value."""
+    return f"{SCHEME}://{host}:{int(port)}/<redacted>#{fingerprint}"
 
 
 def secret_matches(sent: str, secret: str) -> bool:
@@ -2931,10 +2934,10 @@ def main() -> None:
     state = CloudState()
     doc, cert, key = init_link(state, args.host, args.port, rotate=args.rotate)
     if args.init or args.pair_code or args.rotate:
-        pair_code = make_pair_code(doc["host"], doc["port"], doc["secret"], doc["fingerprint"])
+        redacted_pair_code = format_redacted_pair_code(doc["host"], doc["port"], doc["fingerprint"])
         _say("\nPairing code — paste it into OMEGA NEXUS PRIME on your computer:\n"
              "  ⚙ → PLUGIN SETTINGS → CLOUD AGENT → Pairing code\n\n"
-             f"  {redact_pair_code(pair_code)}\n\n"
+             f"  {redacted_pair_code}\n\n"
              "Treat it like a password: anyone holding it can talk to this server.")
         if args.rotate:
             _say("The running service accepts the new code at once and refuses the old one — "
