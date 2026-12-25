@@ -172,6 +172,9 @@ jobs:
     name: Android Unit Tests, Lint, Debug APK & R8 Release Verification
     runs-on: ubuntu-26.04
     timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: android
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

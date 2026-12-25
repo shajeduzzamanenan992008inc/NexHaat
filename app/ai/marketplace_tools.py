@@ -37,6 +37,7 @@ from .core.hybrid import (
     CAT_GENERAL_KNOWLEDGE,
     CAT_ORDER_QUERY,
     CAT_POLICY_QUERY,
+    CAT_PRODUCT_SEARCH,
     CAT_SHOP_QUERY,
     CAT_STOCK_QUERY,
     CAT_UNSUPPORTED_QUERY,
@@ -524,6 +525,18 @@ def get_watchlist_status_tool(user=None, **_kwargs):
     return watchlist_status(user)
 
 
+def legacy_ai_capability_tool(capability="", payload=None, **_kwargs):
+    from .core.legacy_bridge import run_capability
+
+    return run_capability(str(capability or "")[:64], payload if payload is not None else {})
+
+
+def legacy_ai_capabilities_tool(**_kwargs):
+    from .core.legacy_bridge import capability_catalog
+
+    return capability_catalog()
+
+
 def build_customer_tool_registry(max_tool_calls=5):
     registry = ToolRegistry(max_calls=max_tool_calls)
     registry.register("search_products", search_products_tool, scope=AI_SCOPE_CUSTOMER,
@@ -613,6 +626,27 @@ def build_customer_tool_registry(max_tool_calls=5):
                       }, "required": ["slug"], "additionalProperties": False})
     registry.register("get_watchlist_status", get_watchlist_status_tool, scope=AI_SCOPE_CUSTOMER,
                       description="Show the signed-in customer's saved products and current stock.")
+    registry.register("legacy_ai_capabilities", legacy_ai_capabilities_tool, scope=AI_SCOPE_CUSTOMER,
+                      description="List connected legacy AI reasoning capabilities and their input schemas.")
+    registry.register("legacy_ai_capability", legacy_ai_capability_tool, scope=AI_SCOPE_CUSTOMER,
+                      description=(
+                          "Run one read-only legacy AI capability (task planning, hypothesis inference, "
+                          "quantitative solve/verify, knowledge index search/audit) with bounded input."
+                      ),
+                      parameters={"type": "object", "properties": {
+                          "capability": {
+                              "type": "string",
+                              "enum": [
+                                  "plan_tasks",
+                                  "infer_hypotheses",
+                                  "solve_quantitative",
+                                  "verify_quantitative",
+                                  "search_knowledge_index",
+                                  "audit_knowledge_index",
+                              ],
+                          },
+                          "payload": {"type": "object"},
+                      }, "required": ["capability"], "additionalProperties": False})
     return registry
 
 
@@ -1219,7 +1253,11 @@ def handle_marketplace_ai_query(prompt: str, *, user=None, channel="web", contex
     # Step 2: Store safe public local answers in TTL cache; never cache live stock/order/cart.
     if not should_escalate:
         local_result["escalation_reason"] = reason
-        if cache_key and cache_ttl > 0 and not permission_denied and not db_retrieval_failed and local_result.get("ok"):
+        # Empty product-search answers must not be cached: a new product can be added at any time
+        # and a stale "no products" response would hide it for the TTL window.
+        empty_product_search = route.category == CAT_PRODUCT_SEARCH and not local_result.get("products")
+        if (cache_key and cache_ttl > 0 and not permission_denied and not db_retrieval_failed
+                and local_result.get("ok") and not empty_product_search):
             hybrid_cache.set(cache_key, local_result, category=route.category)
         return local_result
 

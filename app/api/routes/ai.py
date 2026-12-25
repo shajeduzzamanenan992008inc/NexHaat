@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import selectinload
 
 from ...ai.core.credit_guard import ai_usage_metrics
+from ...ai.core.legacy_bridge import capability_catalog, legacy_ai_summary, legacy_module_catalog
 from ...ai.core.orchestrator import (
     _MAX_MEMORY_ITEMS,
     cancel_pending_action,
@@ -82,6 +83,19 @@ def ai_capabilities():
             "offline_capabilities": offline_summary,
             "languages": ["en", "bn", "banglish", "hi"],
             "tool_count": len(list_registered_tools(scope)),
+            "legacy_ai": legacy_ai_summary(),
+        }
+    )
+
+
+@ai_api.get("/ai/legacy")
+def ai_legacy_capabilities():
+    """Report connected legacy AI capabilities and the honest legacy module catalog."""
+    return success_response(
+        {
+            "capabilities": capability_catalog(),
+            "modules": legacy_module_catalog(),
+            "summary": legacy_ai_summary(),
         }
     )
 

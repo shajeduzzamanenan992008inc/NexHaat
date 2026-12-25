@@ -246,8 +246,13 @@ def test_never_passes_without_cryptographic_verification(tmp_path: Path) -> None
     """A structurally perfect APK with signature files must still not PASS here."""
     apk = build_apk(tmp_path / "structure-only.apk", include_signature=True)
     result = _validate(apk)
-    assert result.verdict == validate_apk.STATUS_BLOCKED, result.to_dict()
-    assert any(c.name == "Signature verification" and c.status == "BLOCKED" for c in result.checks)
+    # Without apksigner the signature is BLOCKED; when apksigner is installed it rejects this
+    # deliberately fake signature as FAIL. Either way it must never PASS.
+    assert result.verdict in {validate_apk.STATUS_BLOCKED, validate_apk.STATUS_FAIL}, result.to_dict()
+    assert any(
+        c.name == "Signature verification" and c.status in {validate_apk.STATUS_BLOCKED, validate_apk.STATUS_FAIL}
+        for c in result.checks
+    )
 
 
 def test_checksum_and_metadata_mismatch_fail(tmp_path: Path) -> None:
