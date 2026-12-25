@@ -190,6 +190,18 @@ def parse_pair_code(code: str) -> dict:
     return {"host": host.strip("[]"), "port": int(port), "secret": secret, "fingerprint": fp}
 
 
+def redact_pair_code(code: str) -> str:
+    raw = "".join(str(code or "").split())
+    prefix = f"{SCHEME}://"
+    if not raw.startswith(prefix):
+        return raw
+    rest, sep, fp = raw[len(prefix):].partition("#")
+    hostport, slash, _secret = rest.partition("/")
+    if not slash:
+        return raw
+    return f"{prefix}{hostport}/{'<redacted>'}{sep}{fp}"
+
+
 def secret_matches(sent: str, secret: str) -> bool:
     return hmac.compare_digest(str(sent or "").encode("utf-8"), str(secret or "").encode("utf-8"))
 
@@ -2913,9 +2925,10 @@ def main() -> None:
     state = CloudState()
     doc, cert, key = init_link(state, args.host, args.port, rotate=args.rotate)
     if args.init or args.pair_code or args.rotate:
+        pair_code = make_pair_code(doc["host"], doc["port"], doc["secret"], doc["fingerprint"])
         _say("\nPairing code — paste it into OMEGA NEXUS PRIME on your computer:\n"
              "  ⚙ → PLUGIN SETTINGS → CLOUD AGENT → Pairing code\n\n"
-             f"  {make_pair_code(doc['host'], doc['port'], doc['secret'], doc['fingerprint'])}\n\n"
+             f"  {redact_pair_code(pair_code)}\n\n"
              "Treat it like a password: anyone holding it can talk to this server.")
         if args.rotate:
             _say("The running service accepts the new code at once and refuses the old one — "
