@@ -735,7 +735,8 @@ class NetSentinel:
                     except Exception as b_err:
                         logger.debug(f"Broadcast to {b_ip} skipped: {b_err}")
 
-            logger.info(f"Wake-on-LAN magic packet transmitted to {mac_address} via {targets}:{port}")
+            masked_mac = f"****{clean_mac[-4:]}"
+            logger.info(f"Wake-on-LAN magic packet transmitted to {masked_mac} via {targets}:{port}")
             return {
                 "success": True,
                 "mac": mac_address,
