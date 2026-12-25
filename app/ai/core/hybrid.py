@@ -62,8 +62,8 @@ _COMPLEX_REASONING_RE = re.compile(
 )
 
 _MULTI_STEP_RE = re.compile(
-    r"(?i)\b(and\s+then|after\s+that|compare\s+.+\s+and\s+create|plan\s+my|build\s+a\s+full|"
-    r"first\s+.+\s+then|multiple\s+steps)\b|তারপর\s+.+\s+এবং|ধাপে\s+ধাপে"
+    r"(?i)\b(and\s+then|after\s+that|compare\s+.+?\s+and\s+create|plan\s+my|build\s+a\s+full|"
+    r"first\s+.+?\s+then|multiple\s+steps)\b|তারপর\s+.+?\s+এবং|ধাপে\s+ধাপে"
 )
 
 _EXPLICIT_AI_RE = re.compile(

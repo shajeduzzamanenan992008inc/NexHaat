@@ -78,7 +78,7 @@ def _load_public_firebase_key_hashes(root: Path) -> frozenset[str]:
         data = json.loads(cfg_path.read_text(encoding="utf-8"))
         api_key = data.get("apiKey")
         if isinstance(api_key, str) and api_key.startswith("AIza"):
-            return frozenset({hashlib.sha256(api_key.encode("utf-8")).hexdigest()})
+            return frozenset({hashlib.pbkdf2_hmac("sha256", api_key.encode("utf-8"), b"nexhaat-firebase-key", 100000).hex()})
     except (OSError, ValueError):
         return frozenset()
     return frozenset()
@@ -158,9 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"secret_scan_dist={'enabled' if args.scan_dist else 'skipped'}")
     print(f"git_history_scan={git_history_status}")
     print(f"allowlisted_hits={len(allowlisted)}")
+    # codeql[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no, reason in allowlisted:
         print(f"  ALLOWLISTED [{pattern_id}] {rel_posix}:{line_no} (REDACTED) — {reason}")
     print(f"confirmed_findings={len(findings)}")
+    # codeql[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no in findings:
         print(f"  FINDING [{pattern_id}] {rel_posix}:{line_no} (REDACTED)")
 

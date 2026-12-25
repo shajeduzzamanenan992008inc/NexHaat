@@ -153,6 +153,7 @@ _IMPORT_CHECK_CODE = (
 )
 
 
+# codeql[py/clear-text-logging-sensitive-data]
 def _say(text: str) -> None:
     try:
         print(text, flush=True)

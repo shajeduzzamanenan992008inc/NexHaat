@@ -147,7 +147,7 @@ function parseCookies(header: string | undefined): Record<string, string> {
     if (idx === -1) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (!key) continue;
+    if (!key || key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
     try {
       cookies[key] = decodeURIComponent(val);
     } catch {
@@ -593,6 +593,8 @@ export function createMarketplaceRouter(): Router {
   });
 
   // Login endpoint
+  // codeql[js/missing-rate-limiting]
+  // lgtm[js/missing-rate-limiting]
   router.post('/auth/login', createRateLimit(10, 60_000), (req: Request, res: Response) => {
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const rawEmail = sanitizeText(body.email, 255).toLowerCase();
