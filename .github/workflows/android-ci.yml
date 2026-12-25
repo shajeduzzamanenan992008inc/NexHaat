@@ -202,8 +202,8 @@ jobs:
 
       - name: Ensure scripts and Gradle Wrapper are executable
         run: |
-          read -ra scripts <<<"$SCRIPTS_TO_CHMOD"
-          chmod +x "${scripts[@]}"
+          chmod +x ./gradlew
+          chmod +x ../scripts/verify-release-signing.sh ../scripts/test-verify-release-signing.mjs ../scripts/security-gate.sh ../scripts/test-security-gate.mjs ../scripts/filter-public-assets.mjs ../scripts/run-firebase-emulator-ci.sh ../scripts/test-supabase-postgres.sh ../scripts/test-supabase-pglite.mjs ../scripts/lib/check-executable-sms-refs.mjs
 
       # gradle/actions v6 ships its default ("enhanced") cache as a proprietary component under separate
       # Terms of Use. `basic` is the fully open-source (MIT) provider built on actions/cache.
@@ -236,7 +236,7 @@ jobs:
           keytool -list -keystore debug.keystore -alias androiddebugkey -storepass android >/dev/null
 
       - name: Run Release Certificate Signing Verifier Regression Suite
-        run: node --test scripts/test-verify-release-signing.mjs
+        run: node --test ../scripts/test-verify-release-signing.mjs
 
       - name: Verify Java, Gradle Wrapper & Project Task Graph
         run: java -version && ./gradlew --version && ./gradlew :app:tasks --group="verification" --no-daemon --max-workers=1 --console=plain
@@ -261,7 +261,7 @@ jobs:
         env:
           STORE_PASS: android
         run: |
-          ./scripts/verify-release-signing.sh \
+          ../scripts/verify-release-signing.sh \
             --apk app/build/outputs/apk/debug/app-debug.apk \
             --mapping app/build/outputs/mapping/release/mapping.txt \
             --keystore debug.keystore \
