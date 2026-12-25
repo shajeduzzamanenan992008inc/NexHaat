@@ -23,7 +23,7 @@ from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import psutil
 
-from core.mem_reduct import MemReductEngine
+from app.ai.core.mem_reduct import MemReductEngine
 
 logger = logging.getLogger("GameSentinel")
 

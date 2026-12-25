@@ -634,7 +634,7 @@ def _fold(text: str) -> str:
     """Same reduction core/appidentity uses for application names — imported
     lazily so this module keeps working if that one is ever absent."""
     try:
-        from core.appidentity import fold
+        from app.ai.core.appidentity import fold
         return fold(text)
     except Exception:
         return "".join(c for c in str(text or "").lower() if c.isalnum())

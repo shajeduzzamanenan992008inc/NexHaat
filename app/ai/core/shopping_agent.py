@@ -27,7 +27,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 logger = logging.getLogger("shopping_agent")
 logger.setLevel(logging.INFO)
@@ -380,7 +380,7 @@ class ShoppingAgent:
         )
 
         try:
-            from core.intelligence import transport
+            from app.ai.core.intelligence import transport
             compact = json.dumps(items_payload, indent=2)
             data = transport.as_json(
                 f"User Search: {query}\n\nRetrieved Products:\n{compact}",

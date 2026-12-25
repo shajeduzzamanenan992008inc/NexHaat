@@ -47,7 +47,7 @@ def ensure(player=None):
         if player is not None:
             _player = player
         if _engine is None:
-            from core.tasks.engine import TaskEngine
+            from app.ai.core.tasks.engine import TaskEngine
             _engine = TaskEngine(tasks_dir(), reports_dir(), [agents_dir()],
                                  notify=_notify, max_parallel=_max_parallel())
         return _engine
@@ -89,7 +89,7 @@ def _notify(event: str, task: dict | None, text: str) -> None:
             body += f"\n\n— Full report: {report}"
         _call("show_content", "BACKGROUND TASK", body[:4000])
         if deliver == "voice":
-            from core import outcome
+            from app.ai.core import outcome
             _call("request_say",
                   "[BACKGROUND TASK FINISHED] A task the user gave you earlier is done: "
                   f"'{(task.get('task') or '')[:200]}'. Tell the user in one or two sentences "

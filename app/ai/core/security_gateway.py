@@ -54,7 +54,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 POLICY_PATH = BASE_DIR / "config" / "security_policy.json"
@@ -920,17 +920,17 @@ def set_emergency_stop(active: bool, *, actor: str, reason: str = "") -> Dict[st
 def _stop_active_work() -> None:
     """Best-effort cancellation after the durable latch already blocks new work."""
     try:
-        from core.intelligence.orchestrator import orchestrator
+        from app.ai.core.intelligence.orchestrator import orchestrator
         orchestrator.emergency_stop()
     except Exception:
         pass
     try:
-        from core.tasks.engine import emergency_stop_all
+        from app.ai.core.tasks.engine import emergency_stop_all
         emergency_stop_all()
     except Exception:
         pass
     try:
-        from core.live_voice_engine import LiveVoiceEngine
+        from app.ai.core.live_voice_engine import LiveVoiceEngine
         engine = LiveVoiceEngine._instance
         if engine is not None:
             engine.trigger_interruption(source="global_emergency_stop")

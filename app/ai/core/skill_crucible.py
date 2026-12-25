@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import urlsplit
 
-from core.safe_http import SafeHttpError, validate_url_syntax
+from app.ai.core.safe_http import SafeHttpError, validate_url_syntax
 
 logger = logging.getLogger("SkillCrucible")
 

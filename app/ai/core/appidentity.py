@@ -56,7 +56,7 @@ import unicodedata
 from dataclasses import dataclass, field
 from typing import Optional
 
-from core.lazyimport import LazyModule, installed
+from app.ai.core.lazyimport import LazyModule, installed
 
 _PSUTIL = installed("psutil")
 psutil = LazyModule("psutil")

@@ -24,8 +24,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from core import security_gateway
-from core.user_paths import get_user_data_dir
+from app.ai.core import security_gateway
+from app.ai.core.user_paths import get_user_data_dir
 
 DEFAULT_LAB_ROOT = get_user_data_dir() / "evolution" / "lab"
 MAX_FILE_BYTES = 1024 * 1024
@@ -228,7 +228,7 @@ class DevelopmentLab:
                 syntax_errors.append({"file": rel, "issue": f"{exc.msg} (line {exc.lineno})"})
                 continue
             try:
-                from core.skill_crucible import SkillCrucible
+                from app.ai.core.skill_crucible import SkillCrucible
 
                 # ``scan_source`` applies the same banned-pattern and network
                 # policy as forged skills, without requiring an ``execute``

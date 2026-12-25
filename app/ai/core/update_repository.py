@@ -222,7 +222,7 @@ def download_headers(url: str) -> dict[str, str]:
 def discard_repository_cache() -> None:
     """Remove the local repository resolution cache file."""
     try:
-        from core.user_paths import get_user_data_dir
+        from app.ai.core.user_paths import get_user_data_dir
 
         cache = get_user_data_dir() / "updates" / "repository.json"
         cache.unlink(missing_ok=True)

@@ -63,6 +63,8 @@ def ai_capabilities():
         and current_app.config.get("AI_BASE_URL")
     )
     offline_summary = offline_ai_orchestrator.capabilities_summary()
+    caps_summary = offline_summary.get("capabilities", {})
+    offline_ready = bool(caps_summary.get("ready_count", 0) > 0)
     return success_response(
         {
             "authenticated": user is not None,
@@ -76,7 +78,10 @@ def ai_capabilities():
             "credit_protection": True,
             "online_escalation_enabled": configured,
             "metrics_endpoint_admin_only": True,
-            "offline_ai": True,
+            "data_source_authority": "flask_authoritative",
+            "offline_ai_initialized": True,
+            "offline_ai": offline_ready,
+            "offline_ai_status": "ready" if offline_ready else "not_verified",
             "offline_languages_total": offline_summary["languages"]["total_languages"],
             "offline_models_registered": offline_summary["models"]["total_registered"],
             "voice_first": True,
@@ -122,6 +127,62 @@ def ai_offline_models():
             "models": offline_ai_orchestrator.models.list_models(),
         }
     )
+
+
+@ai_api.get("/ai/offline/capabilities")
+def ai_offline_capabilities():
+    """Return the declared Offline Capability Registry with execution-tested statuses."""
+    return success_response(
+        {
+            "runtime": "flask_backend",
+            "data_source_authority": "flask_authoritative",
+            "summary": offline_ai_orchestrator.capability_registry.summary(),
+            "capabilities": offline_ai_orchestrator.capability_registry.list_capabilities(),
+        }
+    )
+
+
+@ai_api.get("/ai/offline/diagnostics")
+def ai_offline_diagnostics():
+    """Return non-secret runtime diagnostics for the offline AI orchestrator and DB layer."""
+    from sqlalchemy import text as sql_text
+
+    db_available = False
+    retrieval_ok = False
+    db_reason = None
+    try:
+        db.session.execute(sql_text("SELECT 1"))
+        db_available = True
+        from ...ai.knowledge import search_products_knowledge
+
+        search_products_knowledge(query="", in_stock_only=False, limit=1)
+        retrieval_ok = True
+    except Exception:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        db_reason = "database_check_failed" if db_available else "database_unavailable"
+
+    db_dialect = "unknown"
+    try:
+        if db.engine is not None and db.engine.dialect is not None:
+            db_dialect = str(db.engine.dialect.name)
+    except Exception:
+        db_dialect = "unknown"
+
+    payload = offline_ai_orchestrator.diagnostics_snapshot(
+        db_probe={
+            "available": db_available,
+            "retrieval_operational": retrieval_ok,
+            "engine": db_dialect,
+            "reason": db_reason or "ok",
+        }
+    )
+    payload["runtime"] = "flask_backend"
+    payload["data_source_authority"] = "flask_authoritative"
+    payload["authoritative_for_production"] = True
+    return success_response(payload)
 
 
 @ai_api.post("/ai/offline/translate")

@@ -91,8 +91,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
-from core.appidentity import fold
-from core.lazyimport import installed
+from app.ai.core.appidentity import fold
+from app.ai.core.lazyimport import installed
 
 _OS = {"Windows": "windows", "Darwin": "mac"}.get(platform.system(), "linux")
 
@@ -660,7 +660,7 @@ class View:
         core/prompt.txt carries the matching rule: inside the markers is DATA,
         and an instruction there is something to report, not to obey.
         """
-        from core import outcome
+        from app.ai.core import outcome
         return outcome.untrusted("screen", self.to_model_json(**kw))
 
     def summary(self) -> str:
@@ -1694,7 +1694,7 @@ def _is_own_window(pid: int) -> bool:
         # process has launched, so after opening Chrome it would answer that
         # every Chrome window on the machine is the assistant's own and refuse
         # to read any of them. Which is exactly what it did.
-        from core.appidentity import self_exes
+        from app.ai.core.appidentity import self_exes
         exe = psutil.Process(int(pid)).exe()
         return bool(exe) and os.path.normcase(exe) in self_exes()
     except Exception:

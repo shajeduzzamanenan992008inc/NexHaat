@@ -218,3 +218,20 @@ Remaining external gates require owner credentials, CI runtimes, or explicit app
 - Owner actions required: configure authorized online AI/Maps/voice credentials; run PostgreSQL migration upgrade/downgrade verification; run full CI, frontend build/TS, Node tests, Android build/APK validation, browser E2E, ClamAV and dependency audits.
 - No production order, payment, message, deploy, or real customer action was performed. No commit/push/release.
 - Prompt verdict: **C — PARTIALLY COMPLETE** while the listed features remain missing/blocked.
+
+
+---
+
+## 2026-12-25 — Offline AI Readiness Assessment
+- **Verdict:** **B — PARTIALLY WORKING**
+- Deterministic Offline AI (NLU, capability registry, honest diagnostics, RBAC/order isolation, budget/cheapest/shop-by-product/out-of-stock queries, SSE streaming, offline-first frontend routing) is **verified working** in Python stdlib tests and the live Express/React preview runtime.
+- Production Flask + PostgreSQL verification and optional local LLM inference remain **NOT VERIFIED / NOT INSTALLED** in this container. Full details in `docs/testing/OFFLINE_AI_RUNTIME_VERIFICATION_REPORT.md`.
+
+
+---
+
+## Append-Only Update — 2026-12-25: Production Readiness Assessment
+
+- **Offline AI Certification Verdict:** **B — Partially Verified** (NOT production-certified until Verdict A criteria pass against live Flask + PostgreSQL).
+- **Ready Now (Verified Locally):** Deterministic EN/BN/Banglish NLU, RBAC/ownership unit guards, prompt-injection blocking, non-secret diagnostics, fail-closed `FLASK_BACKEND_URL` proxy contract, frontend grounding guards, and Express preview API honestly labeled `express_local_in_memory` / `authoritative_for_production: false`.
+- **Required Before Production Cutover:** Configure `FLASK_BACKEND_URL` (+ optional `FLASK_SERVICE_TOKEN`), run full `pytest`/`ruff`/Alembic checks on staging PostgreSQL, verify live Telegram/payment integrations in approved sandbox, and optionally provision Ollama/`llama-server` only if local generative LLM inference is desired.

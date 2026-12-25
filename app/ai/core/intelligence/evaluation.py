@@ -89,7 +89,7 @@ class EvaluationLedger:
 
     def __init__(self, path: str | Path | None = None):
         if path is None:
-            from core.user_paths import get_user_data_dir
+            from app.ai.core.user_paths import get_user_data_dir
             path = get_user_data_dir() / "intelligence" / "task_evaluations.jsonl"
         self.path = Path(path)
 

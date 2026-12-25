@@ -255,7 +255,7 @@ def _spread_pick(items: list, n: int) -> list:
 
 def _debrief_llm(name: str, transcript: list[dict], n_photo: int) -> str:
     try:
-        from core.intelligence import transport
+        from app.ai.core.intelligence import transport
         blob = "\n".join(f"- {s['text'][:200]}" for s in transcript[:40])
         if not blob.strip():
             return ""
@@ -273,7 +273,7 @@ def _debrief_llm(name: str, transcript: list[dict], n_photo: int) -> str:
 def _notion_save(name: str, summary: str, highlights: list[str],
                  transcript: list[dict], photos: list[Path]) -> str:
     try:
-        from core.notion_db import NClient, configured, get_notion_config, \
+        from app.ai.core.notion_db import NClient, configured, get_notion_config, \
             _title, _date, text_blocks
         ok, _ = configured()
         if not ok:

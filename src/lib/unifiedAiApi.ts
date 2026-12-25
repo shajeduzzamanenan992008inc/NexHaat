@@ -80,6 +80,9 @@ export interface StreamHandlers {
     confidence?: number;
     confidence_tier?: 'high' | 'medium' | 'low';
     escalated_to_online?: boolean;
+    should_escalate?: boolean;
+    capability_id?: string;
+    runtime?: string;
     cache_hit?: boolean;
     deduplicated?: boolean;
     data_freshness?: string;

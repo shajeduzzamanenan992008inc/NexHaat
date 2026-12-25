@@ -158,6 +158,85 @@ class LocalModelRegistry:
     def list_models(self) -> list[dict]:
         return [m.to_public_dict() for m in self._models]
 
+    def probe_local_llm_runtime(self, *, timeout_seconds: float = 0.35) -> dict:
+        """Honest, non-secret probe for optional local GGUF or Ollama runtimes.
+
+        Never auto-downloads models, never executes arbitrary binaries, and never
+        exposes server filesystem paths in its returned payload.
+        """
+        import os
+        import urllib.request
+        from pathlib import Path
+
+        repo_root = Path(__file__).resolve().parents[3]
+        env_model = os.environ.get("NEXHAAT_LOCAL_LLM_MODEL_PATH", "").strip()
+        env_bin = os.environ.get("NEXHAAT_LOCAL_LLM_BIN", "").strip()
+        model_candidates = [
+            Path(env_model) if env_model else None,
+            repo_root / "models" / "LFM2.5-2.6B-QAD-Q4_0.gguf",
+        ]
+        models_dir = repo_root / "models"
+        gguf_found = any(p is not None and p.is_file() for p in model_candidates)
+        if not gguf_found and models_dir.is_dir():
+            gguf_found = any(models_dir.glob("*.gguf"))
+
+        bin_candidates = [
+            Path(env_bin) if env_bin else None,
+            repo_root / "bin" / "llama" / "llama-server",
+            repo_root / "bin" / "llama" / "llama-server.exe",
+        ]
+        llama_bin_found = any(p is not None and p.is_file() for p in bin_candidates)
+
+        ollama_host = os.environ.get("OLLAMA_HOST", "").strip()
+        ollama_reachable = False
+        ollama_models_count = 0
+        if ollama_host:
+            safe_host = ollama_host.rstrip("/")
+            if safe_host.startswith(("http://127.0.0.1", "http://localhost")):
+                try:
+                    req = urllib.request.Request(f"{safe_host}/api/tags", method="GET")
+                    with urllib.request.urlopen(req, timeout=max(0.1, min(timeout_seconds, 1.5))) as resp:
+                        if 200 <= resp.status < 300:
+                            payload = json.loads(resp.read(65536).decode("utf-8", errors="ignore"))
+                            models = payload.get("models") if isinstance(payload, dict) else []
+                            if isinstance(models, list):
+                                ollama_models_count = len(models)
+                                ollama_reachable = True
+                except Exception:
+                    ollama_reachable = False
+
+        available = bool((gguf_found and llama_bin_found) or (ollama_reachable and ollama_models_count > 0))
+        if available:
+            provider = "ollama" if (ollama_reachable and ollama_models_count > 0) else "llama_cpp_local"
+            reason = "local_llm_runtime_detected"
+        elif gguf_found and not llama_bin_found:
+            provider = "none"
+            reason = "model_file_found_but_inference_binary_missing"
+        elif llama_bin_found and not gguf_found:
+            provider = "none"
+            reason = "inference_binary_found_but_model_file_missing"
+        elif ollama_reachable and ollama_models_count == 0:
+            provider = "none"
+            reason = "ollama_reachable_no_models_installed"
+        else:
+            provider = "none"
+            reason = "no_local_llm_model_installed"
+
+        return {
+            "available": available,
+            "provider": provider,
+            "gguf_model_present": gguf_found,
+            "llama_server_binary_present": llama_bin_found,
+            "dependency_available": bool(llama_bin_found or ollama_reachable),
+            "model_loaded": False,
+            "inference_verified": False,
+            "ollama_configured": bool(ollama_host),
+            "ollama_reachable": ollama_reachable,
+            "ollama_models_count": ollama_models_count,
+            "auto_download": False,
+            "reason": reason,
+        }
+
     def summary(self) -> dict:
         counts: dict[str, int] = {}
         for m in self._models:
@@ -167,6 +246,250 @@ class LocalModelRegistry:
             "counts": counts,
             "gpu_required": False,
             "auto_download_enabled": False,
+            "local_llm": self.probe_local_llm_runtime(),
+        }
+
+
+@dataclass
+class OfflineCapabilitySpec:
+    """Declared metadata and live health state for one offline AI capability."""
+
+    capability_id: str
+    description: str
+    supported_intents: tuple[str, ...]
+    required_db_models: tuple[str, ...]
+    required_dependencies: tuple[str, ...]
+    required_local_models: tuple[str, ...]
+    auth_required: bool
+    permission_requirements: tuple[str, ...]
+    timeout_seconds: float
+    mechanism: str = "deterministic"  # "deterministic" | "local_llm" | "hybrid_policy"
+    test_status: str = "not_tested"  # "not_tested" | "passed" | "failed"
+    availability_status: str = "not_verified"  # "ready" | "degraded" | "unavailable" | "not_verified"
+    last_success_at: str | None = None
+    last_failure_at: str | None = None
+    last_failure_reason: str | None = None
+    execution_count: int = 0
+    failure_count: int = 0
+
+    def to_public_dict(self) -> dict:
+        # Never report "ready" unless an actual execution test has passed.
+        effective_status = self.availability_status
+        if effective_status == "ready" and self.test_status != "passed":
+            effective_status = "not_verified"
+        return {
+            "capability_id": self.capability_id,
+            "description": self.description,
+            "mechanism": self.mechanism,
+            "supported_intents": list(self.supported_intents),
+            "required_db_models": list(self.required_db_models),
+            "required_dependencies": list(self.required_dependencies),
+            "required_local_models": list(self.required_local_models),
+            "auth_required": self.auth_required,
+            "permission_requirements": list(self.permission_requirements),
+            "timeout_seconds": self.timeout_seconds,
+            "test_status": self.test_status,
+            "availability_status": effective_status,
+            "last_success_at": self.last_success_at,
+            "last_failure_at": self.last_failure_at,
+            "last_failure_reason": self.last_failure_reason,
+            "execution_count": self.execution_count,
+            "failure_count": self.failure_count,
+        }
+
+
+class OfflineCapabilityRegistry:
+    """Authoritative registry tracking real execution status of offline capabilities."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._capabilities: dict[str, OfflineCapabilitySpec] = {}
+        self._register_defaults()
+
+    def _register_defaults(self) -> None:
+        defaults = (
+            OfflineCapabilitySpec(
+                capability_id="offline.intent_nlu",
+                description="Multilingual (EN/BN/Banglish/HI) intent detection, budget parsing, and prompt-injection guardrail.",
+                supported_intents=("product_search", "product_compare", "stock_query", "shop_query", "order_lookup", "promotions_query", "store_policy", "faq_query", "calculation", "translation_request", "blocked_injection"),
+                required_db_models=(),
+                required_dependencies=("python_stdlib",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public",),
+                timeout_seconds=1.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.product_intelligence",
+                description="Deterministic product search, budget filtering, cheapest sorting, variant availability, and comparison.",
+                supported_intents=("product_search", "product_compare"),
+                required_db_models=("Product", "ProductVariant", "Category", "Review", "SellerProfile"),
+                required_dependencies=("marketplace_db_adapter",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public_approved_catalog",),
+                timeout_seconds=4.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.inventory_intelligence",
+                description="Public product availability & out-of-stock listing plus RBAC-scoped seller/admin stock summaries.",
+                supported_intents=("stock_query", "seller_stock_report", "admin_inventory"),
+                required_db_models=("Product", "ProductVariant", "Category"),
+                required_dependencies=("marketplace_db_adapter",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public_for_catalog_availability", "seller_or_admin_for_private_reports"),
+                timeout_seconds=4.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.shop_intelligence",
+                description="Approved store directory lookup by store name or product keyword (e.g. 'which shop sells rice').",
+                supported_intents=("shop_query",),
+                required_db_models=("SellerProfile", "Product", "Category", "Review"),
+                required_dependencies=("marketplace_db_adapter",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public_approved_stores",),
+                timeout_seconds=4.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.order_intelligence",
+                description="Ownership-scoped customer order lookup, order tracking, and delivery status timeline.",
+                supported_intents=("order_lookup",),
+                required_db_models=("Order", "OrderItem", "OrderEvent"),
+                required_dependencies=("marketplace_db_adapter",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=True,
+                permission_requirements=("authenticated_owner_or_admin",),
+                timeout_seconds=4.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.promotions_intelligence",
+                description="Active coupon codes, promotional discounts, and minimum spend conditions.",
+                supported_intents=("promotions_query",),
+                required_db_models=("PromotionCode",),
+                required_dependencies=("marketplace_db_adapter",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public_active_promotions",),
+                timeout_seconds=3.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.faq_and_policy",
+                description="Verified local FAQ knowledge base and store return/delivery policy lookup.",
+                supported_intents=("faq_query", "store_policy"),
+                required_db_models=("AppSetting",),
+                required_dependencies=("python_stdlib",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public",),
+                timeout_seconds=2.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.math_and_discount",
+                description="Safe AST-based arithmetic and percentage/discount calculator (no eval).",
+                supported_intents=("calculation",),
+                required_db_models=(),
+                required_dependencies=("python_stdlib",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public",),
+                timeout_seconds=1.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.phrase_translation",
+                description="Offline commerce phrase translation (EN/BN/HI) with honest fallback for unsupported languages.",
+                supported_intents=("translation_request",),
+                required_db_models=(),
+                required_dependencies=("python_stdlib",),
+                required_local_models=("nexhaat-offline-rules-v1",),
+                auth_required=False,
+                permission_requirements=("public",),
+                timeout_seconds=1.0,
+            ),
+            OfflineCapabilitySpec(
+                capability_id="offline.local_llm",
+                description="Optional local LLM inference (llama.cpp GGUF or Ollama) for natural-language generation when installed.",
+                supported_intents=("general_query",),
+                required_db_models=(),
+                required_dependencies=("local_llm_runtime",),
+                required_local_models=("optional-local-gguf-or-ollama",),
+                auth_required=False,
+                permission_requirements=("public",),
+                timeout_seconds=30.0,
+                mechanism="local_llm",
+                availability_status="unavailable",
+            ),
+        )
+        for spec in defaults:
+            self._capabilities[spec.capability_id] = spec
+
+    def list_capabilities(self) -> list[dict]:
+        with self._lock:
+            return [spec.to_public_dict() for spec in self._capabilities.values()]
+
+    def get(self, capability_id: str) -> OfflineCapabilitySpec | None:
+        with self._lock:
+            return self._capabilities.get(capability_id)
+
+    def _now_iso(self) -> str:
+        from datetime import UTC, datetime
+
+        return datetime.now(UTC).isoformat()
+
+    def _sanitize_reason(self, reason: str | None) -> str | None:
+        if not reason:
+            return None
+        clean = re.sub(r"[\r\n\t]+", " ", str(reason)).strip()[:160]
+        clean = re.sub(r"(/[\w./-]+|[A-Za-z]:\\[\w.\\-]+)", "[redacted_path]", clean)
+        clean = re.sub(r"(?i)(password|secret|token|api[_-]?key)\s*[:=]\s*\S+", r"\1=[redacted]", clean)
+        return clean
+
+    def record_success(self, capability_id: str) -> None:
+        with self._lock:
+            spec = self._capabilities.get(capability_id)
+            if not spec:
+                return
+            spec.execution_count += 1
+            spec.last_success_at = self._now_iso()
+            spec.test_status = "passed"
+            spec.availability_status = "ready"
+            spec.last_failure_reason = None
+
+    def record_failure(self, capability_id: str, reason: str, *, unavailable: bool = False) -> None:
+        with self._lock:
+            spec = self._capabilities.get(capability_id)
+            if not spec:
+                return
+            spec.execution_count += 1
+            spec.failure_count += 1
+            spec.last_failure_at = self._now_iso()
+            spec.last_failure_reason = self._sanitize_reason(reason)
+            spec.test_status = "failed"
+            spec.availability_status = "unavailable" if unavailable else "degraded"
+
+    def set_availability(self, capability_id: str, *, status: str, reason: str | None = None) -> None:
+        if status not in {"ready", "degraded", "unavailable", "not_verified"}:
+            return
+        with self._lock:
+            spec = self._capabilities.get(capability_id)
+            if not spec:
+                return
+            if status == "ready" and spec.test_status != "passed":
+                spec.availability_status = "not_verified"
+            else:
+                spec.availability_status = status
+            if reason is not None:
+                spec.last_failure_reason = self._sanitize_reason(reason)
+
+    def summary(self) -> dict:
+        caps = self.list_capabilities()
+        return {
+            "total_capabilities": len(caps),
+            "ready_count": sum(1 for c in caps if c["availability_status"] == "ready"),
+            "degraded_count": sum(1 for c in caps if c["availability_status"] == "degraded"),
+            "unavailable_count": sum(1 for c in caps if c["availability_status"] == "unavailable"),
+            "not_verified_count": sum(1 for c in caps if c["availability_status"] == "not_verified"),
         }
 
 

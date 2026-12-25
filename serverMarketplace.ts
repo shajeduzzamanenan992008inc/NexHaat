@@ -7,6 +7,7 @@ import {
   INITIAL_PROMOTIONS,
   INITIAL_REVIEWS,
 } from './src/data/mockData.ts';
+import { createOfflineAiRouter } from './serverOfflineAI.ts';
 
 type LocalRole = 'customer' | 'seller';
 
@@ -1891,6 +1892,26 @@ export function createMarketplaceRouter(): Router {
       },
     });
   });
+
+  router.use(
+    '/ai',
+    createOfflineAiRouter({
+      getProducts: () => apiProducts,
+      getCategories: () => apiCategories,
+      getOrders: () => serverOrders,
+      getAuthenticatedUser: (req) => {
+        const account = getAuthenticatedAccount(req);
+        if (!account) return null;
+        return {
+          id: account.id,
+          email: account.email,
+          role: account.role,
+          store_name: account.store_name,
+        };
+      },
+      isOnlineProviderConfigured: () => Boolean(process.env.GEMINI_API_KEY?.trim()),
+    }),
+  );
 
   return router;
 }

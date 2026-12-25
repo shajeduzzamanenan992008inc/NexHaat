@@ -27,8 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Set
 
-from core import security_gateway
-from core.user_paths import get_user_data_dir
+from app.ai.core import security_gateway
+from app.ai.core.user_paths import get_user_data_dir
 
 AUDIT_PATH = get_user_data_dir() / "evolution" / "autonomy_audit.jsonl"
 AUDIT_MAX_BYTES = 512 * 1024
@@ -413,14 +413,14 @@ def register_default_engines(core: Optional[AutonomousControlCore] = None) -> Au
     """Wire the shipping engines. Each import is guarded and additive."""
     core = core or get_control_core()
     try:
-        from core.heal_intelligence import get_heal_intelligence
+        from app.ai.core.heal_intelligence import get_heal_intelligence
     except Exception:
         pass
     else:
         core.register_engine("heal_intelligence", get_heal_intelligence(), priority=10)
 
     try:
-        from core.evolution.engine import get_evolution_engine
+        from app.ai.core.evolution.engine import get_evolution_engine
     except Exception:
         return core
 

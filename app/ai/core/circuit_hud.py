@@ -34,7 +34,7 @@ try:
 except Exception:
     _WEBENGINE_OK = False
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 logger = logging.getLogger("CircuitHUD")
 

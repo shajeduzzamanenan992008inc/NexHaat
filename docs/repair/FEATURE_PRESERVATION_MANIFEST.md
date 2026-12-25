@@ -204,3 +204,11 @@
 - New `/api/v1/intelligence/*` endpoints are additive and read-only; existing unified AI conversation/tool registry, hybrid routing, offline package, seller/admin/security tools, shopping/address services remain intact.
 - Test harness edits changed only fixture setup/seed data to match current models; no production code behavior was downgraded.
 - Missing prompt features recorded honestly in `docs/architecture/ULTIMATE_100_FEATURE_IMPLEMENTATION_REPORT.md` (#29, #40, #48, #75, #87, #94 and blocked live integrations).
+
+
+---
+
+## Append-Only Update — 2026-12-25: Feature Preservation Verification
+
+- **Preserved:** All existing Flask `/api/v1/ai/*` routes, Express `/api/v1/ai/*` routes, Telegram customer bot handlers (`app/telegram/`), 5 AI Studio tabs, `migrations/versions/` (40 files untouched), `LICENSE`, and `app/ai/core/local_llm.py` legacy functions (`status()`, `available()`, `ensure_started()`).
+- **Additive Only:** Added `safe_status()` helper, optional `FLASK_BACKEND_URL` / `FLASK_SERVICE_TOKEN` fail-closed proxy, `data_source_authority` metadata, `verification_breakdown`, and expanded Bangla/Banglish NLU synonyms & guards.

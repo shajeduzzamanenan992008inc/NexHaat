@@ -244,3 +244,24 @@
 - **Blocked by environment / not run this pass:** PostgreSQL migration runtime, Android build/APK, frontend TypeScript/build, Node tests, browser E2E, ClamAV/dependency audits.
 - **Test isolation:** `tests/test_ai_features.py::test_customer_language_fallback_extracts_banglish_and_hindi_budget` passed 27/27 alone but failed once in a combined multi-module run, indicating shared in-process AI rate-limit/cache state across test modules.
 - **Honesty limits:** fraud/suspicious-order detection is rule-based heuristics, not proof of fraud; delivery ETA is a marked estimate without GPS; review sentiment uses approved reviews only; speech counts are browser hints, not verified offline speech models.
+
+
+---
+
+## 2026-12-25 — Offline AI Known Issues Update
+- **Resolved (code + Express/stdlib verified):** Express `/api/v1/ai/*` 404s, bypassed domain engines in `OfflineAIOrchestrator`, missing capability registry/diagnostics endpoints, shop-by-product lookup (`"Which shop sells rice?"`), natural budget parsing (`"within my budget of 350"`), public out-of-stock query misclassification, and `MAPS_GROUNDING_RE` hijacking `"Where is my order?"`.
+- **Open (environment/deployment):**
+  - `app/__init__.py:8` eagerly imports `click`, preventing direct `from app.ai.offline import ...` without Flask/click installed.
+  - Live Flask + PostgreSQL execution of the updated `knowledge.py` / `routes/ai.py` endpoints has not yet been run in a Python/PostgreSQL environment.
+  - Optional local LLM (`llama.cpp` GGUF or Ollama) is not installed; deterministic marketplace intelligence works independently without it.
+
+
+---
+
+## Append-Only Update — 2026-12-25: Known Issues & Blockers (Certification Pass)
+
+- **RESOLVED:** Hardcoded `offline_ai: true` in `app/api/routes/ai.py` and `serverOfflineAI.ts`.
+- **RESOLVED:** `local_llm.py` `status()` filesystem path exposure risk (mitigated with non-secret `safe_status()` helper; legacy `status()` preserved for internal compatibility).
+- **RESOLVED:** Banglish `takar moddhe`, `order er obostha ki`, `sobcheye kom damer ponno dekhao`, `chal`/`চাল` synonym extraction, and `stock summary report` routing gap under `scope="customer_ai"`.
+- **OPEN / BLOCKED (ENV):** No `.git`, `pip`, Flask, `click`, SQLAlchemy, `psycopg`, PostgreSQL, `pytest`, `ruff`, Ollama, `llama-server`, or `.gguf` weights in this container.
+- **OPEN (STAGING):** `FLASK_BACKEND_URL` and `FLASK_SERVICE_TOKEN` not yet configured against a live Flask backend.

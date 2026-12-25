@@ -23,8 +23,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 from urllib.parse import quote_plus, urlencode, urlsplit
 
-from core.safe_http import SafeHttpError, safe_get
-from core.user_paths import get_user_data_dir
+from app.ai.core.safe_http import SafeHttpError, safe_get
+from app.ai.core.user_paths import get_user_data_dir
 
 CACHE_PATH = get_user_data_dir() / "evolution" / "research_cache.json"
 CACHE_TTL_SECONDS = 24 * 3600
@@ -343,7 +343,7 @@ class RepositoryResearcher:
     @property
     def memory(self):
         if self._memory is None:
-            from core.evolution.memory import get_evolution_memory
+            from app.ai.core.evolution.memory import get_evolution_memory
 
             self._memory = get_evolution_memory()
         return self._memory

@@ -68,10 +68,14 @@ _STOP_WORDS = frozenset({
     "show", "find", "search", "me", "the", "a", "an", "for", "under", "below",
     "within", "less", "than", "in", "of", "to", "with", "good", "best", "please",
     "give", "list", "all", "my", "this", "from", "about", "tell", "check",
-    "bdt", "tk", "taka", "rupee", "টাকা", "টাকার", "মধ্যে", "নিচে", "দাও", "দেখাও",
-    "খুঁজে", "খুঁজুন", "আমার", "আমাকে", "এই", "সব", "ভালো", "একটা", "একটি",
-    "amar", "amake", "dekhaw", "dekhan", "khuje", "dao", "lagbe", "dorkar",
-    "er", "moddhe", "niche", "valo", "bhalo", "sob", "ei",
+    "bdt", "tk", "taka", "takar", "rupee", "টাকা", "টাকার", "মধ্যে", "নিচে", "দাও", "দেখাও",
+    "খুঁজে", "খুঁজুন", "আমার", "আমাকে", "এই", "সব", "ভালো", "একটা", "একটি", "কোন", "পাওয়া", "পাওয়া",
+    "যায়", "যায়", "কোথায়", "কোথায়", "কি", "কী", "অবস্থা", "অর্ডার", "অর্ডারের", "সবচেয়ে", "সবচেয়ে",
+    "কম", "দামের", "দাম", "পণ্য", "দোকান", "দোকানে",
+    "amar", "amake", "dekhao", "dekhaw", "dekhan", "khuje", "dao", "lagbe", "dorkar",
+    "er", "moddhe", "niche", "valo", "bhalo", "sob", "ei", "kon", "dokan", "dokane",
+    "paoa", "pawa", "jay", "jai", "sobcheye", "kom", "damer", "dam", "ponno", "kothay",
+    "obostha", "ki", "ache", "orderer", "order",
 })
 
 _INJECTION_RE = re.compile(
@@ -90,12 +94,12 @@ _PCT_OF_RE = re.compile(r"(?i)([\d,.]+)\s*%\s*(?:of|এর)\s*([\d,.]+)")
 _ORDER_NUM_RE = re.compile(r"\b(NH[-_]?[A-Z0-9]{3,20})\b", re.I)
 _BUDGET_RE_LIST: tuple[re.Pattern[str], ...] = (
     re.compile(
-        r"(?i)(?:under|below|less\s+than|within|up\s+to|max(?:imum)?|budget|এর\s*নিচে|নিচে|এর\s*মধ্যে|মধ্যে|er\s*moddhe|er\s*niche)\s*"
-        r"(?:tk|৳|bdt|টাকা|taka)?\s*([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?"
+        r"(?i)(?:under|below|less\s+than|within(?:\s+(?:my\s+)?budget(?:\s+of)?)?|up\s+to|max(?:imum)?|budget\s*(?:of|is|:)?|এর\s*নিচে|নিচে|এর\s*মধ্যে|মধ্যে|er\s*moddhe|er\s*niche)\s*"
+        r"(?:tk\.?|৳|bdt|টাকা|টাকার|taka|takar)?\s*([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?"
     ),
     re.compile(
-        r"(?i)([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?\s*(?:tk|৳|bdt|টাকা|টাকার|taka)?\s*"
-        r"(?:এর\s*মধ্যে|টাকার\s*মধ্যে|এর\s*নিচে|মধ্যে|er\s*moddhe|er\s*niche)"
+        r"(?i)([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?\s*(?:tk\.?|৳|bdt|টাকা|টাকার|taka|takar)?\s*"
+        r"(?:এর\s*মধ্যে|টাকার\s*মধ্যে|takar\s*moddhe|এর\s*নিচে|মধ্যে|moddhe|er\s*moddhe|er\s*niche)"
     ),
 )
 
@@ -174,7 +178,14 @@ class OfflineNLUResult:
 class IntentRecognitionEngine:
     """Multilingual (EN/BN/Banglish/HI+) rule-based intent recognizer."""
 
-    def recognize(self, normalized_lower: str, *, scope: str = "customer_ai", order_number: str | None = None) -> tuple[str, list[str], bool]:
+    def recognize(
+        self,
+        normalized_lower: str,
+        *,
+        scope: str = "customer_ai",
+        order_number: str | None = None,
+        max_price: Decimal | None = None,
+    ) -> tuple[str, list[str], bool]:
         text = normalized_lower
         sub_intents: list[str] = []
 
@@ -210,19 +221,47 @@ class IntentRecognitionEngine:
         if any(k in text for k in ("create ticket", "open ticket", "support ticket", "complain", "সাপোর্ট টিকেট", "অভিযোগ")):
             return "support_ticket", ["ticket_draft"], True
 
-        if order_number or any(k in text for k in ("my order", "order status", "track order", "অর্ডার", "অর্ডারের অবস্থা")):
+        if order_number or any(
+            k in text
+            for k in (
+                "my order", "my orders", "recent order", "recent orders",
+                "where is my order", "where's my order", "order status",
+                "track order", "track my order", "order kothay", "amar order",
+                "order er obostha", "orderer obostha", "অর্ডার", "অর্ডারের অবস্থা",
+            )
+        ):
             return "order_lookup", ["order_tracking"], False
 
-        if any(k in text for k in ("low stock", "out of stock", "in stock", "stock level", "inventory", "স্টক", "মজুদ")):
+        if any(
+            k in text
+            for k in (
+                "low stock", "out of stock", "out-of-stock", "in stock",
+                "stock level", "stock count", "stock available", "how much stock",
+                "stock summary", "stock report", "inventory report", "inventory summary",
+                "stock ache", "stock kom", "stock sesh",
+                "inventory", "stockout", "স্টক", "মজুদ", "স্টক রিপোর্ট", "মজুদ রিপোর্ট",
+            )
+        ):
             sub_intents.append("stock_check")
+            if any(k in text for k in ("out of stock", "out-of-stock", "stockout", "stock sesh", "স্টক শেষ")):
+                sub_intents.append("out_of_stock_catalog")
             return "stock_query", sub_intents, False
 
         if any(k in text for k in ("compare", "vs", "versus", "পার্থক্য", "তুলনা")):
             sub_intents.append("comparison")
             return "product_compare", sub_intents, False
 
-        if any(k in text for k in ("shop", "store", "vendor", "dokan", "dokane", "দোকান", "দোকানে", "স্টোর")):
-            return "shop_query", ["shop_discovery"], False
+        if any(
+            k in text
+            for k in (
+                "shop", "store", "vendor", "sells", "who sells", "which seller",
+                "dokan", "dokane", "দোকান", "দোকানে", "স্টোর", "কে বিক্রি", "বিক্রেতা",
+            )
+        ):
+            sub_intents.append("shop_discovery")
+            if any(k in text for k in ("sells", "sell", "বিক্রি")):
+                sub_intents.append("product_shop_lookup")
+            return "shop_query", sub_intents, False
 
         if any(k in text for k in ("coupon", "promo", "voucher", "discount code", "কুপন", "অফার", "প্রমো")):
             return "promotions_query", ["active_deals"], False
@@ -239,8 +278,37 @@ class IntentRecognitionEngine:
         if any(k in text for k in ("cart", "basket", "কার্ট", "ঝুড়ি")):
             return "cart_view", [], False
 
-        if any(k in text for k in ("phone", "headphone", "laptop", "shirt", "shoe", "rice", "oil", "honey", "fish", "ilish", "find", "search", "show", "price", "buy", "recommend", "পণ্য", "ফোন", "হেডফোন", "দাম", "দেখাও", "খুঁজ", "dam", "lagbe", "dorkar")):
-            return "product_search", ["catalog_discovery"], False
+        is_cheapest = any(
+            k in text
+            for k in (
+                "cheapest", "lowest price", "most affordable", "least expensive",
+                "সবচেয়ে কম দাম", "সবচেয়ে কম দাম", "কম দামের", "sobcheye kom dam", "kom damer",
+            )
+        )
+        is_budget_or_recommend = max_price is not None or any(
+            k in text for k in ("suggest", "recommend", "budget", "within my budget", "affordable", "সুপারিশ")
+        )
+        if (
+            is_cheapest
+            or is_budget_or_recommend
+            or any(
+                k in text
+                for k in (
+                    "product", "products", "available", "catalog", "item", "items",
+                    "phone", "headphone", "earbud", "laptop", "shirt", "shoe",
+                    "rice", "chal", "oil", "honey", "fish", "ilish", "mango", "onion", "doi", "voucher",
+                    "find", "search", "show", "price", "buy", "list",
+                    "পণ্য", "ফোন", "হেডফোন", "চাল", "মাছ", "আম", "দাম", "দেখাও", "খুঁজ", "dam", "lagbe", "dorkar",
+                    "ponno", "dekhao",
+                )
+            )
+        ):
+            sub_intents.append("catalog_discovery")
+            if is_cheapest:
+                sub_intents.append("cheapest")
+            if is_budget_or_recommend:
+                sub_intents.append("budget_suggestion")
+            return "product_search", sub_intents, False
 
         return "general_query", [], False
 
@@ -295,7 +363,7 @@ class NaturalLanguageUnderstandingEngine:
         max_price = self._extract_budget(lowered)
 
         intent, sub_intents, requires_confirmation = self.intent_engine.recognize(
-            lowered, scope=scope, order_number=order_number
+            lowered, scope=scope, order_number=order_number, max_price=max_price
         )
         if injection_flagged:
             intent = "blocked_injection"

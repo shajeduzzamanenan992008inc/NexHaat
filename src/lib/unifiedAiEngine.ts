@@ -268,8 +268,8 @@ export function validateMemoryDraft(key: string, value: string): { ok: true; key
 export function extractBudget(input: string): number | null {
   const lowered = normalizeQuery(input);
   const patterns = [
-    /(?:under|below|less than|within|up to|max(?:imum)?|budget|এর নিচে|নিচে|এর মধ্যে|মধ্যে|ke moddhe|er moddhe|er niche)\s*(?:tk|৳|bdt|টাকা|taka)?\s*([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?/i,
-    /([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?\s*(?:tk|৳|bdt|টাকা|টাকার|taka)?\s*(?:এর মধ্যে|টাকার মধ্যে|এর নিচে|মধ্যে|er moddhe|er niche|ke moddhe)/i,
+    /(?:under|below|less than|within(?:\s+(?:my\s+)?budget(?:\s+of)?)?|up to|max(?:imum)?|budget|এর নিচে|নিচে|এর মধ্যে|মধ্যে|ke moddhe|er moddhe|er niche)\s*(?:tk\.?|৳|bdt|টাকা|টাকার|taka|takar)?\s*([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?/i,
+    /([\d,.]+)\s*(k|thousand|hazar|hajar|হাজার)?\s*(?:tk\.?|৳|bdt|টাকা|টাকার|taka|takar)?\s*(?:এর মধ্যে|টাকার মধ্যে|takar moddhe|এর নিচে|মধ্যে|moddhe|er moddhe|er niche|ke moddhe)/i,
     /\b([\d,.]+)\s*(k)\b/i,
   ];
   for (const pattern of patterns) {
@@ -359,7 +359,10 @@ export function detectClientIntent(prompt: string, scope: AiScope = 'customer_ai
       followUps: ['Check my recent orders', 'View return policy'],
     };
   }
-  if (orderNumber || ['my order', 'order status', 'track order', 'amar order', 'অর্ডার'].some((k) => lowered.includes(k))) {
+  if (
+    orderNumber ||
+    ['my order', 'order status', 'track order', 'amar order', 'order kothay', 'order er obostha', 'orderer obostha', 'অর্ডার', 'অর্ডারের অবস্থা'].some((k) => lowered.includes(k))
+  ) {
     return {
       intent: 'order_lookup',
       language,
@@ -395,7 +398,10 @@ export function detectClientIntent(prompt: string, scope: AiScope = 'customer_ai
       followUps: ['Check my recent orders', 'Open a support ticket'],
     };
   }
-  if (maxPrice !== null || ['find', 'search', 'show', 'price', 'dam', 'দাম', 'পণ্য', 'খুঁজ', 'lagbe', 'dorkar'].some((k) => lowered.includes(k))) {
+  if (
+    maxPrice !== null ||
+    ['find', 'search', 'show', 'price', 'dam', 'damer', 'kom damer', 'sobcheye kom dam', 'chal', 'ponno', 'dekhao', 'দাম', 'দামের', 'পণ্য', 'চাল', 'দেখাও', 'খুঁজ', 'lagbe', 'dorkar'].some((k) => lowered.includes(k))
+  ) {
     return {
       intent: 'product_search',
       language,
@@ -434,6 +440,8 @@ const QA_RE = /\b(formalin|carbide|contaminant|food safety|freshness|spoiled|she
 const SELLER_RE = /\b(seller|vendor|my shop|my store|listing|sku|commission|payout|inventory forecast|product title|seo description)\b|বিক্রেতা|আমার দোকান|লিস্টিং|বিক্রি বাড়াতে/i;
 const DEEP_REASONING_RE = /\b(compare|versus|vs\b|pros and cons|analyze|analysis|strategy|detailed|explain why|step by step|plan)\b|তুলনা|বিস্তারিত|বিশ্লেষণ|পার্থক্য/i;
 
+const ORDER_OR_CATALOG_RE = /\b(my\s+orders?|where\s+is\s+my\s+order|track\s+(?:my\s+)?order|order\s+status|order\s+kothay|amar\s+order|order\s+er\s+obostha|orderer\s+obostha|NH-[A-Z0-9-]{3,20}|which\s+shop\s+sells|which\s+shops|who\s+sells|kon\s+dokane|out\s+of\s+stock|in\s+stock|low\s+stock|stock\s+ache|stock\s+sesh|cheapest|sobcheye\s+kom\s+dam|kom\s+damer|under\s*(?:tk\.?|bdt|৳)?\s*\d+|below\s*(?:tk\.?|bdt|৳)?\s*\d+|within\s+(?:my\s+)?budget|\d+\s*takar\s*moddhe)\b|আমার\s*অর্ডার|অর্ডারের\s*অবস্থা|কোন\s*দোকান|কোন\s*দোকানে|টাকার\s*মধ্যে|সবচেয়ে\s*কম\s*দাম|সবচেয়ে\s*কম\s*দাম|স্টক/i;
+
 export function autoRoutePrompt(
   prompt: string,
   availableModels: readonly string[] = ['gemini-3.8-flash', 'gemini-4-argon', 'gemini-3.1-flash-lite'],
@@ -446,8 +454,9 @@ export function autoRoutePrompt(
   else if (CHEF_RE.test(raw)) role = 'chef';
   else if (SELLER_RE.test(raw)) role = 'seller';
 
-  const useMapsGrounding = MAPS_GROUNDING_RE.test(raw);
-  const useSearchGrounding = !useMapsGrounding && WEB_GROUNDING_RE.test(raw);
+  const isMarketplaceQuery = ORDER_OR_CATALOG_RE.test(raw);
+  const useMapsGrounding = !isMarketplaceQuery && MAPS_GROUNDING_RE.test(raw);
+  const useSearchGrounding = !isMarketplaceQuery && !useMapsGrounding && WEB_GROUNDING_RE.test(raw);
 
   const isComplex = raw.length > 180 || DEEP_REASONING_RE.test(raw);
   const isQuick = raw.length <= 36 && !isComplex && !useSearchGrounding && !useMapsGrounding;
@@ -457,19 +466,21 @@ export function autoRoutePrompt(
   else if (isQuick && hasModel('gemini-3.1-flash-lite')) model = 'gemini-3.1-flash-lite';
   else if (hasModel('gemini-3.8-flash')) model = 'gemini-3.8-flash';
 
-  const reason = useMapsGrounding
-    ? 'Auto-selected Maps grounding'
-    : useSearchGrounding
-      ? 'Auto-selected Web grounding'
-      : role === 'chef'
-        ? 'Auto-selected Bengali Chef guide'
-        : role === 'qa'
-          ? 'Auto-selected Food Safety guide'
-          : role === 'seller'
-            ? 'Auto-selected Seller guide'
-            : isComplex
-              ? 'Auto-selected deep reasoning model'
-              : 'Auto-selected NexHaat Assistant';
+  const reason = isMarketplaceQuery
+    ? 'Offline-first marketplace intelligence'
+    : useMapsGrounding
+      ? 'Auto-selected Maps grounding'
+      : useSearchGrounding
+        ? 'Auto-selected Web grounding'
+        : role === 'chef'
+          ? 'Auto-selected Bengali Chef guide'
+          : role === 'qa'
+            ? 'Auto-selected Food Safety guide'
+            : role === 'seller'
+              ? 'Auto-selected Seller guide'
+              : isComplex
+                ? 'Auto-selected deep reasoning model'
+                : 'Auto-selected NexHaat Assistant';
 
   return { model, role, useSearchGrounding, useMapsGrounding, reason };
 }
@@ -493,7 +504,7 @@ export interface ClientHybridDecision {
   reason: string;
 }
 
-const CLIENT_STOCK_RE = /\b(low\s*stock|out\s*of\s*stock|in\s*stock|stock\s*level|stock\s*count|inventory|stockout|how\s+many\s+left|stock\s+ache|stock\s+kom)\b|স্টক|মজুদ|কম\s*স্টক/i;
+const CLIENT_STOCK_RE = /\b(low\s*stock|out\s*of\s*stock|in\s*stock|stock\s*level|stock\s*count|inventory|stockout|how\s+many\s+left|stock\s+ache|stock\s+kom|stock\s+sesh)\b|স্টক|মজুদ|কম\s*স্টক/i;
 const CLIENT_SHOP_RE = /\b(shop|store|vendor|merchant|boutique|seller\s+page|dokan|dokane)\b|দোকান|স্টোর|শপ/i;
 const CLIENT_PROMO_RE = /\b(coupon|promo(?:\s*code)?|voucher|discount\s*code|active\s*deal|offer|flash\s*sale)\b|কুপন|অফার|ডিসকাউন্ট/i;
 const CLIENT_FAQ_RE = /\b(bkash|nagad|cash\s+on\s+delivery|cod|sslcommerz|payment\s+method|become\s+a\s+seller|link\s+telegram|how\s+to\s+order|how\s+to\s+return)\b|পেমেন্ট|টেলিগ্রাম|সেলার\s+হব/i;
@@ -526,7 +537,10 @@ export function classifyClientHybridRoute(
       reason: 'Complex reasoning request',
     };
   }
-  if (detected.intent === 'order_lookup') {
+  if (
+    detected.intent === 'order_lookup' ||
+    /\b(where\s+is\s+my\s+order|my\s+orders?|recent\s+orders?|track\s+(?:my\s+)?order|NH-[A-Z0-9-]{3,20})\b/i.test(raw)
+  ) {
     return {
       category: 'ORDER_QUERY',
       databaseFirst: true,
@@ -542,7 +556,7 @@ export function classifyClientHybridRoute(
       reason: 'Live stock lookup',
     };
   }
-  if (CLIENT_SHOP_RE.test(raw)) {
+  if (CLIENT_SHOP_RE.test(raw) || /\b(which\s+shop|who\s+sells|sells)\b/i.test(raw)) {
     return {
       category: 'SHOP_QUERY',
       databaseFirst: true,
@@ -571,7 +585,8 @@ export function classifyClientHybridRoute(
     detected.intent === 'cart_view' ||
     detected.intent === 'cart_mutate' ||
     detected.intent === 'support_ticket' ||
-    CLIENT_PROMO_RE.test(raw)
+    CLIENT_PROMO_RE.test(raw) ||
+    /\b(cheapest|lowest\s+price|available\s+products?|products?\s+under|compare\s+these|within\s+my\s+budget)\b/i.test(raw)
   ) {
     return {
       category: detected.intent === 'product_search' ? 'PRODUCT_SEARCH' : 'DATABASE_QUERY',

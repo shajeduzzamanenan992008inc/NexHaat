@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PyQt6.QtGui import QColor, QGuiApplication, QImage, QPainter
 
-from core.avatar import HoloAvatar
+from app.ai.core.avatar import HoloAvatar
 
 
 def main(frames: int = 600) -> None:

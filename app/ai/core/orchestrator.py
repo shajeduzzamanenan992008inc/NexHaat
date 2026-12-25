@@ -610,13 +610,16 @@ def run_unified_chat(
                 "follow_ups": [],
             }
 
+    from ..marketplace_tools import _is_provider_configured
+
     detected = detect_intent(clean_prompt, scope=scope)
     offline_turn = offline_ai_orchestrator.process_offline_turn(
         clean_prompt,
         scope=scope,
+        user=user,
         user_id=getattr(user, "id", None) if user is not None else None,
         session_id=str(conversation_id or "default"),
-        provider_configured=False,
+        provider_configured=_is_provider_configured(),
     )
     offline_rtl = bool(offline_turn.get("rtl"))
     offline_lang_tier = str(offline_turn.get("language_tier") or "verified_rules")

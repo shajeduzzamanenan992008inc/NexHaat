@@ -115,8 +115,8 @@ class AgentRegistry:
         self._loaded = True
         self._profiles = {}
         try:
-            from core.tasks.agents import load
-            from core.tasks.desktop import agents_dir
+            from app.ai.core.tasks.agents import load
+            from app.ai.core.tasks.desktop import agents_dir
             profiles = load([agents_dir()], log=lambda *_a, **_k: None)
         except Exception:                            # noqa: BLE001
             return
@@ -214,7 +214,7 @@ class AgentRegistry:
             existing = self._running.get(fingerprint)
         if existing and dedupe:
             try:
-                from core.tasks.desktop import ensure
+                from app.ai.core.tasks.desktop import ensure
                 found = ensure(player).get(existing)
                 if found and found.get("status") in ("queued", "scheduled", "running"):
                     return Delegation(True, existing, chosen.name,
@@ -223,7 +223,7 @@ class AgentRegistry:
                 pass
 
         try:
-            from core.tasks.desktop import ensure
+            from app.ai.core.tasks.desktop import ensure
             engine = ensure(player)
             doc = engine.start(task, agent=chosen.name,
                                minutes=minutes or chosen.minutes,
@@ -242,7 +242,7 @@ class AgentRegistry:
 
     def cancel(self, task_id: str, *, finish: bool = False, player=None) -> bool:
         try:
-            from core.tasks.desktop import ensure
+            from app.ai.core.tasks.desktop import ensure
             ok = bool(ensure(player).cancel(task_id, finish=finish))
         except Exception:                            # noqa: BLE001
             return False
@@ -255,14 +255,14 @@ class AgentRegistry:
 
     def get_task(self, task_id: str, player=None) -> dict | None:
         try:
-            from core.tasks.desktop import ensure
+            from app.ai.core.tasks.desktop import ensure
             return ensure(player).get(task_id)
         except Exception:                            # noqa: BLE001
             return None
 
     def list_tasks(self, limit: int = 20, player=None) -> list[dict]:
         try:
-            from core.tasks.desktop import ensure
+            from app.ai.core.tasks.desktop import ensure
             return ensure(player).list(limit)
         except Exception:                            # noqa: BLE001
             return []

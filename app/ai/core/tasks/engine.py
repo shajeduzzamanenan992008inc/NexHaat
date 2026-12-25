@@ -40,9 +40,9 @@ import weakref
 from datetime import datetime
 from pathlib import Path
 
-from core.tasks import agents as agent_profiles
-from core.tasks.brain import NoModel
-from core.tasks.store import TaskStore, new_id
+from app.ai.core.tasks import agents as agent_profiles
+from app.ai.core.tasks.brain import NoModel
+from app.ai.core.tasks.store import TaskStore, new_id
 
 ACTIVE = ("queued", "scheduled", "running", "waiting_quota", "waiting_dependencies")
 MAX_ATTEMPTS = 3
@@ -56,7 +56,7 @@ _ENGINES_LOCK = threading.RLock()
 
 def _emergency_stop_active() -> bool:
     try:
-        from core.security_gateway import emergency_stop_status
+        from app.ai.core.security_gateway import emergency_stop_status
         return bool(emergency_stop_status()["active"])
     except Exception:
         return True
@@ -137,7 +137,7 @@ def default_context() -> dict:
     except Exception:
         pass
     try:
-        from core.intelligence import context as intelligence_context
+        from app.ai.core.intelligence import context as intelligence_context
         lang = next((row.get("value") for row in intelligence_context.memory.all_entries()
                      if row.get("category") == "identity" and row.get("key") == "language"), "")
         ctx["language"] = str(lang or "").strip()
@@ -181,7 +181,7 @@ class TaskEngine:
         return self._agents
 
     def _default_tools(self, task: dict, profile):
-        from core.tasks.tools import TaskTools
+        from app.ai.core.tasks.tools import TaskTools
         return TaskTools(self.store.workdir(task["id"]), profile.tools, log=self._log)
 
     # ── lifecycle ────────────────────────────────────────────────────────────
@@ -434,10 +434,10 @@ class TaskEngine:
         system = self._system_prompt(task, profile, getattr(tools, "has_web", True))
         ask = self._ask
         if ask is None:
-            from core.tasks.brain import ask
+            from app.ai.core.tasks.brain import ask
 
         if getattr(profile, "mode", "") == "research":
-            from core.tasks.research import ResearchRunner
+            from app.ai.core.tasks.research import ResearchRunner
             ResearchRunner(self, tid, flags, ask, tools, profile).run()
             return
 
@@ -532,7 +532,7 @@ class TaskEngine:
                 # again costs quota and, for anything that acts, does it twice.
                 if sig not in seen:
                     self._event(tid, "tool", f"{call['name']} {self._arg_hint(call.get('args'))}")
-                    from core.tasks.tools import execute_task_tool
+                    from app.ai.core.tasks.tools import execute_task_tool
                     seen[sig] = execute_task_tool(
                         tools, call["name"], call.get("args") or {},
                         cancel_event=flags.get("cancel"))

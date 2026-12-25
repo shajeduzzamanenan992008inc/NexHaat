@@ -11,7 +11,7 @@ import ctypes
 from typing import Dict, Any, List, Optional
 import psutil
 
-from core.identity import identity
+from app.ai.core.identity import identity
 
 user32 = ctypes.windll.user32 if sys.platform == "win32" else None
 

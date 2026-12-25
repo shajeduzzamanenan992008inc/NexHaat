@@ -31,7 +31,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
-from core import outcome
+from app.ai.core import outcome
 
 _MAX_BYTES = 6_000_000          # a page larger than this is not an article
 _MAX_PDF_BYTES = 20_000_000

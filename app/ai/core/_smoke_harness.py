@@ -55,7 +55,7 @@ def _trace(kind: str, text: str) -> None:
 
 def _stub_models() -> None:
     try:
-        from core import gemini
+        from app.ai.core import gemini
     except Exception:
         return
     gemini.call = lambda *a, **k: None
@@ -145,7 +145,7 @@ def main() -> None:
         path = os.path.join(ROOT, rel)
         stem = os.path.splitext(os.path.basename(rel))[0]
         try:
-            from core.plugin_loader import _call_run, _validate
+            from app.ai.core.plugin_loader import _call_run, _validate
             spec = importlib.util.spec_from_file_location(f"plugins.{stem}", path)
             module = importlib.util.module_from_spec(spec)
             sys.modules[f"plugins.{stem}"] = module

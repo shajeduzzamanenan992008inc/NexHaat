@@ -40,7 +40,7 @@ DESIGN RULES THIS PACKAGE FOLLOWS
 """
 from __future__ import annotations
 
-from core.intelligence import (
+from app.ai.core.intelligence import (
     agents,
     capabilities,
     context,
@@ -50,7 +50,7 @@ from core.intelligence import (
     router,
     tools,
 )
-from core.intelligence.orchestrator import (
+from app.ai.core.intelligence.orchestrator import (
     Execution,
     ResponseSynthesizer,
     UnifiedAIOrchestrator,
@@ -186,7 +186,7 @@ def capability_inventory() -> list[dict]:
 
 def evaluation_records(limit: int = 100) -> list[dict]:
     """Recent local evaluations for significant tool and background tasks."""
-    from core.intelligence.evaluation import EvaluationLedger
+    from app.ai.core.intelligence.evaluation import EvaluationLedger
     return EvaluationLedger().read(limit)
 
 

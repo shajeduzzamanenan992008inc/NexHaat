@@ -6,7 +6,7 @@ import re
 import uuid
 from typing import Any, Callable
 
-from core.intelligence.registry import (
+from app.ai.core.intelligence.registry import (
     ADMIN,
     EXECUTE,
     NETWORK,
@@ -192,8 +192,8 @@ def execute_dynamic_via_registry(name: str, arguments: dict | None = None, *,
     """Invoke a loaded dynamic skill through the central registry and HUD gate."""
     from dataclasses import replace
 
-    from core.intelligence.registry import registry
-    from core.intelligence.orchestrator import orchestrator
+    from app.ai.core.intelligence.registry import registry
+    from app.ai.core.intelligence.orchestrator import orchestrator
 
     # A desktop command is still a request; it is not an approval token. Only
     # the HUD callback below may re-enter as source="user".
@@ -226,7 +226,7 @@ def execute_dynamic_via_registry(name: str, arguments: dict | None = None, *,
     result = registry.invoke_declared(capability, args, context, source=source)
 
     if result.get("needs_confirmation"):
-        from core.confirm import request_if_idle
+        from app.ai.core.confirm import request_if_idle
 
         def _approved():
             approved = registry.invoke_declared(

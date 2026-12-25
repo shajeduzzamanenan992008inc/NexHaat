@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 logger = logging.getLogger("intent_dispatcher")
 logger.setLevel(logging.INFO)
@@ -320,7 +320,7 @@ class IntentDispatcher:
         # --- 7. StudyGuard & Focus Sentinel (Webcam AI Study Supervisor) ---
         is_sg_active = False
         try:
-            from core.study_guard import get_study_guard_manager
+            from app.ai.core.study_guard import get_study_guard_manager
             is_sg_active = get_study_guard_manager().is_active
         except Exception:
             pass
@@ -897,7 +897,7 @@ class IntentDispatcher:
 
         # One routed classification. The ladder and its cooldowns belong to
         # core.gemini; this module only shapes the prompt and reads the answer.
-        from core.intelligence import transport
+        from app.ai.core.intelligence import transport
         data = transport.as_json(user_prompt, system=system_instruction,
                                  tier="fast", temperature=0.1, default=None)
         if not isinstance(data, dict):
@@ -945,14 +945,14 @@ class IntentDispatcher:
 
         # 0. Autonomous Fact Harvesting into Long-Term Memory
         try:
-            from core.intelligence import context as intelligence_context
+            from app.ai.core.intelligence import context as intelligence_context
             intelligence_context.memory.harvest_user_facts(text)
         except Exception:
             pass
 
         # 1. Multi-Step Composite Goal Check
         try:
-            from core.omni_planner import OmniPlanner
+            from app.ai.core.omni_planner import OmniPlanner
             if OmniPlanner.is_composite_goal(text):
                 return IntentResult(
                     tier=1,

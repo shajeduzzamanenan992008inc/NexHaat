@@ -85,8 +85,8 @@ from pathlib import Path
 
 # The time rules are shared with the desktop; the names this file has always
 # used stay importable from here.
-from core.routines.rules import ALL_DAYS, describe_rule, next_fire, parse_days, parse_hhmm, rule_from_args
-from core.routines.rules import hhmm as _hhmm
+from app.ai.core.routines.rules import ALL_DAYS, describe_rule, next_fire, parse_days, parse_hhmm, rule_from_args
+from app.ai.core.routines.rules import hhmm as _hhmm
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -929,7 +929,7 @@ message the user sends you directly can use it.
 
 def build_system_prompt(decls: list) -> str:
     from memory.config_manager import load_api_keys
-    from core.intelligence import context as intelligence_context
+    from app.ai.core.intelligence import context as intelligence_context
 
     cfg = load_api_keys()
     name = (cfg.get("assistant_name") or "OMEGA NEXUS PRIME").strip() or "OMEGA NEXUS PRIME"
@@ -984,7 +984,7 @@ class CloudConversationAdapter:
 
     def __init__(self, toolbox, log):
         self.tools, self.log = toolbox, log
-        from core.intelligence.orchestrator import orchestrator
+        from app.ai.core.intelligence.orchestrator import orchestrator
         self.intelligence = orchestrator
 
     def run(self, turns: list, user_text: str, *, ctx: dict, tools: bool = True,
@@ -1178,7 +1178,7 @@ class ToolBox:
         return out
 
     def execute(self, name: str, args: dict, ctx: dict) -> str:
-        from core import outcome
+        from app.ai.core import outcome
 
         args = dict(args or {})
         self.rt.log(f"[Tool] {name} {json.dumps(args, ensure_ascii=False)[:200]}")
@@ -1195,7 +1195,7 @@ class ToolBox:
                     if not args.get("file_path"):
                         return outcome.failed(name, "file_path is required on the server")
                     args["file_path"] = str(_inside(self.workspace, args["file_path"]))
-                from core.action_loader import _call_handler
+                from app.ai.core.action_loader import _call_handler
                 return str(_call_handler(self._borrowed[name]["handler"], args, {}) or "Done.")
             return outcome.failed(name, "no such tool on the cloud body")
         except Exception as e:
@@ -1205,8 +1205,8 @@ class ToolBox:
                 ctx["tainted"] = True
 
     def _t_save_memory(self, a, ctx):
-        from core import outcome
-        from core.intelligence import context as intelligence_context
+        from app.ai.core import outcome
+        from app.ai.core.intelligence import context as intelligence_context
         # The third wall. A fact saved here syncs into the desktop's memory and
         # from there into its system prompt on every session — so a web page
         # read in this turn must not be able to plant one. Only what the user
@@ -1227,12 +1227,12 @@ class ToolBox:
         return "ok (saved silently — do not mention it)"
 
     def _t_recall_memory(self, a, ctx):
-        from core.intelligence import context as intelligence_context
+        from app.ai.core.intelligence import context as intelligence_context
         return intelligence_context.memory.recall(
             str(a.get("query") or ""), limit=8, target="cloud")
 
     def _t_home_computer(self, a, ctx):
-        from core import outcome
+        from app.ai.core import outcome
 
         action = str(a.get("action") or "status").lower()
         info, wake_cfg, chat = self.state.desktop_info(), self.state.wake_cfg.read(), ctx.get("chat")
@@ -1278,8 +1278,8 @@ class ToolBox:
                                note="the desktop's answer goes to the user directly; do not repeat it")
 
     def _t_cloud_jobs(self, a, ctx):
-        from core import outcome
-        from core.tasks import ACTIVE
+        from app.ai.core import outcome
+        from app.ai.core.tasks import ACTIVE
 
         action, rt = str(a.get("action") or "list").lower(), self.rt
         if action == "start":
@@ -1319,7 +1319,7 @@ class ToolBox:
                 if action == "finish" else outcome.done("cloud_jobs", job_id=task["id"], cancelled=True))
 
     def _t_schedule(self, a, ctx):
-        from core import outcome
+        from app.ai.core import outcome
 
         action, now = str(a.get("action") or "list").lower(), user_now()
         routines = self.rt.routines
@@ -1361,7 +1361,7 @@ class ToolBox:
         return "\n".join(rows) or "Nothing scheduled."
 
     def _t_briefing(self, a, ctx):
-        from core import outcome
+        from app.ai.core import outcome
 
         action = str(a.get("action") or "show").lower()
         if action == "now":
@@ -1379,7 +1379,7 @@ class ToolBox:
                                            for k, v in shown.items()})
 
     def _t_workspace(self, a, ctx):
-        from core import outcome
+        from app.ai.core import outcome
 
         action, rel, root = str(a.get("action") or "list").lower(), str(a.get("path") or ""), self.workspace
         if action == "list":
@@ -1417,7 +1417,7 @@ class ToolBox:
         return outcome.failed("workspace", f"unknown action '{action}'")
 
     def _t_server_status(self, a, ctx):
-        from core import outcome
+        from app.ai.core import outcome
 
         facts: dict = {}
         try:
@@ -1436,7 +1436,7 @@ class ToolBox:
 
     def _t_manage_monitor(self, a, ctx):
         from actions.background_monitor import add_monitor, list_monitors, remove_monitor
-        from core import outcome
+        from app.ai.core import outcome
         action, topic = str(a.get("action") or "list").lower(), str(a.get("topic") or "").strip()
         if action == "add" and topic and ctx.get("tainted"):
             return outcome.failed("manage_monitor", (
@@ -1475,10 +1475,10 @@ _task_tools_class = None
 def cloud_task_tools(workdir: Path, wanted, toolbox: ToolBox, extras=_TASK_EXTRAS, log=print):
     global _task_tools_class
     if _task_tools_class is None:
-        from core import outcome
-        from core.action_loader import _call_handler
-        from core.tasks.tools import TaskTools
-        from core.tasks.tools import _inside as inside
+        from app.ai.core import outcome
+        from app.ai.core.action_loader import _call_handler
+        from app.ai.core.tasks.tools import TaskTools
+        from app.ai.core.tasks.tools import _inside as inside
 
         class CloudTaskTools(TaskTools):
             def __init__(self, workdir, wanted, toolbox, extras, log=print):
@@ -1951,7 +1951,7 @@ def _ids(raw) -> set:
 
 
 def _untrusted(source: str, text: str) -> str:
-    from core import outcome
+    from app.ai.core import outcome
     return outcome.untrusted(source, text)
 
 
@@ -1959,8 +1959,8 @@ class Runtime:
     def __init__(self, state_dir: Path | None = None, workspace: Path | None = None):
         from concurrent.futures import ThreadPoolExecutor
 
-        from core.routines.engine import RoutineEngine
-        from core.tasks.engine import TaskEngine
+        from app.ai.core.routines.engine import RoutineEngine
+        from app.ai.core.tasks.engine import TaskEngine
 
         self.state = CloudState(state_dir or STATE_DIR)
         self.workspace = Path(workspace or WORKSPACE)
@@ -1996,7 +1996,7 @@ class Runtime:
     # ── Telegram turns, one at a time, in order ─────────────────────────────
     def on_text_command(self, text: str) -> None:
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 self.log("SECURITY: Global emergency stop is active; cloud command refused.")
                 return
@@ -2119,7 +2119,7 @@ class Runtime:
         return sum(1 for t in self.tasks.list(100) if t["status"] == "running")
 
     def _task_context(self) -> dict:
-        from core.tasks.engine import default_context
+        from app.ai.core.tasks.engine import default_context
         return {**default_context(), "now": user_now()}
 
     def _task_tools(self, task: dict, profile):
@@ -2318,7 +2318,7 @@ class Runtime:
 
     def _memory_city(self) -> str:
         try:
-            from core.intelligence import context as intelligence_context
+            from app.ai.core.intelligence import context as intelligence_context
             for row in intelligence_context.memory.all_entries():
                 if row.get("category") == "identity" and row.get("key") == "city":
                     return str(row.get("value") or "").strip()
@@ -2509,7 +2509,7 @@ class Runtime:
                         self.log(f"SYS: routine {r['id']} kept its time — {e}")
 
     def hello(self) -> dict:
-        from core import gemini
+        from app.ai.core import gemini
         return {"server": "omega-nexus-prime-cloud", "name": _assistant_name(), "host": platform.node(),
                 "desktop_online": self.state.desktop_online(),
                 "telegram_configured": self.telegram.configured(),
@@ -2530,7 +2530,7 @@ class Runtime:
                 "jobs_running": self.running_jobs(), "routines": len(self.routines.list())}
 
     def apply_sync(self, body: dict) -> dict:
-        from core import gemini
+        from app.ai.core import gemini
         from memory.config_manager import _patch_config, get_plugin_config, save_plugin_config
 
         s = body.get("settings") or {}

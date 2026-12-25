@@ -21,8 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-from core.user_paths import get_user_data_dir
-from core.claude_tools import ClaudeCodeTools
+from app.ai.core.user_paths import get_user_data_dir
+from app.ai.core.claude_tools import ClaudeCodeTools
 
 logger = logging.getLogger("SubagentOrchestrator")
 logger.setLevel(logging.INFO)

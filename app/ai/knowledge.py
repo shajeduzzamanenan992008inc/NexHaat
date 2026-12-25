@@ -70,18 +70,21 @@ def search_products_knowledge(
     category: str = "",
     brand: str = "",
     in_stock_only: bool = True,
+    out_of_stock_only: bool = False,
+    sort_by: str = "featured",
     limit: int = 8,
 ) -> dict:
     """Retrieve rich live product intelligence with batched ratings and store names."""
     now = _utc_now()
     bounded_limit = max(1, min(int(limit), 12))
+    effective_in_stock = False if out_of_stock_only else in_stock_only
     stmt = (
         select(Product)
         .join(Product.category)
         .options(selectinload(Product.category), selectinload(Product.variants))
         .where(*active_product_conditions())
     )
-    if not in_stock_only:
+    if not effective_in_stock:
         stmt = (
             select(Product)
             .join(Product.category)
@@ -113,11 +116,18 @@ def search_products_knowledge(
     if max_price is not None:
         stmt = stmt.where(effective_price <= max_price)
 
-    stmt = stmt.order_by(Product.is_featured.desc(), Product.updated_at.desc(), Product.id.desc()).limit(
-        bounded_limit * 2
-    )
+    if sort_by == "price_asc":
+        stmt = stmt.order_by(effective_price.asc(), Product.id.asc())
+    elif sort_by == "price_desc":
+        stmt = stmt.order_by(effective_price.desc(), Product.id.desc())
+    else:
+        stmt = stmt.order_by(Product.is_featured.desc(), Product.updated_at.desc(), Product.id.desc())
+
+    stmt = stmt.limit(bounded_limit * 3)
     rows = list(db.session.scalars(stmt).all())
-    if in_stock_only:
+    if out_of_stock_only:
+        rows = [item for item in rows if (item.available_stock <= 0 or not item.is_available)]
+    elif effective_in_stock:
         rows = [item for item in rows if item.available_stock > 0]
     rows = rows[:bounded_limit]
 
@@ -202,8 +212,9 @@ def resolve_shop_knowledge(query: str = "", *, limit: int = 5) -> dict:
         tok for tok in re.split(r"[\s,?.!]+", clean_q)
         if len(tok) >= 2 and tok not in {
             "shop", "store", "products", "product", "from", "this", "what", "which",
-            "show", "list", "have", "does", "the", "are", "ei", "dokane", "dokan",
-            "kon", "ache", "dekhaw", "দোকান", "দোকানে", "এই", "কোন", "পণ্য", "আছে",
+            "show", "list", "have", "does", "the", "are", "who", "where", "buy", "sells",
+            "sell", "can", "for", "with", "find", "ei", "dokane", "dokan",
+            "kon", "ache", "dekhaw", "দোকান", "দোকানে", "এই", "কোন", "পণ্য", "আছে", "বিক্রি", "কে",
         }
     ]
 
@@ -215,12 +226,38 @@ def resolve_shop_knowledge(query: str = "", *, limit: int = 5) -> dict:
         .limit(200)
     ).all()
 
+    active_profiles = [p for p in profiles if p.user is not None and p.user.is_active]
+    product_matched_seller_ids: set[int] = set()
+    if cleaned_tokens and active_profiles:
+        active_seller_ids = [p.user_id for p in active_profiles]
+        for tok in cleaned_tokens[:4]:
+            like_term = f"%{_escape_like(tok)}%"
+            rows = db.session.execute(
+                select(Product.seller_id)
+                .join(Category, Category.id == Product.category_id)
+                .where(
+                    Product.seller_id.in_(active_seller_ids),
+                    *active_product_conditions(),
+                    (
+                        Product.name.ilike(like_term, escape="\\")
+                        | Product.description.ilike(like_term, escape="\\")
+                        | Product.brand_name.ilike(like_term, escape="\\")
+                        | Category.name.ilike(like_term, escape="\\")
+                    ),
+                )
+                .distinct()
+                .limit(50)
+            ).all()
+            for (sid,) in rows:
+                if sid is not None:
+                    product_matched_seller_ids.add(int(sid))
+
     matched: list[SellerProfile] = []
-    for profile in profiles:
-        if profile.user is None or not profile.user.is_active:
-            continue
+    for profile in active_profiles:
         name_lower = (profile.store_name or "").lower()
-        if not cleaned_tokens or any(tok in name_lower for tok in cleaned_tokens):
+        name_hit = bool(cleaned_tokens and any(tok in name_lower for tok in cleaned_tokens))
+        product_hit = profile.user_id in product_matched_seller_ids
+        if not cleaned_tokens or name_hit or product_hit:
             matched.append(profile)
         if len(matched) >= bounded_limit:
             break

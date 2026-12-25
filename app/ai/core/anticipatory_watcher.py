@@ -24,7 +24,7 @@ from typing import Any, Callable, Dict, List, Optional, Set
 
 import psutil
 
-from core.mem_reduct import MemReductEngine
+from app.ai.core.mem_reduct import MemReductEngine
 
 logger = logging.getLogger("AnticipatoryWatcher")
 logger.setLevel(logging.INFO)
@@ -155,7 +155,7 @@ class AnticipatoryWatcher:
 
         # 2. Autonomous Game Sentinel Watcher
         try:
-            from core.game_sentinel import GameSentinelManager
+            from app.ai.core.game_sentinel import GameSentinelManager
             gsm = GameSentinelManager.get_instance()
             if not gsm.is_game_mode_active:
                 game_detect = gsm.scan_for_game()
@@ -184,7 +184,7 @@ class AnticipatoryWatcher:
 
         # 4. Storage Space Pressure Watcher
         try:
-            from core.space_cleaner import get_space_cleaner
+            from app.ai.core.space_cleaner import get_space_cleaner
             disk_telemetry = get_space_cleaner().get_disk_telemetry()
             free_pct = 100.0 - float(disk_telemetry.get("percent_used", 0.0) or 0.0)
             total_gb = float(disk_telemetry.get("total_gb") or 0.0)

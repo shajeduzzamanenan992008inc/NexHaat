@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import { useMotionPresence } from '../lib/useMotionPresence';
 import { 
@@ -9,8 +10,9 @@ import {
   CheckCircle2, ArrowLeft
 } from 'lucide-react';
 import { UnifiedAiChat } from './UnifiedAiChat';
+import { AIAvatarPanel } from './AIAvatarPanel';
 
-type StudioTab = 'chat' | 'voice' | 'transcribe' | 'visual' | 'music' | 'science';
+type StudioTab = 'chat' | 'avatar' | 'voice' | 'transcribe' | 'visual' | 'music' | 'science';
 
 const MAX_AI_PROMPT_LENGTH = 8_000;
 const MAX_AI_HISTORY_MESSAGES = 40;
@@ -88,11 +90,19 @@ export const AIAssistantDrawer: React.FC = () => {
 
   useEffect(() => {
     if (!isAIAssistantOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setIsAIAssistantOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [isAIAssistantOpen, setIsAIAssistantOpen]);
 
   // Chat settings
@@ -563,10 +573,10 @@ export const AIAssistantDrawer: React.FC = () => {
     }
   };
 
-  return (
+  const overlayNode = (
     <div
       ref={overlayRef}
-      className={`fixed inset-0 z-50 bg-[#f3f7ff] dark:bg-[#07182b] flex flex-col overflow-hidden motion-overlay-enter ${
+      className={`ai-fullscreen-overlay fixed inset-0 w-screen h-[100dvh] min-h-[100dvh] max-w-none max-h-none z-50 bg-[#eaf2ff] dark:bg-[#07182b] flex flex-col overflow-hidden ${
         isExiting ? 'motion-overlay-exit pointer-events-none' : ''
       }`}
       aria-hidden={isExiting || !isAIAssistantOpen}
@@ -577,9 +587,13 @@ export const AIAssistantDrawer: React.FC = () => {
           onOpenStudioMode={(mode) => setActiveTab(mode)}
         />
       ) : (
-        <div className="flex-1 flex flex-col min-h-0 bg-white dark:bg-[#212121] text-neutral-900 dark:text-neutral-100">
-          {/* Calm minimal header for Voice & Studio modes */}
-          <header className="h-[52px] px-3 sm:px-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0 bg-white dark:bg-[#212121]">
+        <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full bg-[#f3f7ff] dark:bg-[#07182b] text-neutral-900 dark:text-neutral-100">
+          {/* Calm minimal header for Avatar, Voice & Studio modes */}
+          <header className={`h-[52px] px-3 sm:px-4 border-b flex items-center justify-between shrink-0 ${
+            activeTab === 'avatar'
+              ? 'border-white/10 bg-[#07182b] text-white'
+              : 'border-slate-200 dark:border-slate-800 bg-[#f3f7ff] dark:bg-[#0b1f3a]'
+          }`}>
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -587,21 +601,27 @@ export const AIAssistantDrawer: React.FC = () => {
                   if (activeTab === 'voice' && isLiveActive) stopLiveSession();
                   setActiveTab('chat');
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                  activeTab === 'avatar'
+                    ? 'text-sky-100 hover:bg-white/10'
+                    : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                }`}
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>{t('Back to chat', 'চ্যাটে ফিরুন')}</span>
               </button>
               <span className="text-sm font-semibold truncate">
-                {activeTab === 'voice'
-                  ? t('Voice Chat', 'ভয়েস চ্যাট')
-                  : activeTab === 'transcribe'
-                    ? 'Transcribe Audio'
-                    : activeTab === 'visual'
-                      ? 'Visual & Video Studio'
-                      : activeTab === 'music'
-                        ? 'Music Studio'
-                        : 'Bioscience Lab'}
+                {activeTab === 'avatar'
+                  ? t('AI Avatar', 'AI Avatar')
+                  : activeTab === 'voice'
+                    ? t('Voice Chat', 'ভয়েস চ্যাট')
+                    : activeTab === 'transcribe'
+                      ? 'Transcribe Audio'
+                      : activeTab === 'visual'
+                        ? 'Visual & Video Studio'
+                        : activeTab === 'music'
+                          ? 'Music Studio'
+                          : 'Bioscience Lab'}
               </span>
             </div>
 
@@ -612,13 +632,20 @@ export const AIAssistantDrawer: React.FC = () => {
                 setIsAIAssistantOpen(false);
               }}
               aria-label="Close AI assistant"
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+              className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                activeTab === 'avatar'
+                  ? 'text-sky-200/80 hover:text-white hover:bg-white/10'
+                  : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
+              }`}
             >
               <X className="w-5 h-5" />
             </button>
           </header>
 
-          <div className="flex-1 flex flex-col overflow-y-auto">
+          <div className="flex-1 flex flex-col min-h-0 w-full overflow-y-auto">
+
+          {/* TAB: Holographic AI Avatar */}
+          {activeTab === 'avatar' && <AIAvatarPanel />}
 
           {/* TAB 2: Live Voice (gemini-3.8-live) */}
           {activeTab === 'voice' && (
@@ -1006,4 +1033,6 @@ export const AIAssistantDrawer: React.FC = () => {
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(overlayNode, document.body) : overlayNode;
 };

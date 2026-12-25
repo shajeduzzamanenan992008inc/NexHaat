@@ -52,9 +52,9 @@ import re
 import unicodedata
 from urllib.parse import urldefrag
 
-from core import outcome
-from core.tasks.brain import NoModel
-from core.tasks.engine import QUOTA_WAIT, trim_turns
+from app.ai.core import outcome
+from app.ai.core.tasks.brain import NoModel
+from app.ai.core.tasks.engine import QUOTA_WAIT, trim_turns
 
 MAX_SUBQ = 8
 MAX_GAPS = 3
@@ -134,7 +134,7 @@ def parse_json(text: str):
     "}" broke on a reply whose prose after the object contained a brace, and on
     reasoning blocks. Every caller here wants an object, so anything else is
     still None."""
-    from core.gemini import parse_json as _parse
+    from app.ai.core.gemini import parse_json as _parse
     value = _parse(str(text or ""))
     return value if isinstance(value, dict) else None
 
@@ -262,12 +262,12 @@ class ResearchRunner:
 
     # ── sources, pages, findings ─────────────────────────────────────────────
     def _sources(self) -> dict:
-        from core.tasks.store import read_json
+        from app.ai.core.tasks.store import read_json
         data = read_json(self.wd / "sources.json", {})
         return data if isinstance(data, dict) else {}
 
     def _save_sources(self, data: dict) -> None:
-        from core.tasks.store import write_json
+        from app.ai.core.tasks.store import write_json
         write_json(self.wd / "sources.json", data)
 
     def _next_n(self, data: dict) -> int:
@@ -332,7 +332,7 @@ class ResearchRunner:
             # checked against the page rather than taken on trust.
             self._auto_tried.add(_url_key(url))
             self.e._event(self.tid, "tool", f"fetch_page {url[:120]} (to check a quote)")
-            from core.tasks.tools import execute_task_tool
+            from app.ai.core.tasks.tools import execute_task_tool
             execute_task_tool(self.tools, "fetch_page", {"url": url})
             page = self._page_text(url)
         src = self._source(url, title=args.get("source_title") or "")
@@ -417,7 +417,7 @@ Return ONLY a JSON object:
                            "status": "pending", "rounds": 0, "summary": "", "confidence": "",
                            "nudged": False, "gap": False}
                           for i, s in enumerate(subqs[:n])]}
-        from core.tasks.store import write_json
+        from app.ai.core.tasks.store import write_json
         write_json(self.wd / "plan.json", plan)
         self._set_state(phase="investigate", plan=plan, cycle=0)
         self._progress(f"Plan: {len(plan['subqs'])} questions — " + " | ".join(s["q"] for s in plan["subqs"]))
@@ -530,7 +530,7 @@ Investigate ONE question from the plan.
                     sig = name + json.dumps(args, sort_keys=True, ensure_ascii=False)
                     if sig not in seen:
                         self.e._event(self.tid, "tool", f"{name} {self.e._arg_hint(args)}")
-                        from core.tasks.tools import execute_task_tool
+                        from app.ai.core.tasks.tools import execute_task_tool
                         seen[sig] = execute_task_tool(self.tools, name, args)
                     res = seen[sig]
                 results.append({"id": call["id"], "name": name, "result": res})

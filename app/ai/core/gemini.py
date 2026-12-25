@@ -760,7 +760,7 @@ def call(contents, tier: str = FAST, config=None,
     stayed hidden.
     """
     try:
-        from core.security_gateway import emergency_stop_status
+        from app.ai.core.security_gateway import emergency_stop_status
         if emergency_stop_status()["active"]:
             return None
     except Exception:

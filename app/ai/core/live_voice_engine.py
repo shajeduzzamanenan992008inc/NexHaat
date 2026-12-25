@@ -27,7 +27,7 @@ from typing import Any, Callable, Coroutine, Dict, List, Optional, Set
 
 import numpy as np
 
-from core.gemini_live_config import (
+from app.ai.core.gemini_live_config import (
     LIVE_CONNECT_TIMEOUT_SECONDS,
     LIVE_STABLE_SESSION_SECONDS,
     MAX_LIVE_CONSECUTIVE_FAILURES,
@@ -325,7 +325,7 @@ class LiveVoiceEngine:
         if not pcm_bytes:
             return
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 return
         except Exception:
@@ -415,7 +415,7 @@ class LiveVoiceEngine:
     async def send_text_turn(self, text: str):
         """Sends a text utterance to Gemini Live session."""
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 return
         except Exception:
@@ -430,7 +430,7 @@ class LiveVoiceEngine:
     async def speak_live_text(self, text: str):
         """Asks Gemini Live to speak an explicit statement or confirmation in its Charon voice."""
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 return
         except Exception:
@@ -487,7 +487,7 @@ class LiveVoiceEngine:
                     if not self._running:
                         break
                     try:
-                        from core.security_gateway import emergency_stop_status
+                        from app.ai.core.security_gateway import emergency_stop_status
                         stopped = bool(emergency_stop_status()["active"])
                     except Exception:
                         stopped = True
@@ -674,7 +674,7 @@ class LiveVoiceEngine:
     # ── Main Run Loop ────────────────────────────────────────────────────────
     async def run(self, enable_local_hardware: bool = True):
         """Starts the persistent live streaming duplex connection."""
-        from core.intelligence import transport
+        from app.ai.core.intelligence import transport
 
         if self._run_active:
             logger.warning("[LiveVoice] run() is already active; duplicate start ignored.")

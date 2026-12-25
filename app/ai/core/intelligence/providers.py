@@ -228,7 +228,7 @@ class AIHealthMonitor:
     def gemini_resting(self) -> dict[str, float]:
         """Models `core/gemini.py` has set aside, and for how much longer."""
         try:
-            from core import gemini
+            from app.ai.core import gemini
             now = time.monotonic()
             out: dict[str, float] = {}
             with gemini._cool_lock:                  # noqa: SLF001 — its own state
@@ -312,7 +312,7 @@ class UnifiedAISettings:
         out: dict[str, Any] = dict(mode="gemini", pipeline={}, sidecar="",
                                    coding="", gemini_key=False, error="")
         try:
-            from core import gemini
+            from app.ai.core import gemini
             out["gemini_key"] = bool(gemini.api_key())
         except Exception:                            # noqa: BLE001
             pass

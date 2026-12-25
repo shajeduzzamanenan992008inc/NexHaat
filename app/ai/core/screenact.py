@@ -68,8 +68,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Optional, Union
 
-from core.lazyimport import LazyModule, installed
-from core.screenview import Element
+from app.ai.core.lazyimport import LazyModule, installed
+from app.ai.core.screenview import Element
 
 _HAS_PYAUTOGUI = installed("pyautogui")
 _HAS_PYPERCLIP = installed("pyperclip")
@@ -196,7 +196,7 @@ def _permitted() -> tuple[bool, str]:
     with _support_lock:
         if _support is None:
             try:
-                from core import platform_support
+                from app.ai.core import platform_support
                 _support = platform_support.detect()
             except Exception:
                 _support = False        # sentinel: could not tell, assume yes
@@ -235,7 +235,7 @@ def _on_screen(x: int, y: int) -> bool:
     agent could see in a window list and never touch.
     """
     try:
-        from core import screenview
+        from app.ai.core import screenview
         rect = screenview.virtual_rect()
         left, top = int(rect["left"]), int(rect["top"])
         width, height = int(rect["width"]), int(rect["height"])
@@ -266,7 +266,7 @@ SELF_FOCUS = ("the assistant's own window has the keyboard, so keys would go to 
 
 def _lands_on_self(x: int, y: int) -> bool:
     try:
-        from core import screenview
+        from app.ai.core import screenview
         pid = screenview.window_pid_at(int(x), int(y))
         return bool(pid) and screenview.is_own_pid(pid)
     except Exception:
@@ -275,7 +275,7 @@ def _lands_on_self(x: int, y: int) -> bool:
 
 def _self_has_keyboard() -> bool:
     try:
-        from core import screenview
+        from app.ai.core import screenview
         pid = screenview.foreground_pid()
         return bool(pid) and screenview.is_own_pid(pid)
     except Exception:
@@ -364,7 +364,7 @@ def _occluding_process(point: Point) -> str:
         the warning next to the outcome and decides.
     """
     try:
-        from core import screenview
+        from app.ai.core import screenview
         pid = screenview.window_pid_at(int(point.x), int(point.y))
         if not pid:
             return ""
@@ -941,7 +941,7 @@ def _paste(text: str) -> Optional[str]:
 # Windows
 # ---------------------------------------------------------------------------
 def _differs(a: str, b: str) -> bool:
-    from core.appidentity import fold
+    from app.ai.core.appidentity import fold
     sa = fold(str(a).rsplit(".", 1)[0])
     sb = fold(str(b).rsplit(".", 1)[0])
     if not sa or not sb:
@@ -963,7 +963,7 @@ def focus_app(name: str) -> Act:
     if not ok:
         return _fail("focus_app", why)
     try:
-        from core import appidentity
+        from app.ai.core import appidentity
         matches = appidentity.running(name)
         if not matches:
             return _fail("focus_app", f"nothing called {name!r} appears to be running",
@@ -986,7 +986,7 @@ def focus_app(name: str) -> Act:
 # thing you were trying to find out whether it should do.
 # ---------------------------------------------------------------------------
 def _self_test() -> None:
-    from core import screenview
+    from app.ai.core import screenview
 
     ok, why = available()
     print(f"actuation available: {ok}" + (f" ({why})" if why else ""))

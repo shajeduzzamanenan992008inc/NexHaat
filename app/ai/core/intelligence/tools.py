@@ -111,7 +111,7 @@ class PermissionGateway:
                   known: bool = True) -> Decision:
         name = (tool or "").strip()
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"] and name.lower() not in {
                 "ai_status", "system_status", "security_status", "security_audit",
                 "list_capabilities", "list_agents", "memory_recall",
@@ -302,7 +302,7 @@ class UnifiedToolBridge:
             root = Path(__file__).resolve().parents[2]
             quiet = lambda *_a, **_k: None                 # noqa: E731
             try:
-                from core.action_loader import discover_actions
+                from app.ai.core.action_loader import discover_actions
                 self._actions = discover_actions(root / "actions", logger=quiet)
                 for name in self._actions.names():
                     rec = self._actions._actions.get(name)     # noqa: SLF001
@@ -314,7 +314,7 @@ class UnifiedToolBridge:
             except Exception as e:                         # noqa: BLE001
                 print(f"[Intelligence] action discovery failed: {e}")
             try:
-                from core.plugin_loader import discover_plugins
+                from app.ai.core.plugin_loader import discover_plugins
                 known = self._actions.names() if self._actions else set()
                 self._plugins = discover_plugins(root / "plugins", known, logger=quiet)
                 for name, rec in self._plugins._plugins.items():   # noqa: SLF001

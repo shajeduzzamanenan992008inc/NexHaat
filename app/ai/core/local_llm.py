@@ -70,6 +70,64 @@ def status() -> dict:
         }
 
 
+def safe_status() -> dict:
+    """Non-secret, cross-platform status helper (never exposes filesystem paths)."""
+    import os
+
+    posix_bin = BASE_DIR / "bin" / "llama" / "llama-server"
+    bin_present = SERVER_BIN.is_file() or posix_bin.is_file()
+    model_present = MODEL_PATH.is_file()
+    ollama_configured = bool(os.environ.get("OLLAMA_HOST", "").strip())
+    with _lock:
+        running = _proc is not None and _proc.poll() is None
+        idle_sec = round(time.time() - _last_used, 1) if _last_used else -1
+
+    ollama_reachable = False
+    ollama_models_count = 0
+    if ollama_configured:
+        host = os.environ.get("OLLAMA_HOST", "").strip().rstrip("/")
+        if host.startswith(("http://127.0.0.1", "http://localhost")):
+            try:
+                resp = requests.get(f"{host}/api/tags", timeout=0.5)
+                if 200 <= resp.status_code < 300:
+                    data = resp.json()
+                    models = data.get("models") if isinstance(data, dict) else []
+                    if isinstance(models, list):
+                        ollama_reachable = True
+                        ollama_models_count = len(models)
+            except Exception:
+                ollama_reachable = False
+
+    runtime_ready = bool((model_present and bin_present) or (ollama_reachable and ollama_models_count > 0))
+    if runtime_ready and running:
+        reason = "local_llm_running"
+    elif runtime_ready:
+        reason = "local_llm_runtime_detected"
+    elif model_present and not bin_present:
+        reason = "model_file_found_but_inference_binary_missing"
+    elif bin_present and not model_present:
+        reason = "inference_binary_found_but_model_file_missing"
+    elif ollama_reachable and ollama_models_count == 0:
+        reason = "ollama_reachable_no_models_installed"
+    else:
+        reason = "no_local_llm_model_installed"
+
+    return {
+        "available": runtime_ready,
+        "provider": "ollama" if (ollama_reachable and ollama_models_count > 0) else ("llama_cpp_local" if (model_present and bin_present) else "none"),
+        "model_present": model_present,
+        "model_gb": round(MODEL_PATH.stat().st_size / 1e9, 2) if model_present else 0,
+        "binary_present": bin_present,
+        "ollama_configured": ollama_configured,
+        "ollama_reachable": ollama_reachable,
+        "ollama_models_count": ollama_models_count,
+        "running": running,
+        "idle_sec": idle_sec,
+        "auto_download": False,
+        "reason": reason,
+    }
+
+
 def _touch() -> None:
     global _last_used
     _last_used = time.time()

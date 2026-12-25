@@ -22,7 +22,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 logger = logging.getLogger("flowstate")
 logger.setLevel(logging.INFO)

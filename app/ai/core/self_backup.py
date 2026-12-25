@@ -39,8 +39,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from core import security_gateway
-from core.user_paths import get_user_data_dir
+from app.ai.core import security_gateway
+from app.ai.core.user_paths import get_user_data_dir
 
 DEFAULT_BACKUP_ROOT = get_user_data_dir() / "backups" / "self_backup"
 FORMAT_VERSION = 1

@@ -51,7 +51,7 @@ import traceback
 from datetime import datetime
 from pathlib import Path
 
-from core.routines import rules as R
+from app.ai.core.routines import rules as R
 
 KINDS = ("say", "prompt", "task", "builtin")
 GRACE = {"say": 2 * 3600, "prompt": 45 * 60, "builtin": 45 * 60, "task": 6 * 3600}
@@ -111,7 +111,7 @@ class RoutineEngine:
 
     # ── storage ──────────────────────────────────────────────────────────────
     def _load(self) -> dict:
-        from core.tasks.store import read_json
+        from app.ai.core.tasks.store import read_json
         doc = read_json(self.path, None)
         if not isinstance(doc, dict):
             doc = {}
@@ -121,7 +121,7 @@ class RoutineEngine:
         return doc
 
     def _save(self) -> None:
-        from core.tasks.store import write_json
+        from app.ai.core.tasks.store import write_json
         write_json(self.path, self._doc)
 
     @property
@@ -422,7 +422,7 @@ class RoutineEngine:
     @staticmethod
     def _emergency_stop_active() -> bool:
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             return bool(emergency_stop_status()["active"])
         except Exception:
             return True

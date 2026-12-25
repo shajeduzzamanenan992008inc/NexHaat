@@ -90,7 +90,7 @@ def to_openai(turns: list, system: str) -> list:
 def _ask_gemini(model: str, system: str, turns: list, decls) -> dict:
     from google.genai import types
 
-    from core import gemini
+    from app.ai.core import gemini
 
     cfg = {"system_instruction": system,
            "automatic_function_calling": types.AutomaticFunctionCallingConfig(disable=True)}
@@ -126,7 +126,7 @@ def _ask_gemini(model: str, system: str, turns: list, decls) -> dict:
 def _ask_provider(model: str, system: str, turns: list, decls, *,
                   provider_config: dict | None = None,
                   temperature: float | None = None) -> dict:
-    from core import gemini
+    from app.ai.core import gemini
     from memory.config_manager import get_provider_config
     from providers import registry, schema
 
@@ -150,8 +150,8 @@ def ask(system: str, turns: list, decls: list | None, *,
         provider: str = "", provider_config: dict | None = None,
         local_only: bool = False, temperature: float | None = None) -> dict:
     """One model turn: {"text": str, "calls": [...]}. Raises NoModel."""
-    from core import gemini
-    from core.action_loader import strip_meta
+    from app.ai.core import gemini
+    from app.ai.core.action_loader import strip_meta
 
     decls = strip_meta(decls) if decls else None
 
@@ -166,7 +166,7 @@ def ask(system: str, turns: list, decls: list | None, *,
     # for an install that has configured nothing.
     routed = False
     try:
-        from core.intelligence import router as _router
+        from app.ai.core.intelligence import router as _router
         rungs = _router.router.model_ladder(
             "tool_calling", capability="tools", provider=provider,
             local_only=local_only)

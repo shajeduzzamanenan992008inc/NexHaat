@@ -36,7 +36,7 @@ __all__ = ["text", "chat", "as_json", "generate", "client", "model",
 
 
 def _gemini():
-    from core import gemini
+    from app.ai.core import gemini
     return gemini
 
 
@@ -195,7 +195,7 @@ class _OpenAICompletions:
 
     def create(self, *, messages, model: str = "", temperature=None,
                max_tokens=None, timeout=None, **_ignored):
-        from core import intelligence as ai
+        from app.ai.core import intelligence as ai
 
         messages = [m for m in (messages or []) if isinstance(m, dict)]
         systems = [str(m.get("content") or "") for m in messages

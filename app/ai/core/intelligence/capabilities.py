@@ -222,7 +222,7 @@ class CapabilityRegistry:
 # ─────────────────────────────────────────────────────────────────────────────
 def _gemini_key_present() -> bool:
     try:
-        from core import gemini
+        from app.ai.core import gemini
         return bool(gemini.api_key())
     except Exception:
         return False
@@ -286,8 +286,8 @@ def _check_coding_provider() -> tuple[str, str]:
 
 def _check_agents() -> tuple[str, str]:
     try:
-        from core.tasks.agents import load
-        from core.tasks.desktop import agents_dir
+        from app.ai.core.tasks.agents import load
+        from app.ai.core.tasks.desktop import agents_dir
         profiles = load([agents_dir()], log=lambda *_a, **_k: None)
     except Exception as e:                           # noqa: BLE001
         return UNKNOWN, f"agent profiles could not be read: {type(e).__name__}"
@@ -310,7 +310,7 @@ def _check_local(probe: bool) -> tuple[str, str]:
     if not probe:
         return UNKNOWN, "not probed (set probe_local to ask Ollama)"
     try:
-        from core.local_brain import local_brain
+        from app.ai.core.local_brain import local_brain
         if local_brain.is_available():
             models = local_brain.list_installed_models()
             return READY, f"{len(models)} model(s) on the local runtime"
@@ -333,8 +333,8 @@ def _check_tools(probe: bool) -> tuple[str, str]:
         return UNKNOWN, "not probed (plugin discovery imports every plugin)"
     try:
         from pathlib import Path
-        from core.action_loader import discover_actions
-        from core.plugin_loader import discover_plugins
+        from app.ai.core.action_loader import discover_actions
+        from app.ai.core.plugin_loader import discover_plugins
         root = Path(__file__).resolve().parents[2]
         actions, _ = discover_actions(root / "actions")
         plugins, _ = discover_plugins(root / "plugins", set(actions))

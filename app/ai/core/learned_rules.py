@@ -5,7 +5,7 @@ and habits, then injecting them dynamically into the core LLM prompt without mod
 """
 
 from __future__ import annotations
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 import json
 import logging

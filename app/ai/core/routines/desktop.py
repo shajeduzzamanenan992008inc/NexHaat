@@ -62,7 +62,7 @@ def attach(host, log=print):
     global _engine
     with _lock:
         if _engine is None:
-            from core.routines.engine import RoutineEngine
+            from app.ai.core.routines.engine import RoutineEngine
             eng = RoutineEngine(routines_path(), host, log=log, autostart=False)
             try:
                 from memory.config_manager import get_brief_enabled
@@ -104,5 +104,5 @@ class CallbackHost:
         self.prompt, self.builtin, self.log = prompt, builtin, log
 
     def start_task(self, text, agent, minutes, deliver):
-        from core.tasks import desktop as tasks
+        from app.ai.core.tasks import desktop as tasks
         tasks.ensure().start(text, agent=agent, minutes=minutes, deliver=deliver, origin="routine")

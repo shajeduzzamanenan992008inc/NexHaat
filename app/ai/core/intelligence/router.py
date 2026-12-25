@@ -31,7 +31,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from core.intelligence.providers import ProviderInfo, providers, settings
+from app.ai.core.intelligence.providers import ProviderInfo, providers, settings
 
 # What kind of answer the caller wants. These map onto `core.gemini`'s tiers,
 # which is deliberate: the router must not invent a second vocabulary for the
@@ -224,7 +224,7 @@ class IntelligentModelRouter:
         if decision.local_only:
             return list(decision.candidates)
         try:
-            from core import gemini
+            from app.ai.core import gemini
             has_key = gemini.api_key()
             ladder = ([m for m in gemini._LADDERS[gemini.SMART]      # noqa: SLF001
                        if m != gemini.LIVE
@@ -240,7 +240,7 @@ class IntelligentModelRouter:
         if chosen and not decision.provider_first:
             out.append(chosen)
         try:
-            from core import gemini
+            from app.ai.core import gemini
             return gemini.usable_rungs(out)
         except Exception:                            # noqa: BLE001
             return out
@@ -279,7 +279,7 @@ class IntelligentModelRouter:
         and cools down what failed.
         """
         try:
-            from core import gemini
+            from app.ai.core import gemini
             rest = [m for m in gemini._LADDERS.get(tier, ())        # noqa: SLF001
                     if m != gemini.LIVE and not m.startswith(gemini.PROVIDER_PREFIX)]
         except Exception:                            # noqa: BLE001
@@ -288,7 +288,7 @@ class IntelligentModelRouter:
 
     def _sidecar_first(self) -> bool:
         try:
-            from core import gemini
+            from app.ai.core import gemini
             return bool(gemini._provider_first())           # noqa: SLF001
         except Exception:                                   # noqa: BLE001
             return False

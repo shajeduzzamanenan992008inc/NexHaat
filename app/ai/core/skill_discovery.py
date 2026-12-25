@@ -67,5 +67,5 @@ class SkillDiscovery:
     @classmethod
     def execute_forge(cls, goal: str, name: Optional[str] = None) -> Dict[str, Any]:
         """Directly invokes the SkillForge."""
-        from core.skill_forge import SkillForge
+        from app.ai.core.skill_forge import SkillForge
         return SkillForge.forge_skill(goal=goal, skill_name=name)

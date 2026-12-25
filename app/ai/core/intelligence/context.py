@@ -199,9 +199,9 @@ class UnifiedMemoryBridge:
     def backup_to(self, destination) -> dict:
         """Create an explicit local snapshot of the current memory stores."""
         try:
-            from core.intelligence.memory_backup import create_backup
-            from core.memory_cortex import MemoryCortex
-            from core.user_paths import get_user_data_dir
+            from app.ai.core.intelligence.memory_backup import create_backup
+            from app.ai.core.memory_cortex import MemoryCortex
+            from app.ai.core.user_paths import get_user_data_dir
             from memory import memory_manager
 
             legacy = (MemoryCortex._instance.db_path if MemoryCortex._instance is not None else
@@ -213,12 +213,12 @@ class UnifiedMemoryBridge:
 
     def recover_to(self, backup, destination) -> dict:
         """Recover a snapshot into a new directory for inspection."""
-        from core.intelligence.memory_backup import recover_backup
+        from app.ai.core.intelligence.memory_backup import recover_backup
         return recover_backup(backup, destination)
 
     def local_knowledge_index(self):
         """Build a read-only local view for explicit search and review."""
-        from core.intelligence.knowledge_index import KnowledgeIndex
+        from app.ai.core.intelligence.knowledge_index import KnowledgeIndex
         return KnowledgeIndex(self.all_entries())
 
     def recall(self, query: str, *, limit: int = 8, target: str = "cloud") -> str:
@@ -240,7 +240,7 @@ class UnifiedMemoryBridge:
             current = ""
         legacy_rows = []
         try:
-            from core.memory_cortex import MemoryCortex
+            from app.ai.core.memory_cortex import MemoryCortex
             legacy_rows = MemoryCortex.get_instance().recall(
                 query or "", top_k=max(1, int(limit)), min_score=0.15)
         except Exception:                            # noqa: BLE001
@@ -355,7 +355,7 @@ class UnifiedMemoryBridge:
     def forget(self, key: str, category: str = "notes") -> dict:
         try:
             if str(key).startswith("cortex:"):
-                from core.memory_cortex import MemoryCortex
+                from app.ai.core.memory_cortex import MemoryCortex
                 raw_id = str(key).split(":", 1)[1]
                 try:
                     memory_id = int(raw_id)
@@ -376,7 +376,7 @@ class UnifiedMemoryBridge:
         except Exception:                            # noqa: BLE001
             rows = []
         try:
-            from core.memory_cortex import MemoryCortex
+            from app.ai.core.memory_cortex import MemoryCortex
             rows.extend({"category": row.get("category") or "legacy",
                          "key": f"cortex:{row['id']}",
                          "value": row.get("content") or "",
@@ -441,7 +441,7 @@ class UnifiedMemoryBridge:
     def harvest_user_facts(self, text: str) -> list[str]:
         """Save explicitly stated facts through the unified, provenance-aware store."""
         try:
-            from core.memory_cortex import MemoryCortex
+            from app.ai.core.memory_cortex import MemoryCortex
             facts = MemoryCortex.extract_facts(text or "")
             harvested = []
             category_map = {"preference": "preferences", "project": "projects",

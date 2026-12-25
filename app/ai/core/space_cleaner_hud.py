@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from core.webengine_flags import configure_webengine_flags
+from app.ai.core.webengine_flags import configure_webengine_flags
 configure_webengine_flags()
 
 try:
@@ -61,8 +61,8 @@ except ImportError:
         QWebEngineView = None
         _WEBENGINE_OK = False
 
-from core.space_cleaner import SpaceCleanerEngine, get_space_cleaner
-from core.resources import asset_path
+from app.ai.core.space_cleaner import SpaceCleanerEngine, get_space_cleaner
+from app.ai.core.resources import asset_path
 
 logger = logging.getLogger("SpaceCleanerHUD")
 logger.setLevel(logging.INFO)

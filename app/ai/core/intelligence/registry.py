@@ -69,7 +69,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from core.intelligence import tools as tools_mod
+from app.ai.core.intelligence import tools as tools_mod
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  Permission classes
@@ -744,7 +744,7 @@ class UniversalCapabilityRegistry:
         that the approval button makes, which is a person asking for the thing.
         """
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 if set(cap.permissions) == {READ}:
                     return tools_mod.Decision(True, tools_mod.SAFE,
@@ -842,7 +842,7 @@ class UniversalCapabilityRegistry:
             # The in-memory log is for the panel; the audit ledger is for the
             # person asking "was anything refused?". Both, not either.
             try:
-                from core import security_gateway
+                from app.ai.core import security_gateway
                 audited = security_gateway.record_denial(
                     "capability_invoke", engine="capability_registry",
                     target=str(result.get("capability") or ""),
@@ -872,7 +872,7 @@ class UniversalCapabilityRegistry:
         with several unrelated operations, or one whose only safe surface is a
         function rather than the whole module.
         """
-        from core.intelligence import operations as table
+        from app.ai.core.intelligence import operations as table
         added = 0
         for decl in table.OPERATIONS:
             cap = Capability(
@@ -897,7 +897,7 @@ class UniversalCapabilityRegistry:
 
     def load_actions(self) -> int:
         """One capability per real `actions/*.py` TOOL declaration."""
-        from core.intelligence.tools import tools as bridge
+        from app.ai.core.intelligence.tools import tools as bridge
         specs = bridge.load()
         added = 0
         for name, spec in specs.items():
@@ -932,7 +932,7 @@ class UniversalCapabilityRegistry:
 
     def load_plugins(self) -> int:
         """One capability per enabled plugin, with the disabled state reported."""
-        from core.intelligence.tools import tools as bridge
+        from app.ai.core.intelligence.tools import tools as bridge
         specs = bridge.load()
         added = 0
         for name, spec in specs.items():
@@ -958,7 +958,7 @@ class UniversalCapabilityRegistry:
 
     def load_agents(self) -> int:
         """One capability per agent profile, delegating through `core/tasks`."""
-        from core.intelligence import agents as agents_mod
+        from app.ai.core.intelligence import agents as agents_mod
         added = 0
         for info in agents_mod.agents.all():
             cap = Capability(
@@ -993,7 +993,7 @@ class UniversalCapabilityRegistry:
 
     def load_features(self) -> int:
         """One capability per native feature in `features/` the runtime can run."""
-        from core.dynamic_registry import DynamicToolRegistry
+        from app.ai.core.dynamic_registry import DynamicToolRegistry
         DynamicToolRegistry.initialize()
         added = 0
         for row in DynamicToolRegistry.list_skills():
@@ -1024,7 +1024,7 @@ class UniversalCapabilityRegistry:
 
     def load_skills(self) -> int:
         """One capability per Markdown skill in `skills/`, exposing its protocol."""
-        from core.skills_engine import UniversalSkillsEngine
+        from app.ai.core.skills_engine import UniversalSkillsEngine
         engine = UniversalSkillsEngine.get_instance()
         try:
             engine.reload_skills()
@@ -1102,7 +1102,7 @@ def _plugin_available(name: str) -> Callable[[], Any]:
 
 def _agent_handler(name: str) -> Callable[[dict, dict], Any]:
     def run(args: dict, ctx: dict) -> Any:
-        from core.intelligence import agents as agents_mod
+        from app.ai.core.intelligence import agents as agents_mod
         delegation = agents_mod.agents.delegate(
             str(args.get("task") or ""), agent=name,
             player=ctx.get("player"), minutes=args.get("minutes"),
@@ -1115,7 +1115,7 @@ def _agent_handler(name: str) -> Callable[[dict, dict], Any]:
 
 def _agent_available(name: str) -> Callable[[], Any]:
     def check() -> Any:
-        from core.intelligence import agents as agents_mod
+        from app.ai.core.intelligence import agents as agents_mod
         ok = agents_mod.agents.get(name) is not None
         return (ok, "" if ok else f"there is no agent profile called {name!r}")
     return check
@@ -1135,7 +1135,7 @@ def _verify_delegation(payload: Any) -> Any:
 
 def _feature_handler(name: str) -> Callable[[dict, dict], Any]:
     def run(args: dict, ctx: dict) -> Any:
-        from core.dynamic_registry import DynamicToolRegistry
+        from app.ai.core.dynamic_registry import DynamicToolRegistry
         # A feature that draws on the HUD (circuit_schematic does) receives the
         # player from the shared context, the same way actions do. Without this
         # the feature had no thread-safe way to show its result and fell back to
@@ -1152,7 +1152,7 @@ def _feature_handler(name: str) -> Callable[[dict, dict], Any]:
 
 def _feature_available(name: str) -> Callable[[], Any]:
     def check() -> Any:
-        from core.dynamic_registry import DynamicToolRegistry
+        from app.ai.core.dynamic_registry import DynamicToolRegistry
         skill = DynamicToolRegistry.get_skill(name)
         if skill is None:
             return False, f"the {name} feature is not installed"
@@ -1164,7 +1164,7 @@ def _feature_available(name: str) -> Callable[[], Any]:
 
 def _skill_handler(name: str) -> Callable[[dict, dict], Any]:
     def run(args: dict, ctx: dict) -> Any:
-        from core.skills_engine import UniversalSkillsEngine
+        from app.ai.core.skills_engine import UniversalSkillsEngine
         return UniversalSkillsEngine.get_instance().execute_skill(
             name, str(args.get("query") or ""))
     return run
@@ -1172,7 +1172,7 @@ def _skill_handler(name: str) -> Callable[[dict, dict], Any]:
 
 def _skill_available(name: str) -> Callable[[], Any]:
     def check() -> Any:
-        from core.skills_engine import UniversalSkillsEngine
+        from app.ai.core.skills_engine import UniversalSkillsEngine
         return (UniversalSkillsEngine.get_instance().get_skill(name) is not None,
                 f"the {name} skill is not installed")
     return check
@@ -1180,7 +1180,7 @@ def _skill_available(name: str) -> Callable[[], Any]:
 
 # ── core subsystem handlers ──────────────────────────────────────────────────
 def _status_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence.orchestrator import orchestrator
+    from app.ai.core.intelligence.orchestrator import orchestrator
     return dict(ok=True, result=orchestrator.status())
 
 
@@ -1189,12 +1189,12 @@ def _capabilities_handler(args: dict, ctx: dict) -> Any:
 
 
 def _routing_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import router as router_mod
+    from app.ai.core.intelligence import router as router_mod
     return dict(ok=True, result=router_mod.router.describe())
 
 
 def _memory_recall_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import context as context_mod
+    from app.ai.core.intelligence import context as context_mod
     text = context_mod.memory.recall(str(args.get("query") or ""),
                                      limit=int(args.get("limit") or 8),
                                      target=str(args.get("target") or "cloud"))
@@ -1202,7 +1202,7 @@ def _memory_recall_handler(args: dict, ctx: dict) -> Any:
 
 
 def _memory_remember_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import context as context_mod
+    from app.ai.core.intelligence import context as context_mod
     out = context_mod.memory.remember(str(args.get("key") or ""),
                                       str(args.get("value") or ""),
                                       str(args.get("category") or "notes"))
@@ -1212,7 +1212,7 @@ def _memory_remember_handler(args: dict, ctx: dict) -> Any:
 
 
 def _memory_forget_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import context as context_mod
+    from app.ai.core.intelligence import context as context_mod
     out = context_mod.memory.forget(str(args.get("key") or ""),
                                     str(args.get("category") or "notes"))
     if not out.get("ok"):
@@ -1227,39 +1227,39 @@ def _memory_forget_handler(args: dict, ctx: dict) -> Any:
 
 
 def _memory_list_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import context as context_mod
+    from app.ai.core.intelligence import context as context_mod
     entries = context_mod.memory.all_entries()
     return dict(ok=True, result=entries[:int(args.get("limit") or 50)])
 
 
 def _security_status_handler(args: dict, ctx: dict) -> Any:
-    from core import security_gateway
+    from app.ai.core import security_gateway
     return dict(ok=True, result=security_gateway.status())
 
 
 def _security_audit_handler(args: dict, ctx: dict) -> Any:
-    from core import security_gateway
+    from app.ai.core import security_gateway
     return dict(ok=True, result=security_gateway.audit_tail(int(args.get("limit") or 20)))
 
 
 def _security_verify_handler(args: dict, ctx: dict) -> Any:
-    from core import security_gateway
+    from app.ai.core import security_gateway
     return dict(ok=True, result=security_gateway.verify_audit())
 
 
 def _backup_status_handler(args: dict, ctx: dict) -> Any:
-    from core.self_backup import get_self_backup_engine
+    from app.ai.core.self_backup import get_self_backup_engine
     return dict(ok=True, result=get_self_backup_engine().status())
 
 
 def _backup_list_handler(args: dict, ctx: dict) -> Any:
-    from core.self_backup import get_self_backup_engine
+    from app.ai.core.self_backup import get_self_backup_engine
     records = get_self_backup_engine().list_backups()
     return dict(ok=True, result=[r.as_dict() for r in records][:int(args.get("limit") or 20)])
 
 
 def _backup_create_handler(args: dict, ctx: dict) -> Any:
-    from core.self_backup import get_self_backup_engine
+    from app.ai.core.self_backup import get_self_backup_engine
     sources = args.get("sources") or []
     if not isinstance(sources, list) or not sources:
         return dict(ok=False, error="a backup needs at least one source path")
@@ -1269,7 +1269,7 @@ def _backup_create_handler(args: dict, ctx: dict) -> Any:
 
 
 def _local_models_handler(args: dict, ctx: dict) -> Any:
-    from core.local_brain import local_brain
+    from app.ai.core.local_brain import local_brain
     result = dict(online=bool(local_brain.is_available()),
                   active_model=local_brain.default_model,
                   offline_mode=bool(local_brain.enabled))
@@ -1281,14 +1281,14 @@ def _local_models_handler(args: dict, ctx: dict) -> Any:
 
 
 def _tasks_list_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import agents as agents_mod
+    from app.ai.core.intelligence import agents as agents_mod
     rows = agents_mod.agents.list_tasks(int(args.get("limit") or 20),
                                         player=ctx.get("player"))
     return dict(ok=True, result=rows)
 
 
 def _task_status_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import agents as agents_mod
+    from app.ai.core.intelligence import agents as agents_mod
     row = agents_mod.agents.get_task(str(args.get("task_id") or ""),
                                      player=ctx.get("player"))
     if row is None:
@@ -1297,7 +1297,7 @@ def _task_status_handler(args: dict, ctx: dict) -> Any:
 
 
 def _task_cancel_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import agents as agents_mod
+    from app.ai.core.intelligence import agents as agents_mod
     ok = agents_mod.agents.cancel(str(args.get("task_id") or ""),
                                   finish=bool(args.get("finish")),
                                   player=ctx.get("player"))
@@ -1306,7 +1306,7 @@ def _task_cancel_handler(args: dict, ctx: dict) -> Any:
 
 
 def _routines_list_handler(args: dict, ctx: dict) -> Any:
-    from core.routines import desktop as routines_desktop
+    from app.ai.core.routines import desktop as routines_desktop
     engine = routines_desktop.engine()
     if engine is None:
         return dict(ok=False,
@@ -1315,52 +1315,52 @@ def _routines_list_handler(args: dict, ctx: dict) -> Any:
 
 
 def _skills_list_handler(args: dict, ctx: dict) -> Any:
-    from core.skills_engine import UniversalSkillsEngine
+    from app.ai.core.skills_engine import UniversalSkillsEngine
     return dict(ok=True, result=UniversalSkillsEngine.get_instance().list_skills())
 
 
 def _science_models_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import science_models
+    from app.ai.core.intelligence import science_models
     return dict(ok=True, result=science_models())
 
 
 def _science_calculate_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import calculate_science
+    from app.ai.core.intelligence import calculate_science
     result = calculate_science(str(args.get("model") or ""), args.get("inputs"))
     return dict(ok=bool(result.get("ok")), result=result,
                 error="" if result.get("ok") else str(result.get("error") or "calculation failed"))
 
 
 def _quantitative_solve_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import solve_quantitative
+    from app.ai.core.intelligence import solve_quantitative
     result = solve_quantitative(args.get("problem"))
     return dict(ok=bool(result.get("ok")), result=result,
                 error="" if result.get("ok") else str(result.get("error") or "calculation failed"))
 
 
 def _reasoning_infer_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import infer
+    from app.ai.core.intelligence import infer
     result = infer(args.get("problem"))
     return dict(ok=bool(result.get("ok")), result=result,
                 error="" if result.get("ok") else str(result.get("error") or "inference failed"))
 
 
 def _planning_dependencies_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import plan
+    from app.ai.core.intelligence import plan
     result = plan(args.get("tasks"), args.get("progress"))
     return dict(ok=bool(result.get("ok")), result=result,
                 error="" if result.get("ok") else str(result.get("error") or "planning failed"))
 
 
 def _research_study_handler(args: dict, ctx: dict) -> Any:
-    from core.intelligence import analyze_study
+    from app.ai.core.intelligence import analyze_study
     result = analyze_study(args.get("study"))
     return dict(ok=bool(result.get("ok")), result=result,
                 error="" if result.get("ok") else str(result.get("error") or "study analysis failed"))
 
 
 def _routines_available() -> Any:
-    from core.routines import desktop as routines_desktop
+    from app.ai.core.routines import desktop as routines_desktop
     return (routines_desktop.engine() is not None,
             "the routine engine is not running in this process")
 

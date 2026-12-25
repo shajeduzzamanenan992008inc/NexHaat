@@ -22,3 +22,11 @@
 | **OA-14** | Execute end-to-end cross-system & multi-vendor isolation tests (`customer -> seller -> inventory -> order -> payment -> notification`) across staging Flask + DB + React + Android. | Requires live staging runtime with real auth cookies, CSRF, and sandbox payments. | Staging environment | Yes | Staging access | No | Pass report covering cross-seller/customer/rider/admin `401`/`403` denials | **OWNER ACTION REQUIRED** |
 | **OA-15** | Explicit decision on `vite-plugin-pwa` (`4` moderate dev-only `npm audit` findings via `workbox-build` → `glob`/`minimatch`). | `npm audit fix --force` would perform a breaking downgrade to `vite-plugin-pwa@1.1.0`; do not apply blindly. | `package.json` / `package-lock.json` | Yes | Engineering Owner | No (build-time dev dep) | Accept risk temporarily or upgrade when upstream patches `workbox-build` | **OWNER ACTION REQUIRED** |
 | **OA-16** | Confirm production deployment (`main_nexhaat.yml` / `Production` environment) and secret provisioning in hosting secret manager after OA-01..OA-15 close. | Deployment authorization is NOT granted. | Azure Web App (`nexhaat`) / Hosting secret manager | Yes (rollback artifact) | Owner / Production Approver | **Yes** | Post-deploy health check, monitoring alerts, verified backup | **OWNER ACTION REQUIRED** |
+
+
+---
+
+## 2026-12-25 — Offline AI Owner Actions
+1. **Verify Flask + PostgreSQL runtime:** In an environment with `requirements.txt` installed and PostgreSQL running, execute `python -m pytest` (including `tests/test_offline_ai_platform.py` and `tests/test_offline_ai_recovery.py`) and smoke-test `GET /api/v1/ai/offline/diagnostics` and `POST /api/v1/ai/chat/stream`.
+2. **Optional Local LLM (if desired):** Manually provision Ollama (`OLLAMA_HOST=http://127.0.0.1:11434`) or a cross-platform `llama-server` binary + GGUF model via `NEXHAAT_LOCAL_LLM_BIN` and `NEXHAAT_LOCAL_LLM_MODEL_PATH`. Do not auto-download large models in CI/container.
+3. **Optional `app/__init__.py` decoupling:** Review whether to defer non-factory imports (e.g., `click`) in `app/__init__.py` so standalone offline diagnostics can import `app.ai.offline` cleanly.

@@ -20,21 +20,21 @@ import os
 import threading
 from typing import Any, Dict, List, Optional, Sequence
 
-from core.evolution.engine import (
+from app.ai.core.evolution.engine import (
     EvolutionEngine,
     Proposal,
     get_evolution_engine,
     set_evolution_engine,
 )
-from core.evolution.gaps import (
+from app.ai.core.evolution.gaps import (
     CapabilityRegistry,
     GapAssessment,
     get_capability_registry,
     inventory as capability_inventory,
 )
-from core.evolution.lab import DevelopmentLab, get_development_lab
-from core.evolution.memory import EvolutionMemory, get_evolution_memory
-from core.evolution.scheduler import EvolutionScheduler
+from app.ai.core.evolution.lab import DevelopmentLab, get_development_lab
+from app.ai.core.evolution.memory import EvolutionMemory, get_evolution_memory
+from app.ai.core.evolution.scheduler import EvolutionScheduler
 
 __all__ = [
     "EvolutionEngine",
@@ -120,7 +120,7 @@ def start_background(
         scheduler.set_capabilities(default_capability_queue())
 
     try:
-        from core.heal_intelligence import safe_mode_state
+        from app.ai.core.heal_intelligence import safe_mode_state
 
         if safe_mode_state().get("active"):
             scheduler.pause("safe mode active")
@@ -153,7 +153,7 @@ def status_snapshot() -> Dict[str, Any]:
         "reason": "not started",
     }
     try:
-        from core.heal_intelligence import safe_mode_state
+        from app.ai.core.heal_intelligence import safe_mode_state
 
         safe_mode = safe_mode_state()
     except Exception:

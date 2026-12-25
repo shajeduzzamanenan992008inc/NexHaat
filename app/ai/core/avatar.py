@@ -31,8 +31,8 @@ import time
 import numpy as np
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QBrush, QColor, QImage, QPainter, QRadialGradient
-from core.avatar_mesh import UltraHead
-from core.avatar_render import FrameState, Look, Renderer, flatten
+from app.ai.core.avatar_mesh import UltraHead
+from app.ai.core.avatar_render import FrameState, Look, Renderer, flatten
 
 # How much of the figure the software renderer rasterises, in head-half-heights
 # around the head centre. The bust reaches y = -2.86 head-half-heights, the crown

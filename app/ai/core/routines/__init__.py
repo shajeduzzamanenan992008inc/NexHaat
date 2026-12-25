@@ -15,4 +15,4 @@ operating-system notification. A routine is the shape they share:
     engine.py   the store and the scheduler: triggers, grace, quiet hours
     desktop.py  where routines live on this computer, the defaults, migration
 """
-from core.routines.engine import RoutineEngine  # noqa: F401
+from app.ai.core.routines.engine import RoutineEngine  # noqa: F401

@@ -667,8 +667,8 @@ def _is_provider_configured() -> bool:
 def _is_private_stock_report_query(prompt: str) -> bool:
     lowered = str(prompt or "").lower()
     return any(tok in lowered for tok in (
-        "low stock", "low-stock", "out of stock", "out-of-stock", "stockout",
-        "inventory report", "inventory level", "stock summary", "stock count",
+        "low stock", "low-stock", "inventory report", "inventory level",
+        "inventory summary", "stock summary", "stock count", "stock report",
         "কম স্টক", "স্টক রিপোর্ট", "মজুদ রিপোর্ট", "stock kom",
     ))
 
@@ -859,15 +859,24 @@ def _format_local_response(text: str, *, user, route, detected):
                 provider="database_knowledge",
             ), False, False
 
-        # Public product availability lookup
+        # Public product availability / out-of-stock catalog lookup
+        lowered_stock = text.lower()
+        is_out_of_stock_query = any(
+            tok in lowered_stock for tok in ("out of stock", "out-of-stock", "stockout", "স্টক শেষ")
+        )
         clean_term = re.sub(
-            r"(?i)\b(?:is|are|in|stock|available|availability|how|many|left|check|ache|kina|স্টক|আছে|কিনা|মজুদ)\b",
+            r"(?i)\b(?:which|what|products?|items?|are|is|in|out|of|stock|stockout|available|availability|how|much|many|left|check|ache|kina|স্টক|শেষ|আছে|কিনা|মজুদ)\b",
             " ",
             text,
         )
         clean_term = re.sub(r"\s+", " ", clean_term).strip(" ,.?")[:100]
         try:
-            product_data = search_products_knowledge(query=clean_term, in_stock_only=False, limit=6)
+            product_data = search_products_knowledge(
+                query=clean_term,
+                in_stock_only=False,
+                out_of_stock_only=is_out_of_stock_query,
+                limit=6,
+            )
         except Exception:
             db.session.rollback()
             return _with_hybrid_meta(
@@ -881,7 +890,13 @@ def _format_local_response(text: str, *, user, route, detected):
                 provider="database_knowledge",
             ), False, True
         items = product_data["products"]
-        if items:
+        if is_out_of_stock_query:
+            if items:
+                names = ", ".join(item["name"] for item in items[:5])
+                answer = f"Out-of-stock approved products ({len(items)}): {names}."
+            else:
+                answer = "All active approved products are currently in stock."
+        elif items:
             summary = "; ".join(
                 f"{item['name']}: {item['stock_state'].replace('_', ' ')} ({item['stock']} left, BDT {item['price']})"
                 for item in items[:3]

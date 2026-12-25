@@ -19,8 +19,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from core import security_gateway
-from core.user_paths import get_user_data_dir
+from app.ai.core import security_gateway
+from app.ai.core.user_paths import get_user_data_dir
 
 STATE_PATH = get_user_data_dir() / "evolution" / "scheduler_state.json"
 DEFAULT_INTERVAL_SECONDS = 6 * 3600.0

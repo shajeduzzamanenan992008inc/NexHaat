@@ -17,9 +17,9 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from core.user_paths import get_user_data_dir
-from core.skill_crucible import SkillCrucible
-from core.dynamic_registry import DynamicToolRegistry
+from app.ai.core.user_paths import get_user_data_dir
+from app.ai.core.skill_crucible import SkillCrucible
+from app.ai.core.dynamic_registry import DynamicToolRegistry
 
 logger = logging.getLogger("SkillForge")
 
@@ -313,7 +313,7 @@ Additional Context: {context_hints}
 
         # One routed request; the transport's ladder replaces this module's
         # private model list and the llm_client fallback that followed it.
-        from core.intelligence import transport
+        from app.ai.core.intelligence import transport
         data = transport.as_json(
             prompt,
             system=system_instructions,
@@ -351,7 +351,7 @@ Critical Repair Instructions:
     "code": "Fully corrected, runnable Python code"
 }}
 """
-        from core.intelligence import transport
+        from app.ai.core.intelligence import transport
         data = transport.as_json(
             prompt,
             system="You are an expert Python repair engineer. Return strict JSON.",

@@ -33,7 +33,7 @@ except ImportError:
     mp = None
     _MEDIAPIPE_AVAILABLE = False
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 logger = logging.getLogger("StudyGuard")
 
@@ -572,7 +572,7 @@ class StudyGuardManager:
     def _trigger_intervention(self, alert_type: str, voice_msg: str) -> None:
         # Suppress non-critical voice interventions while gaming
         try:
-            from core.game_sentinel import get_game_sentinel_manager
+            from app.ai.core.game_sentinel import get_game_sentinel_manager
             if get_game_sentinel_manager().is_game_mode_active:
                 logger.debug("Suppressing StudyGuard alert because Game Mode is active.")
                 return

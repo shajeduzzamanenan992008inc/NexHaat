@@ -239,3 +239,13 @@ NexHaat spans 6 distinct runtime surfaces that must not be collapsed into a sing
 - **Migration head:** `20261224_01 (head)` — unchanged; no new migration.
 - **New/updated docs:** 9 prompt reports plus append-only updates to the seven repair docs.
 - **Test baseline this slice:** 32 passed (new intelligence + addresses + autonomous shopping + support); 11 passed (intelligence + hybrid integration); 6 passed (unified AI + admin order status); 27 passed (`test_ai_features.py` alone).
+
+
+---
+
+## Append-Only Update — 2026-12-25: Baseline Reconciliation (Certification Audit)
+
+- **Git Metadata:** `.git` directory is NOT present in this container (`fatal: not a git repository`). Remote sync state is **UNVERIFIABLE**.
+- **Runtimes Verified:** Node.js `v22.24.0`, npm `10.9.9`, Python `3.11.2` (stdlib only, no `pip`).
+- **Missing Dependencies:** `flask`, `click`, `sqlalchemy`, `psycopg`, `pytest`, `ruff`, `psql`/`postgres`, `ollama`, `llama-server`, `.gguf` models.
+- **Migration Count Reconciliation:** `migrations/versions/` currently contains **40** migration files (including `20261105_01_unified_ai_assistant.py` and `20261224_01_customer_saved_addresses.py`). Historical entries noting `35` are superseded.

@@ -25,7 +25,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
-from core import outcome
+from app.ai.core import outcome
 
 _WEB = {"web_search", "search_web", "fetch_page"}
 KNOWN = ("search_web", "web_search", "fetch_page", "notes", "write_file", "file_processor",
@@ -148,7 +148,7 @@ class TaskTools:
     def execute(self, name: str, args: dict) -> str:
         args = dict(args or {})
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             if emergency_stop_status()["active"]:
                 return outcome.failed(name, "global emergency stop is active")
         except Exception:
@@ -165,10 +165,10 @@ class TaskTools:
             if name == "write_file":
                 return self._write(args)
             if name == "recall_memory":
-                from core.intelligence import context as intelligence_context
+                from app.ai.core.intelligence import context as intelligence_context
                 return intelligence_context.memory.recall(
                     str(args.get("query") or ""), limit=8, target="cloud")
-            from core.action_loader import _call_handler
+            from app.ai.core.action_loader import _call_handler
             if name == "file_processor":
                 if str(args.get("action") or "").lower() in ("run", "test"):
                     return outcome.failed(name, "running code is not available to background tasks")
@@ -185,7 +185,7 @@ class TaskTools:
     def execute_governed(self, name: str, args: dict, *, source: str = "agent",
                          cancel_event=None) -> dict:
         """Run an allowlisted task tool through the authoritative registry policy."""
-        from core.intelligence.registry import (Capability, failure_reason,
+        from app.ai.core.intelligence.registry import (Capability, failure_reason,
                                                 infer_permissions, registry)
 
         declaration = next((row for row in self.declarations() if row.get("name") == name), None)
@@ -216,7 +216,7 @@ class TaskTools:
 
     # ── native tools ─────────────────────────────────────────────────────────
     def _fetch(self, args: dict) -> str:
-        from core.tasks import web
+        from app.ai.core.tasks import web
 
         url = str(args.get("url") or "").strip()
         try:

@@ -205,3 +205,20 @@
 - Repaired broken pytest harness fixtures in `tests/conftest.py`, `tests/test_unified_ai.py`, `tests/test_hybrid_ai_integration.py` without weakening assertions.
 - No new migration (head remains `20261224_01`); no frontend/Android changes; no commit/push/deploy.
 - Reports: `docs/architecture/ULTIMATE_100_FEATURE_IMPLEMENTATION_REPORT.md` and the 9 required prompt reports. Verdict: **C — PARTIALLY COMPLETE** (#29, #40, #48, #75, #87, #94 missing; live providers/Maps/voice blocked).
+
+
+---
+
+## 2026-12-25 — Offline AI Recovery Update (Verdict: B — Partially Working)
+- Completed root-cause investigation (`docs/architecture/OFFLINE_AI_FAILURE_ROOT_CAUSE_REPORT.md`), recovery (`docs/architecture/OFFLINE_AI_RECOVERY_REPORT.md`), and verification (`docs/testing/OFFLINE_AI_RUNTIME_VERIFICATION_REPORT.md`).
+- Fixed Python Offline AI core (`app/ai/offline/{nlu,capabilities,orchestrator,__init__}.py`, `app/ai/knowledge.py`, `app/ai/marketplace_tools.py`, `app/ai/core/orchestrator.py`, `app/api/routes/ai.py`), added live Express `/api/v1/ai/*` runtime (`serverOfflineAI.ts`, mounted in `serverMarketplace.ts`), and fixed frontend offline-first routing (`src/lib/unifiedAiEngine.ts`, `src/lib/unifiedAiApi.ts`, `src/components/UnifiedAiChat.tsx`).
+- Gate status: Do NOT advance the remaining 100 feature groups until owner runs live Flask/PostgreSQL verification to promote Offline AI from Verdict **B** to **A**.
+
+
+---
+
+## Append-Only Update — 2026-12-25: Offline AI Runtime Certification & Universal AI Brain Integration
+
+- **Verdict:** **B — Partially Verified** (honest verdict; Flask, PostgreSQL, `pip`, `pytest`, `ruff`, Ollama, `llama-server`, and `.gguf` weights are absent in container).
+- **Completed:** Authority boundary & fail-closed `FLASK_BACKEND_URL` proxy in `serverOfflineAI.ts`, removed hardcoded `offline_ai: true` claims in `app/api/routes/ai.py` and `serverOfflineAI.ts`, cross-platform non-secret `safe_status()` in `app/ai/core/local_llm.py`, Bangla/Banglish/English NLU + canonical synonym mapping + Maps grounding protection, RBAC routing fix for `"stock summary report"` across all scopes, expanded Python (8/8 PASS) and Node (5/5 PASS) suites, and 6 certification reports under `docs/architecture/`, `docs/security/`, and `docs/testing/`.
+- **Next Gate to Reach Verdict A:** Execute full Flask + PostgreSQL + Alembic (`40` migrations) + `pytest` + `ruff` verification in a provisioned Python/PostgreSQL environment.

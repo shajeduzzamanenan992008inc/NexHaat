@@ -31,14 +31,14 @@ import time
 import uuid
 from dataclasses import dataclass, field
 
-from core.intelligence import agents as agents_mod
-from core.intelligence import capabilities as caps_mod
-from core.intelligence import context as context_mod
-from core.intelligence import providers as providers_mod
-from core.intelligence import registry as registry_mod
-from core.intelligence import router as router_mod
-from core.intelligence import tools as tools_mod
-from core.intelligence.evaluation import EvaluationLedger, TaskEvaluation, from_result
+from app.ai.core.intelligence import agents as agents_mod
+from app.ai.core.intelligence import capabilities as caps_mod
+from app.ai.core.intelligence import context as context_mod
+from app.ai.core.intelligence import providers as providers_mod
+from app.ai.core.intelligence import registry as registry_mod
+from app.ai.core.intelligence import router as router_mod
+from app.ai.core.intelligence import tools as tools_mod
+from app.ai.core.intelligence.evaluation import EvaluationLedger, TaskEvaluation, from_result
 
 # Tasks that are better handed to an agent than answered in one turn. Matched
 # against the request text only when the caller did not say what it wanted.
@@ -186,45 +186,45 @@ class UnifiedAIOrchestrator:
         if not result["ok"]:
             return default, result
         try:
-            from core.gemini import parse_json
+            from app.ai.core.gemini import parse_json
             return parse_json(result["text"], default=default), result
         except Exception:                            # noqa: BLE001
             return default, result
 
     def science_models(self) -> dict:
         """Describe the available scientific models and their SI units."""
-        from core.intelligence.scientific_models import describe_models
+        from app.ai.core.intelligence.scientific_models import describe_models
         return describe_models()
 
     def calculate_science(self, model: str, inputs: dict) -> dict:
         """Run a structured scientific calculation through the central interface."""
-        from core.intelligence.scientific_models import calculate
+        from app.ai.core.intelligence.scientific_models import calculate
         return calculate(model, inputs)
 
     def plan(self, tasks: list[dict], progress: dict | None = None) -> dict:
         """Plan structured tasks through the central interface."""
-        from core.intelligence.planning import plan
+        from app.ai.core.intelligence.planning import plan
         return plan(tasks, progress)
 
     def infer(self, problem: dict) -> dict:
         """Evaluate structured logical hypotheses through the central interface."""
-        from core.intelligence.reasoning import infer
+        from app.ai.core.intelligence.reasoning import infer
         return infer(problem)
 
     def analyze_study(self, study: dict) -> dict:
         """Analyze a structured paired study through the central interface."""
-        from core.intelligence.experiments import analyze_paired_study
+        from app.ai.core.intelligence.experiments import analyze_paired_study
         return analyze_paired_study(study)
 
     def solve_quantitative(self, problem: dict) -> dict:
         """Solve and verify an explicitly structured quantitative problem."""
-        from core.intelligence.quantitative import solve
+        from app.ai.core.intelligence.quantitative import solve
         return solve(problem)
 
     def reason_quantitative(self, question: str, *, local_only: bool | None = None,
                             provider: str = "", timeout_ms: int = 30_000) -> dict:
         """Formulate a question with the routed model, then verify its arithmetic."""
-        from core.intelligence.quantitative import formulation_prompt
+        from app.ai.core.intelligence.quantitative import formulation_prompt
 
         if not isinstance(question, str) or not question.strip() or len(question) > 8000:
             return {"ok": False, "status": "invalid_question", "formulation_status": "unverified"}
@@ -380,7 +380,7 @@ class UnifiedAIOrchestrator:
         names = {str(d.get("name") or ""): d for d in offered if d.get("name")}
         run_turn = ask_turn
         if run_turn is None:
-            from core.tasks.brain import ask as run_turn
+            from app.ai.core.tasks.brain import ask as run_turn
         called: dict[str, str] = {}
         operations: list[dict] = []
         spoken: list[str] = []
@@ -467,7 +467,7 @@ class UnifiedAIOrchestrator:
         """Turn one scoped adapter declaration into a governed invocation."""
         import re
 
-        from core.intelligence.registry import failure_reason, infer_permissions
+        from app.ai.core.intelligence.registry import failure_reason, infer_permissions
 
         safe = re.sub(r"[^a-z0-9_.:-]+", "_", name.lower()).strip("_") or "tool"
         schema = declaration.get("parameters") or {"type": "OBJECT", "properties": {}}
@@ -578,7 +578,7 @@ class UnifiedAIOrchestrator:
     @staticmethod
     def _emergency_stop_status() -> dict:
         try:
-            from core.security_gateway import emergency_stop_status
+            from app.ai.core.security_gateway import emergency_stop_status
             return emergency_stop_status()
         except Exception as exc:
             return {"active": True, "reason": f"stop state unavailable: {type(exc).__name__}",
@@ -634,7 +634,7 @@ class UnifiedAIOrchestrator:
     def _call_gemini(self, prompt, decision, timeout_ms: int, config,
                      as_json: bool, *, provider: str = "") -> tuple[str, str]:
         try:
-            from core import gemini
+            from app.ai.core import gemini
             tier = decision.tier
             kwargs = dict(tier=tier, timeout_ms=timeout_ms, config=config)
             if provider:
@@ -691,7 +691,7 @@ class UnifiedAIOrchestrator:
     def _local_fallback(self, prompt, task: str, timeout_ms: int) -> str:
         """A model that is on this machine, when nothing else may be used."""
         try:
-            from core.local_brain import local_brain
+            from app.ai.core.local_brain import local_brain
             if not local_brain.is_available():
                 return ""
             reply = local_brain.chat_complete(

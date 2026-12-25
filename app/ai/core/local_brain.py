@@ -138,7 +138,7 @@ class LocalBrain:
         Network framing belongs to ``providers.llm_openai``; this compatibility
         wrapper only reshapes the provider's text/tool events to OpenAI chunks.
         """
-        from core.intelligence import router
+        from app.ai.core.intelligence import router
         from providers import registry, schema
 
         active_model = model or self.default_model
@@ -200,7 +200,7 @@ class LocalBrain:
         active_model = model or self.default_model
         system, turns = _to_brain_turns(messages)
         declarations = _to_declarations(tools, focus_core=focus_core)
-        from core.tasks.brain import ask
+        from app.ai.core.tasks.brain import ask
 
         result = ask(
             system, turns, declarations or None,

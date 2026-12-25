@@ -8,6 +8,8 @@ Flask, SQLAlchemy, a GPU, or paid cloud AI APIs.
 from .capabilities import (
     DocumentIntelligenceEngine,
     LocalModelRegistry,
+    OfflineCapabilityRegistry,
+    OfflineCapabilitySpec,
     ResourceManager,
     SpeechIntelligenceEngine,
     WorkflowAutomationEngine,
@@ -59,6 +61,8 @@ __all__ = [
     "LocalModelRegistry",
     "NaturalLanguageUnderstandingEngine",
     "OfflineAIOrchestrator",
+    "OfflineCapabilityRegistry",
+    "OfflineCapabilitySpec",
     "OfflineNLUResult",
     "OrderIntelligenceEngine",
     "ProductIntelligenceEngine",

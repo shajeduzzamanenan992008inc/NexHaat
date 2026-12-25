@@ -5,7 +5,7 @@ import urllib.request
 import subprocess
 from pathlib import Path
 
-from core.update_repository import (
+from app.ai.core.update_repository import (
     RepositoryConfigurationError,
     api_headers,
     discard_repository_cache,
@@ -133,7 +133,7 @@ def download_and_apply_update(url: str, ui_callback=None, expected_digest: str |
         return False
     try:
         validate_release_download_url(url, repository)
-        from core.user_paths import get_user_data_dir
+        from app.ai.core.user_paths import get_user_data_dir
 
         update_dir = get_user_data_dir() / "updates"
         update_dir.mkdir(parents=True, exist_ok=True)

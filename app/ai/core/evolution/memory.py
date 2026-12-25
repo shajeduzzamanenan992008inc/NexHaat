@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 DEFAULT_MEMORY_PATH = get_user_data_dir() / "evolution" / "evolution_memory.jsonl"
 DEFAULT_MAX_BYTES = 1024 * 1024

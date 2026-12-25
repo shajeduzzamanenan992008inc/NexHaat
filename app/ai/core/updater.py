@@ -8,7 +8,7 @@ from pathlib import Path
 import requests
 from PyQt6.QtCore import QObject, pyqtSignal
 
-from core.update_repository import (
+from app.ai.core.update_repository import (
     GitHubRepository,
     RepositoryConfigurationError,
     api_headers,
@@ -20,7 +20,7 @@ from core.update_repository import (
 
 
 def _repo_from_remote_url(remote_url: str) -> str | None:
-    from core.update_repository import parse_github_repository
+    from app.ai.core.update_repository import parse_github_repository
 
     try:
         return parse_github_repository(remote_url).full_name

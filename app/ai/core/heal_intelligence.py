@@ -33,7 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-from core.user_paths import get_user_data_dir
+from app.ai.core.user_paths import get_user_data_dir
 
 CONFIG_DIR = get_user_data_dir() / "config"
 INCIDENT_FILE = CONFIG_DIR / "heal_incidents.jsonl"
@@ -454,7 +454,7 @@ class HealIntelligence:
 
     def _diagnose_backups(self) -> SubsystemHealth:
         try:
-            from core.self_backup import get_self_backup_engine
+            from app.ai.core.self_backup import get_self_backup_engine
 
             status = get_self_backup_engine().status()
         except Exception:
@@ -499,7 +499,7 @@ class HealIntelligence:
         )
 
     def _diagnose_network(self) -> SubsystemHealth:
-        from core.safe_http import safe_get
+        from app.ai.core.safe_http import safe_get
 
         started = self._clock()
         try:
@@ -631,7 +631,7 @@ class HealIntelligence:
         rate = self.success_rate(category)
         expected = 0.5 if rate is None else rate
         try:
-            from core.self_backup import get_self_backup_engine
+            from app.ai.core.self_backup import get_self_backup_engine
 
             backup_ready = bool(get_self_backup_engine().status().get("count"))
         except Exception:

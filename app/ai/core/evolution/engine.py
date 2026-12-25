@@ -20,13 +20,13 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-from core import security_gateway
-from core.evolution.evaluator import TechnologyEvaluator
-from core.evolution.gaps import CapabilityRegistry, GapAssessment, get_capability_registry
-from core.evolution.lab import DevelopmentLab, get_development_lab
-from core.evolution.memory import EvolutionMemory, get_evolution_memory
-from core.evolution.repository_intel import RepositoryAnalyzer, RepositoryReport
-from core.evolution.sources import RepositoryResearcher
+from app.ai.core import security_gateway
+from app.ai.core.evolution.evaluator import TechnologyEvaluator
+from app.ai.core.evolution.gaps import CapabilityRegistry, GapAssessment, get_capability_registry
+from app.ai.core.evolution.lab import DevelopmentLab, get_development_lab
+from app.ai.core.evolution.memory import EvolutionMemory, get_evolution_memory
+from app.ai.core.evolution.repository_intel import RepositoryAnalyzer, RepositoryReport
+from app.ai.core.evolution.sources import RepositoryResearcher
 
 
 @dataclass

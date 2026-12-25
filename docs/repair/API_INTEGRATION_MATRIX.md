@@ -60,3 +60,16 @@
 - **Seller Portal (`SellerPortalPage.tsx`):** Connected to Flask `GET /api/v1/seller/dashboard`, `GET/POST /api/v1/seller/products`, `PATCH/DELETE /api/v1/seller/products/<id>`, `GET /api/v1/seller/orders`, `PATCH /api/v1/seller/orders/<id>` (`confirmed`/`preparing`/`declined`). Preview banner shown when not signed in as a Flask seller.
 - **Admin Portal (`AdminPortalPage.tsx`):** Connected to Flask `GET /api/v1/admin/dashboard`, `GET/PATCH /api/v1/admin/products`, `GET/PATCH /api/v1/admin/sellers`, `GET /api/v1/admin/orders`, `GET /api/v1/admin/payments`. Adapters for `reviews`, `approve-risk`, and `refunds/refresh` added in `src/lib/marketplaceApi.ts`.
 - **Rider Portal (`RiderPortalPage.tsx`):** **No `/api/v1/rider/*` JSON API exists in Flask.** Preview workspace only; links directly to server-rendered Flask `/rider/dashboard` for signed-in riders.
+
+
+---
+
+## 2026-12-25 — Offline AI Endpoint Matrix Update
+| Endpoint | Flask (`app/api/routes/ai.py`) | Express (`serverOfflineAI.ts`) | Status |
+|---|---|---|---|
+| `GET /api/v1/ai/capabilities` | Implemented | Implemented (`runtime: express_local_marketplace`) | Express live-verified; Flask NOT RUN in container |
+| `GET /api/v1/ai/offline/capabilities` | Added | Implemented | Express live-verified; Flask `py_compile` OK |
+| `GET /api/v1/ai/offline/diagnostics` | Added (real `SELECT 1` DB check) | Implemented (real store + intent check) | Express live-verified (HTTP 200); Flask NOT RUN |
+| `POST /api/v1/ai/chat` | Existing | Implemented | Express live-verified (HTTP 200) |
+| `POST /api/v1/ai/chat/stream` (SSE) | Existing | Implemented | Node test PASS |
+| `POST /api/v1/ai/offline/translate` | Existing | Implemented | Implemented |

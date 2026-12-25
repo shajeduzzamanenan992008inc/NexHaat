@@ -270,3 +270,28 @@
 - Verified: `pytest tests/test_marketplace_intelligence.py tests/test_hybrid_ai_integration.py` → 11 passed; intelligence/addresses/autonomous/support → 32 passed; unified AI + admin order status → 6 passed; `test_ai_features.py` alone → 27 passed; ruff on changed files passed; compileall passed; alembic head `20261224_01`; `git diff --check` clean.
 - Observed limitation: `test_ai_features.py` language-fallback assertion failed once in a combined run (passes alone) due to shared in-process rate-limit state. Reported honestly.
 - Wrote 9 required reports and appended entries to all seven repair docs. No commit/push/deploy.
+
+
+---
+
+## 2026-12-25 — Offline AI Investigation, Recovery & Activation Pass
+- Diagnosed 7 root causes (missing Express `/api/v1/ai/*` routes, bypassed domain engines in `OfflineAIOrchestrator`, eager `click` import in `app/__init__.py`, missing diagnostics/capability registry, NLU/shop-by-product/budget/out-of-stock bugs, Gemini Maps hijacking `"Where is my order?"`, unintegrated missing local LLM).
+- Repaired Python stdlib offline AI core + Flask knowledge/API routes, created `serverOfflineAI.ts`, fixed frontend offline-first routing, and added `tests/test_offline_ai_recovery.py` + `tests-node/server-offline-ai.test.ts`.
+- Verified: Python recovery suite 6/6 PASS, `py_compile` OK, `npm test` PASS (all server/adapter + 88/88 unit), `compile_applet` PASS, `lint_applet` PASS, live `curl` checks on `/api/v1/ai/offline/diagnostics` and `/api/v1/ai/chat` PASS.
+- Not run: Flask/PostgreSQL live tests (Flask/click/SQLAlchemy/pytest absent in container) and local LLM inference (no GGUF/Ollama installed).
+
+
+---
+
+## Append-Only Update — 2026-12-25: Offline AI Runtime Certification Execution Log
+
+1. Audited runtime environment (Node 22.24, Python 3.11.2 stdlib-only, no `.git`, no Flask/PostgreSQL/Ollama, `40` migrations).
+2. Updated `app/api/routes/ai.py` (removed hardcoded `offline_ai: true`, added `data_source_authority: "flask_authoritative"`).
+3. Updated `app/ai/core/local_llm.py` (added non-secret cross-platform `safe_status()`).
+4. Updated `app/ai/offline/capabilities.py` (added `dependency_available`, `model_loaded`, `inference_verified`).
+5. Updated `app/ai/offline/nlu.py` & `app/ai/offline/orchestrator.py` (EN/BN/Banglish NLU, `takar`, synonym mapping, `verification_breakdown`, `stock summary report` RBAC routing fix).
+6. Updated `serverOfflineAI.ts` (fail-closed `FLASK_BACKEND_URL` proxy returning 502/504 without silent Express fallback, authority metadata, Bangla/Banglish NLU).
+7. Updated `src/lib/unifiedAiEngine.ts` (Bangla/Banglish `ORDER_OR_CATALOG_RE`, `extractBudget`, `detectClientIntent`, `CLIENT_STOCK_RE`).
+8. Expanded `tests/test_offline_ai_recovery.py` (8/8 PASS) and `tests-node/server-offline-ai.test.ts` (5/5 PASS).
+9. Verified `py_compile`, `npm test` (88/88 PASS), `restart_dev_server`, live `curl` checks on port `3000`, `compile_applet`, `lint_applet` (`tsc --noEmit`), and secret grep scan (`NO_SECRETS_FOUND`).
+10. Published 6 certification reports and appended all 7 `docs/repair/*.md` logs.

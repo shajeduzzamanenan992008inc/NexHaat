@@ -13,7 +13,7 @@ import threading
 import webbrowser
 from pathlib import Path
 from typing import Any, Dict, Optional
-from core.webengine_flags import configure_webengine_flags
+from app.ai.core.webengine_flags import configure_webengine_flags
 
 configure_webengine_flags()
 
@@ -37,8 +37,8 @@ try:
 except Exception:
     _WEBENGINE_OK = False
 
-from core.net_sentinel import get_net_sentinel
-from core.resources import asset_path
+from app.ai.core.net_sentinel import get_net_sentinel
+from app.ai.core.resources import asset_path
 
 logger = logging.getLogger("RadarHUD")
 

@@ -9,6 +9,7 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  ScanFace,
   Compass,
   Copy,
   Database,
@@ -94,7 +95,7 @@ interface LocalMemoryEntry {
   updatedAt: string;
 }
 
-export type StudioMode = 'chat' | 'voice' | 'transcribe' | 'visual' | 'music' | 'science';
+export type StudioMode = 'chat' | 'avatar' | 'voice' | 'transcribe' | 'visual' | 'music' | 'science';
 
 type StreamPhase = 'idle' | 'thinking' | 'searching' | 'finding' | 'responding';
 
@@ -227,8 +228,20 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
   });
   const [activeId, setActiveId] = useState<string>(() => conversations[0]?.id ?? '');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth >= 768 : true,
+    typeof window !== 'undefined' ? window.innerWidth >= 640 : true,
   );
+
+  // Auto-collapse sidebar only on narrow phones (< 640px) so desktop, tablet & preview always show it
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 639px)');
+    const handleChange = (e: MediaQueryListEvent | MediaQueryList) => {
+      if (e.matches) setSidebarOpen(false);
+    };
+    handleChange(mq);
+    mq.addEventListener('change', handleChange);
+    return () => mq.removeEventListener('change', handleChange);
+  }, []);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
@@ -610,6 +623,85 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
       };
     });
 
+    // Friendly offline conversational replies (EN / BN / Banglish)
+    if (
+      /^(hi|hello|hey|hlo|yo|salaam|salam|assalamu\s*alaikum|as-salamu\s*alaikum|nomoskar|namaste|good\s+(morning|afternoon|evening|night)|how are you|kemon acho|kemon achen|ki khobor)\b|হাই|হ্যালো|নমস্কার|আসসালামু\s*আলাইকুম|কেমন\s*আছ|কি\s*খবর/i.test(
+        prompt.trim(),
+      )
+    ) {
+      const isBn = offlineLang.code === 'bn' || /কেমন|হ্যালো|হাই|নমস্কার|আসসালামু/.test(prompt);
+      const isBanglish = !isBn && /\b(kemon|acho|achen|khobor|salam)\b/i.test(lowered);
+      return {
+        text: isBn
+          ? 'হ্যালো! আমি **NexHaat AI**। আমি আপনার জন্য পণ্য খুঁজে দেওয়া, দাম তুলনা করা, স্টক ও দোকান দেখা, ডেলিভারি/রিটার্ন নীতিমালা জানানো, কিংবা ডিসকাউন্ট হিসাব করতে পারি। আপনি কী খুঁজছেন?'
+          : isBanglish
+            ? 'Hello! Ami **NexHaat AI** — bhalo achi! Ami product khujte, dam tulona korte, kon dokane ki ache janate, coupon/discount hisab korte ar delivery policy bolte pari. Ki lagbe bolun?'
+            : "Hello! I'm **NexHaat AI**. I can help you search products, compare prices, check shops and stock, calculate discounts, and explain delivery or return policies. What would you like to find today?",
+        products: [],
+        toolsUsed: ['offline_greeting'],
+        followUps: ['Show products under 500 BDT', 'Find the cheapest available product', 'Active coupon codes'],
+        provider: 'offline_ai_core',
+        answerSource: 'local_deterministic',
+        language: offlineLang.code,
+        rtl: offlineLang.rtl,
+      };
+    }
+
+    if (
+      /\b(who are you|what is your name|what's your name|your name|what can you do|help me|help|tumi ke|tomar naam ki|tomar nam ki|ki korte paro)\b|তুমি\s*কে|তোমার\s*নাম|কী\s*করতে\s*পারো|কি\s*করতে\s*পারো|সাহায্য/i.test(
+        lowered,
+      )
+    ) {
+      const isBn = offlineLang.code === 'bn' || /তুমি|তোমার|সাহায্য|পারো/.test(prompt);
+      return {
+        text: isBn
+          ? 'আমি **NexHaat AI** — আপনার শপিং ও মার্কেটপ্লেস সহকারী। আপনি আমাকে বলতে পারেন:\n- *"৫০০ টাকার মধ্যে পণ্য দেখাও"*\n- *"সবচেয়ে কম দামের পণ্য কোনটি?"*\n- *"কোন দোকানে চাল পাওয়া যায়?"*\n- *"20% off 1500"* বা *"ডেলিভারি নীতিমালা কী?"*'
+          : "I'm **NexHaat AI**, your shopping and marketplace assistant. Here's what I can answer right away:\n- *\"Show products under 500 BDT\"*\n- *\"Find the cheapest available product\"*\n- *\"Which shop sells rice?\"*\n- *\"20% off 1500\"* or *\"Return & delivery policy\"*\n- *\"Active coupon codes\"*",
+        products: [],
+        toolsUsed: ['offline_help'],
+        followUps: ['Show products under 500 BDT', 'Which shop sells rice?', 'Return & delivery policy'],
+        provider: 'offline_ai_core',
+        answerSource: 'local_deterministic',
+        language: offlineLang.code,
+        rtl: offlineLang.rtl,
+      };
+    }
+
+    if (/^(thanks|thank you|thx|dhonnobad|shukriya|bye|goodbye|see you|allah hafiz)\b|ধন্যবাদ|বিদায়/i.test(prompt.trim())) {
+      const isBye = /\b(bye|goodbye|see you|allah hafiz)\b|বিদায়/i.test(lowered);
+      const isBn = offlineLang.code === 'bn' || /ধন্যবাদ|বিদায়/.test(prompt);
+      return {
+        text: isBye
+          ? isBn
+            ? 'বিদায়! আবার দরকার হলে ডাকবেন। ভালো থাকবেন!'
+            : 'Goodbye! Come back anytime you need help on NexHaat.'
+          : isBn
+            ? 'আপনাকেও ধন্যবাদ! আর কিছু জানতে চাইলে বলুন।'
+            : "You're welcome! Let me know if you need anything else on NexHaat.",
+        products: [],
+        toolsUsed: ['offline_greeting'],
+        followUps: ['Show available products', 'Active coupon codes'],
+        provider: 'offline_ai_core',
+        answerSource: 'local_deterministic',
+        language: offlineLang.code,
+        rtl: offlineLang.rtl,
+      };
+    }
+
+    if (/\b(what time|current time|today's date|what date|what day is it)\b|আজকের\s*তারিখ|কয়টা\s*বাজে/i.test(lowered)) {
+      const now = new Date();
+      return {
+        text: `Current local time: **${now.toLocaleTimeString()}**, date: **${now.toLocaleDateString()}**.`,
+        products: [],
+        toolsUsed: ['local_clock'],
+        followUps: ['Show products under 500 BDT', 'Active coupon codes'],
+        provider: 'offline_ai_core',
+        answerSource: 'local_deterministic',
+        language: offlineLang.code,
+        rtl: offlineLang.rtl,
+      };
+    }
+
     if (detected.intent === 'store_policy') {
       return {
         text:
@@ -647,10 +739,10 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
     }
 
     return {
-      text: 'I could not find an exact match in the current catalog preview. Try a broader product name, price range, or switch to live voice chat.',
+      text: "The live online AI model is currently unavailable for open-ended questions, so I'm answering in local offline mode. Try asking me about **products**, **prices** (e.g. *under 500 BDT*), **shops**, **coupons**, **discounts/math**, or **delivery & return policy**.",
       products: [],
       toolsUsed: ['catalog_search'],
-      followUps: ['Headphones under 2,000 BDT', 'Return & delivery policy'],
+      followUps: ['Show products under 500 BDT', 'Find the cheapest available product', 'Active coupon codes'],
       provider: 'local_preview',
     };
   };
@@ -764,37 +856,12 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
     };
 
     try {
-      // 1) Auto-routed Web Search or Maps grounding via auxiliary Gemini when available
-      if ((route.useSearchGrounding || route.useMapsGrounding) && capabilities.auxiliaryAvailable) {
-        startPhaseCycle(['searching', 'finding', 'responding'], phaseLabels);
-        const res = await callAuxiliaryGeminiChat({
-          prompt: rawText,
-          history: windowMessages(activeConversation.messages, 12).map((m) => ({
-            sender: m.role,
-            text: m.content,
-          })),
-          model: route.model,
-          role: route.role,
-          useSearchGrounding: route.useSearchGrounding,
-          useMapsGrounding: route.useMapsGrounding,
-          signal: controller.signal,
-        });
-        updateAssistant((m) => ({
-          ...m,
-          content: res.text || 'No grounded response was returned.',
-          streaming: false,
-          provider: route.useSearchGrounding ? 'gemini_search' : 'gemini_maps',
-          model: res.model ?? route.model,
-          groundingSources: res.sources,
-          groundingPlaces: res.places,
-          toolsUsed: [route.useSearchGrounding ? 'google_search' : 'google_maps'],
-        }));
-        return;
-      }
-
-      // 2) Primary path: authoritative Flask unified SSE endpoint
+      // 1) Offline-first / Database-first primary path: always hit server offline AI
+      //    for marketplace, order, stock, shop, policy, and FAQ queries BEFORE any online AI call.
+      const shouldTryServerFirst = capabilities.flaskAvailable && (hybridRoute.databaseFirst || (!route.useSearchGrounding && !route.useMapsGrounding));
       let handledByFlask = false;
-      if (capabilities.flaskAvailable) {
+      let serverEscalate = false;
+      if (shouldTryServerFirst) {
         setStreamPhase(initialPhase);
         handledByFlask = await streamFlaskAiChat(
           {
@@ -809,29 +876,32 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
               setStreamStatus(label);
               setStreamPhase(inferPhaseFromStatus(label));
             },
-              onMeta: (meta) => {
-                if (meta.conversation_id) {
-                  patchConversation(convId, (c) => ({ ...c, serverId: meta.conversation_id }));
-                }
-                updateAssistant((m) => ({
-                  ...m,
-                  serverMessageId: meta.message_id,
-                  intent: meta.intent,
-                  language: meta.language || m.language,
-                  rtl: typeof meta.rtl === 'boolean' ? meta.rtl : isRtlLanguage(meta.language || m.language),
-                  languageTier: meta.language_tier,
-                  isBanglish: meta.is_banglish,
-                  provider: meta.provider,
-                  model: meta.model ?? null,
-                  answerSource: meta.answer_source,
-                  routeCategory: meta.route_category,
-                  dataFreshness: meta.data_freshness,
-                  asOf: meta.as_of ?? null,
-                  confidenceTier: meta.confidence_tier,
-                  escalatedToOnline: meta.escalated_to_online,
-                  cacheHit: meta.cache_hit,
-                }));
-              },
+            onMeta: (meta) => {
+              if (meta.should_escalate) {
+                serverEscalate = true;
+              }
+              if (meta.conversation_id) {
+                patchConversation(convId, (c) => ({ ...c, serverId: meta.conversation_id }));
+              }
+              updateAssistant((m) => ({
+                ...m,
+                serverMessageId: meta.message_id,
+                intent: meta.intent,
+                language: meta.language || m.language,
+                rtl: typeof meta.rtl === 'boolean' ? meta.rtl : isRtlLanguage(meta.language || m.language),
+                languageTier: meta.language_tier,
+                isBanglish: meta.is_banglish,
+                provider: meta.provider,
+                model: meta.model ?? null,
+                answerSource: meta.answer_source,
+                routeCategory: meta.route_category,
+                dataFreshness: meta.data_freshness,
+                asOf: meta.as_of ?? null,
+                confidenceTier: meta.confidence_tier,
+                escalatedToOnline: meta.escalated_to_online,
+                cacheHit: meta.cache_hit,
+              }));
+            },
               onToolCall: (tool) => {
                 clearPhaseTimer();
                 const pretty = tool.replace(/_/g, ' ');
@@ -887,39 +957,84 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
           );
       }
 
-      if (handledByFlask) {
+      if (handledByFlask && !serverEscalate) {
         updateAssistant((m) => ({ ...m, streaming: false }));
         return;
       }
 
+      // 2) Auto-routed Web Search or Maps grounding via auxiliary Gemini ONLY for non-marketplace queries
+      if (!hybridRoute.databaseFirst && (route.useSearchGrounding || route.useMapsGrounding) && capabilities.auxiliaryAvailable) {
+        startPhaseCycle(['searching', 'finding', 'responding'], phaseLabels);
+        try {
+          const res = await callAuxiliaryGeminiChat({
+            prompt: rawText,
+            history: windowMessages(activeConversation.messages, 12).map((m) => ({
+              sender: m.role,
+              text: m.content,
+            })),
+            model: route.model,
+            role: route.role,
+            useSearchGrounding: route.useSearchGrounding,
+            useMapsGrounding: route.useMapsGrounding,
+            signal: controller.signal,
+          });
+          if (res.text) {
+            updateAssistant((m) => ({
+              ...m,
+              content: res.text,
+              streaming: false,
+              provider: route.useSearchGrounding ? 'gemini_search' : 'gemini_maps',
+              model: res.model ?? route.model,
+              answerSource: 'online_ai',
+              dataFreshness: 'live_online_ai',
+              escalatedToOnline: true,
+              groundingSources: res.sources,
+              groundingPlaces: res.places,
+              toolsUsed: [route.useSearchGrounding ? 'google_search' : 'google_maps'],
+            }));
+            return;
+          }
+        } catch (onlineErr) {
+          if (onlineErr instanceof DOMException && onlineErr.name === 'AbortError') throw onlineErr;
+          // Fall through gracefully to local offline assistant instead of showing a dead-end error.
+        }
+      }
+
       // 3) Auto-routed auxiliary Gemini chat ONLY when query genuinely needs online AI
       //    (never burn paid AI credits on ordinary product/price/stock/shop/order/policy lookups)
-      if (capabilities.auxiliaryAvailable && hybridRoute.shouldUseAuxiliaryGemini) {
+      if (capabilities.auxiliaryAvailable && (serverEscalate || hybridRoute.shouldUseAuxiliaryGemini)) {
         startPhaseCycle(['thinking', 'searching', 'finding', 'responding'], phaseLabels);
-        const res = await callAuxiliaryGeminiChat({
-          prompt: rawText,
-          history: windowMessages(activeConversation.messages, 12).map((m) => ({
-            sender: m.role,
-            text: m.content,
-          })),
-          model: route.model,
-          role: route.role,
-          signal: controller.signal,
-        });
-        updateAssistant((m) => ({
-          ...m,
-          content: res.text || 'I could not generate a response right now.',
-          streaming: false,
-          provider: 'gemini_auxiliary',
-          model: res.model ?? route.model,
-          answerSource: 'online_ai',
-          routeCategory: hybridRoute.category,
-          dataFreshness: 'live_online_ai',
-          escalatedToOnline: true,
-          toolsUsed: route.role !== 'shopping' ? [`auto:${route.role}`] : [],
-          followUps: detectClientIntent(rawText, capabilities.scope).followUps,
-        }));
-        return;
+        try {
+          const res = await callAuxiliaryGeminiChat({
+            prompt: rawText,
+            history: windowMessages(activeConversation.messages, 12).map((m) => ({
+              sender: m.role,
+              text: m.content,
+            })),
+            model: route.model,
+            role: route.role,
+            signal: controller.signal,
+          });
+          if (res.text) {
+            updateAssistant((m) => ({
+              ...m,
+              content: res.text,
+              streaming: false,
+              provider: 'gemini_auxiliary',
+              model: res.model ?? route.model,
+              answerSource: 'online_ai',
+              routeCategory: hybridRoute.category,
+              dataFreshness: 'live_online_ai',
+              escalatedToOnline: true,
+              toolsUsed: route.role !== 'shopping' ? [`auto:${route.role}`] : [],
+              followUps: detectClientIntent(rawText, capabilities.scope).followUps,
+            }));
+            return;
+          }
+        } catch (onlineErr) {
+          if (onlineErr instanceof DOMException && onlineErr.name === 'AbortError') throw onlineErr;
+          // Fall through gracefully to local offline assistant instead of showing a dead-end error.
+        }
       }
 
       // 4) Zero-credit local offline AI / preview catalog fallback when Flask DB isn't reachable
@@ -1078,7 +1193,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
 
   // Floating ChatGPT-style composer pill (shared between centered empty state and bottom docked state)
   const composerPill = (
-    <div className="w-full max-w-3xl mx-auto">
+    <div className="w-full max-w-4xl xl:max-w-5xl mx-auto">
       <div className={`ai-composer-prism ${isStreaming ? 'ai-composer-prism-active' : ''}`}>
         <div className="ai-composer-inner px-3.5 py-2.5">
         {attachments.length > 0 && (
@@ -1177,23 +1292,20 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
               </button>
-            ) : draft.trim() ? (
-              <button
-                type="button"
-                onClick={() => sendPrompt()}
-                aria-label="Send message"
-                className="w-9 h-9 rounded-full bg-gradient-to-br from-[#1769ff] via-[#2b7cff] to-[#ff9900] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(23,105,255,0.42)] hover:brightness-110 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9900]/70"
-              >
-                <ArrowUp className="w-4 h-4 stroke-[2.5]" />
-              </button>
             ) : (
               <button
                 type="button"
-                onClick={() => onOpenStudioMode('voice')}
-                aria-label={t('Open live voice mode', 'লাইভ ভয়েস মোড খুলুন')}
-                className="w-9 h-9 rounded-full bg-gradient-to-br from-[#0b1f3a] via-[#1769ff] to-[#4d91ff] text-white flex items-center justify-center shadow-[0_6px_20px_rgba(23,105,255,0.42)] hover:brightness-110 active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/70"
+                onClick={() => sendPrompt()}
+                disabled={!draft.trim()}
+                aria-label={t('Send message', 'মেসেজ পাঠান')}
+                title={t('Send message', 'মেসেজ পাঠান')}
+                className={`w-9 h-9 rounded-full flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9900]/70 ${
+                  draft.trim()
+                    ? 'bg-gradient-to-br from-[#1769ff] via-[#2b7cff] to-[#ff9900] text-white shadow-[0_6px_20px_rgba(23,105,255,0.42)] hover:brightness-110 active:scale-95'
+                    : 'bg-slate-200 dark:bg-slate-700/70 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                }`}
               >
-                <AudioLines className="w-4 h-4" />
+                <ArrowUp className="w-4 h-4 stroke-[2.5]" />
               </button>
             )}
           </div>
@@ -1204,11 +1316,11 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
   );
 
   return (
-    <div className="ai-future-shell relative flex flex-1 h-full w-full overflow-hidden text-slate-900 dark:text-slate-100">
+    <div className="ai-future-shell relative flex flex-1 h-full w-full min-h-0 min-w-0 overflow-hidden text-slate-900 dark:text-slate-100">
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-20 bg-slate-950/50 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-20 bg-slate-950/40 backdrop-blur-[2px] sm:hidden"
           onClick={() => setSidebarOpen(false)}
           aria-hidden="true"
         />
@@ -1219,7 +1331,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
         <aside
           ref={sidebarRef}
           aria-label="Conversation history"
-          className="ai-sidebar-nexhaat ai-sidebar-enter w-[260px] shrink-0 flex flex-col z-30 text-white max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:shadow-2xl select-none"
+          className="ai-sidebar-nexhaat ai-sidebar-enter w-[230px] lg:w-[260px] shrink-0 flex flex-col z-30 text-white max-sm:fixed max-sm:inset-y-0 max-sm:left-0 max-sm:shadow-2xl select-none"
         >
           {/* Sidebar top bar: NexHaat AI orb + brand label + collapse toggle */}
           <div className="relative z-10 h-[52px] px-2.5 flex items-center justify-between shrink-0 border-b border-white/[0.08]">
@@ -1333,6 +1445,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
               {toolsMenuOpen && (
                 <div className="ai-popover-enter mt-1 pl-3 space-y-0.5">
                   {[
+                    { id: 'avatar' as const, label: 'AI Avatar', icon: ScanFace, tint: 'text-[#4d91ff]' },
                     { id: 'voice' as const, label: 'Live Voice Chat', icon: AudioLines, tint: 'text-[#6ba6ff]' },
                     { id: 'transcribe' as const, label: 'Transcribe Audio', icon: Mic, tint: 'text-emerald-400' },
                     { id: 'visual' as const, label: 'Visual & Video Studio', icon: Film, tint: 'text-[#ffb340]' },
@@ -1734,21 +1847,34 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
             </span>
           </div>
 
-          <button
-            type="button"
-            onClick={onCloseDrawer}
-            aria-label="Close AI assistant"
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-[#53657c] dark:text-sky-200/80 hover:text-[#0b1f3a] dark:hover:text-white hover:bg-[#1769ff]/10 dark:hover:bg-white/[0.1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenStudioMode('avatar')}
+              aria-label={t('Run AI Avatar', 'AI Avatar চালু করুন')}
+              title={t('Run AI Avatar', 'AI Avatar চালু করুন')}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white bg-gradient-to-r from-[#1769ff] via-[#4d91ff] to-[#ff9900] hover:brightness-110 shadow-[0_4px_16px_rgba(23,105,255,0.35)] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/70"
+            >
+              <ScanFace className="w-4 h-4 shrink-0" />
+              <span>{t('Avatar', 'Avatar')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onCloseDrawer}
+              aria-label="Close AI assistant"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-[#53657c] dark:text-sky-200/80 hover:text-[#0b1f3a] dark:hover:text-white hover:bg-[#1769ff]/10 dark:hover:bg-white/[0.1] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </header>
 
         {/* Centered Empty State vs Conversation Stream */}
         {!hasMessages ? (
           <div className="relative flex-1 flex flex-col items-center justify-center px-4 pb-16 overflow-hidden">
             <div className="ai-micro-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-            <div className="relative w-full max-w-3xl space-y-7 text-center ai-msg-enter">
+            <div className="relative w-full max-w-4xl xl:max-w-5xl space-y-7 text-center ai-msg-enter">
               <div className="space-y-4">
                 <div className="ai-orb-float inline-flex">
                   <span className="ai-orb-future w-14 h-14 shadow-[0_14px_40px_rgba(23,105,255,0.34)]">
@@ -1773,7 +1899,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
                 return (
                   <div
                     key={msg.id}
-                    className={`ai-msg-enter max-w-3xl mx-auto w-full flex ${isUser ? 'justify-end' : 'justify-start'}`}
+                    className={`ai-msg-enter max-w-4xl xl:max-w-5xl mx-auto w-full flex ${isUser ? 'justify-end' : 'justify-start'}`}
                   >
                     {isUser ? (
                       <div
@@ -1899,47 +2025,22 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
                                         : t('Thinking...', 'চিন্তা করছি...');
                                 return (
                                   <div
-                                    className="space-y-2.5 py-1.5 max-w-md rounded-2xl border border-[#1769ff]/15 dark:border-[#4d91ff]/20 bg-white/60 dark:bg-[#0b1f3a]/50 backdrop-blur-xl px-4 py-3 shadow-[0_6px_24px_rgba(23,105,255,0.08)]"
+                                    className="inline-flex items-center gap-2.5 py-1.5 text-xs font-medium text-slate-600 dark:text-sky-200/80"
                                     role="status"
                                     aria-live="polite"
                                   >
-                                    <div className="flex items-center gap-2.5">
-                                      {activePhase === 'searching' ? (
-                                        <span className="ai-radar-wrap" aria-hidden="true">
-                                          <span className="ai-radar-ring" />
-                                          <span className="ai-radar-ring ai-radar-ring-amber" />
-                                          <Search className="w-3.5 h-3.5 text-[#1769ff] dark:text-[#6ba6ff]" />
-                                        </span>
-                                      ) : activePhase === 'finding' ? (
-                                        <span className="ai-radar-wrap" aria-hidden="true">
-                                          <span className="ai-radar-ring ai-radar-ring-amber" />
-                                          <span className="ai-radar-ring" />
-                                          <Compass className="w-3.5 h-3.5 text-[#f85606] dark:text-[#ffb340]" />
-                                        </span>
-                                      ) : activePhase === 'responding' ? (
-                                        <span className="inline-flex items-end gap-[2.5px] h-3.5" aria-hidden="true">
-                                          <span className="ai-wave-bar ai-wave-bar-1" />
-                                          <span className="ai-wave-bar ai-wave-bar-2" />
-                                          <span className="ai-wave-bar ai-wave-bar-3" />
-                                          <span className="ai-wave-bar ai-wave-bar-4" />
-                                        </span>
-                                      ) : (
-                                        <span className="inline-flex items-center gap-1" aria-hidden="true">
-                                          <span className="ai-dot ai-dot-1" />
-                                          <span className="ai-dot ai-dot-2" />
-                                          <span className="ai-dot ai-dot-3" />
-                                        </span>
-                                      )}
-                                      <span className="text-xs font-semibold bg-gradient-to-r from-[#1769ff] via-[#4d91ff] to-[#ff9900] dark:from-[#6ba6ff] dark:via-[#a8ccff] dark:to-[#ffb340] bg-clip-text text-transparent">
-                                        {streamStatus || fallbackLabel}
+                                    {activePhase === 'searching' ? (
+                                      <Search className="w-3.5 h-3.5 text-[#1769ff] dark:text-[#6ba6ff]" aria-hidden="true" />
+                                    ) : activePhase === 'finding' ? (
+                                      <Compass className="w-3.5 h-3.5 text-[#f85606] dark:text-[#ffb340]" aria-hidden="true" />
+                                    ) : (
+                                      <span className="inline-flex items-center gap-1" aria-hidden="true">
+                                        <span className="ai-dot ai-dot-1" />
+                                        <span className="ai-dot ai-dot-2" />
+                                        <span className="ai-dot ai-dot-3" />
                                       </span>
-                                    </div>
-                                    <div className="ai-progress-track h-1 w-full" aria-hidden="true" />
-                                    <div className="space-y-2 pt-0.5" aria-hidden="true">
-                                      <div className="ai-shimmer-line h-2.5 rounded-full w-full" />
-                                      <div className="ai-shimmer-line h-2.5 rounded-full w-5/6" />
-                                      <div className="ai-shimmer-line h-2.5 rounded-full w-2/3" />
-                                    </div>
+                                    )}
+                                    <span>{streamStatus || fallbackLabel}</span>
                                   </div>
                                 );
                               })()
@@ -2343,11 +2444,8 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
             </div>
 
             {/* Bottom docked floating composer */}
-            <div className="px-4 pb-3 pt-2 bg-gradient-to-t from-[#f3f7ff]/85 via-[#eaf2ff]/45 to-transparent dark:from-[#07182b]/90 dark:via-[#07182b]/50 dark:to-transparent backdrop-blur-md shrink-0">
+            <div className="px-4 pb-4 pt-2 shrink-0">
               {composerPill}
-              <p className="text-[11px] text-center text-slate-500 dark:text-slate-400 mt-2">
-                NexHaat AI automatically picks the best tool. Verify prices and orders on checkout.
-              </p>
             </div>
           </>
         )}

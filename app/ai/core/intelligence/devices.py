@@ -42,7 +42,7 @@ import threading
 import time
 from typing import Any
 
-from core.intelligence.registry import (
+from app.ai.core.intelligence.registry import (
     ADMIN, Capability, NETWORK, READ, SYSTEM, WRITE, registry,
 )
 

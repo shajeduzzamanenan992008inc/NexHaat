@@ -15,7 +15,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 import psutil
 
-from core.window_context import get_foreground_window_info
+from app.ai.core.window_context import get_foreground_window_info
 
 user32 = ctypes.windll.user32 if sys.platform == "win32" else None
 kernel32 = ctypes.windll.kernel32 if sys.platform == "win32" else None

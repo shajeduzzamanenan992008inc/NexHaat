@@ -218,7 +218,7 @@ class OmniPlanner:
 
         try:
             if sub == "mem_reduct":
-                from core.mem_reduct import MemReductEngine
+                from app.ai.core.mem_reduct import MemReductEngine
                 purge_standby = step.parameters.get("purge_standby", True)
                 empty_ws = step.parameters.get("empty_working_sets", True)
                 res = MemReductEngine.clean_ram(purge_standby=purge_standby, empty_working_sets=empty_ws)
@@ -226,7 +226,7 @@ class OmniPlanner:
                 return StepResult(step.step_id, sub, act, True, res, elapsed_ms=elapsed)
 
             elif sub == "game_sentinel":
-                from core.game_sentinel import GameSentinelManager
+                from app.ai.core.game_sentinel import GameSentinelManager
                 gsm = GameSentinelManager.get_instance()
                 game_name = step.parameters.get("game_name", "Macro Turbo")
                 res = gsm.activate_game_mode(game_name=game_name, manual=True, speak=False)
@@ -234,7 +234,7 @@ class OmniPlanner:
                 return StepResult(step.step_id, sub, act, True, res, elapsed_ms=elapsed)
 
             elif sub == "flowstate":
-                from core.flowstate import FlowStateManager
+                from app.ai.core.flowstate import FlowStateManager
                 fsm = FlowStateManager()
                 snap_name = step.parameters.get("name", "Omni Snapshot")
                 res = fsm.snapshot_workspace(snap_name)
@@ -242,7 +242,7 @@ class OmniPlanner:
                 return StepResult(step.step_id, sub, act, True, res, elapsed_ms=elapsed)
 
             elif sub == "study_guard":
-                from core.study_guard import StudyGuardEngine
+                from app.ai.core.study_guard import StudyGuardEngine
                 sge = StudyGuardEngine.get_instance()
                 dur = step.parameters.get("duration_minutes", 25)
                 res = sge.start_session(duration_minutes=dur)
@@ -250,7 +250,7 @@ class OmniPlanner:
                 return StepResult(step.step_id, sub, act, True, res, elapsed_ms=elapsed)
 
             elif sub == "net_sentinel":
-                from core.net_sentinel import get_net_sentinel
+                from app.ai.core.net_sentinel import get_net_sentinel
                 ns = get_net_sentinel()
                 if act == "inspect_router":
                     res = ns.inspect_router()
@@ -264,7 +264,7 @@ class OmniPlanner:
                 return StepResult(step.step_id, sub, act, True, res, elapsed_ms=elapsed)
 
             elif sub == "space_cleaner":
-                from core.space_cleaner import get_space_cleaner
+                from app.ai.core.space_cleaner import get_space_cleaner
                 sc = get_space_cleaner()
                 cats = step.parameters.get("categories", ["system_temp", "browser_cache", "crash_logs"])
                 res = sc.purge_selected(cats)

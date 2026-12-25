@@ -342,3 +342,30 @@
 | `tests/test_ai_features.py` alone | 27 passed |
 | ruff changed files / compileall / alembic heads / diff check | passed / `20261224_01` / clean |
 | Full repo suite, frontend build, Node tests, Android build, PostgreSQL runtime, browser E2E | not run this pass |
+
+
+---
+
+## 2026-12-25 — Offline AI Recovery Regression Results
+- `python3 -m unittest tests/test_offline_ai_platform.py -v` -> **BLOCKED** (`ModuleNotFoundError: No module named 'click'` from `app/__init__.py:8`).
+- `python3 -m unittest tests/test_offline_ai_recovery.py -v` -> **PASS (6/6, 0.005s)** (initially caught `_BUDGET_RE_LIST` bug on `"within my budget of 350"`, fixed and re-verified).
+- `python3 -m py_compile` (8 modified `.py` files) -> **PASS (`PY_COMPILE_OK`)**.
+- `npm test` (includes `tests-node/server-offline-ai.test.ts`) -> **PASS** (all server/adapter suites + 88/88 unit tests).
+- `tsc --noEmit` & `npm run build` -> **PASS**.
+- Live `curl` verification against `http://127.0.0.1:3000/api/v1/ai/*` -> **PASS (HTTP 200)**.
+- Flask/PostgreSQL pytest & local LLM inference -> **NOT RUN** (dependencies/models not installed in container).
+
+
+---
+
+## Append-Only Update — 2026-12-25: Certification Regression Test Results
+
+- `python3 -m unittest tests/test_offline_ai_recovery.py -v` — **8/8 PASS (0.007s)**
+- `python3 -m py_compile` (6 modified `.py` files) — **PASS (exit 0)**
+- `node --test tests-node/server-offline-ai.test.ts` — **5/5 PASS (425ms)** (includes mock Flask 500 -> Express 502 fail-closed check)
+- `npm test` — **PASS (88/88 unit + server suites)**
+- `compile_applet` — **PASS**
+- `lint_applet` (`tsc --noEmit`) — **PASS (exit 0)**
+- Live `curl` against `http://127.0.0.1:3000` — **PASS (HTTP 200)**
+- Secret grep scan — **`NO_SECRETS_FOUND`**
+- `tests/test_offline_ai_platform.py`, `pytest`, `ruff`, `flask db heads`, live PostgreSQL, local LLM inference — **BLOCKED / NOT RUN** (dependencies absent in container).

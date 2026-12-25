@@ -11,7 +11,7 @@ from typing import Optional, Dict, Any, List
 
 import sys
 
-from core.webengine_flags import configure_webengine_flags
+from app.ai.core.webengine_flags import configure_webengine_flags
 configure_webengine_flags()
 
 from PyQt6.QtCore import Qt, QUrl, pyqtSlot, QObject, pyqtSignal, QTimer, QPoint, QCoreApplication
@@ -20,7 +20,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QGraphicsDropShadowEffect, QApplication
 )
 from PyQt6.QtGui import QColor, QIcon, QSurfaceFormat
-from core.resources import asset_path
+from app.ai.core.resources import asset_path
 
 # Ensure OpenGL contexts sharing and unthrottled swap interval (180Hz+)
 try:
