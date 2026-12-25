@@ -370,7 +370,11 @@ def create_bulk_order_action(
         try:
             address_defaults = _saved_address_defaults(user, address_id)
         except ShoppingListError as error:
-            return {"ok": False, "code": "ADDRESS_NOT_FOUND", "message": str(error)}
+            return {
+                "ok": False,
+                "code": "ADDRESS_NOT_FOUND",
+                "message": "The selected delivery address is not available.",
+            }
     elif not (customer_name.strip() and phone.strip() and address.strip()):
         return {
             "ok": True,
@@ -519,7 +523,11 @@ def execute_bulk_order(user, payload: dict) -> dict:
         )
     except CheckoutError as error:
         db.session.rollback()
-        return {"ok": False, "code": "ORDER_REJECTED", "message": str(error)}
+        return {
+            "ok": False,
+            "code": "ORDER_REJECTED",
+            "message": "We could not place the order. Please review your details and try again.",
+        }
 
     order_summaries = [
         {
@@ -631,7 +639,11 @@ def cancel_customer_order(user, order_number: str, *, reason: str | None = None)
         )
     except PaymentError as error:
         db.session.rollback()
-        return {"ok": False, "code": "CANCELLATION_REJECTED", "message": str(error)}
+        return {
+            "ok": False,
+            "code": "CANCELLATION_REJECTED",
+            "message": "We could not cancel this order at the moment. Please try again.",
+        }
     db.session.commit()
     record_audit("order.cancel", actor=user, target_type="order", target_id=order.id)
     queue_order_status(order)

@@ -450,7 +450,11 @@ def confirm_pending_action(raw_token: str, user) -> dict:
         return {"ok": True, "action_type": action.action_type, "message": message, "result": result}
     except (CartError, PermissionError, ValueError) as error:
         db.session.rollback()
-        return {"ok": False, "code": "ACTION_REJECTED", "message": str(error)}
+        return {
+            "ok": False,
+            "code": "ACTION_REJECTED",
+            "message": "This action could not be completed.",
+        }
 
 
 def cancel_pending_action(raw_token: str, user) -> dict:
