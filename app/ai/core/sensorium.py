@@ -12,6 +12,7 @@ import ctypes
 from ctypes import wintypes
 from typing import Dict, Any, List, Optional, Callable
 from datetime import datetime
+from urllib.parse import urlparse
 import psutil
 
 from core.window_context import get_foreground_window_info
@@ -217,7 +218,20 @@ class PassiveSensorium:
         # Proactive: Meeting Mode Detection (Zoom, Teams, Webex, Google Meet)
         proc_lower = self.current_process_name.lower()
         title_lower = (self.current_window.get("title") or "").lower()
-        is_meeting = any(p in proc_lower for p in ("zoom.exe", "teams.exe", "webex.exe")) or "meet.google.com" in title_lower
+
+        def _title_contains_google_meet_host(title: str) -> bool:
+            for token in title.split():
+                candidate = token.strip("()[]{}<>\"'.,;:!?")
+                if not candidate:
+                    continue
+                if "://" not in candidate:
+                    candidate = f"https://{candidate}"
+                host = urlparse(candidate).hostname
+                if host and (host == "meet.google.com" or host.endswith(".meet.google.com")):
+                    return True
+            return False
+
+        is_meeting = any(p in proc_lower for p in ("zoom.exe", "teams.exe", "webex.exe")) or _title_contains_google_meet_host(title_lower)
 
         if is_meeting and not self._in_meeting_mode:
             self._in_meeting_mode = True
