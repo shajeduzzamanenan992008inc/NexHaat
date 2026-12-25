@@ -112,8 +112,6 @@ def parse_github_repository(
         ssh_remote = True
         path = scp_match.group("path")
     else:
-        if text.lower().startswith("github.com/"):
-            text = "https://" + text
         parsed = urlparse(text)
         if parsed.scheme:
             host = (parsed.hostname or "").lower()
@@ -123,7 +121,12 @@ def parse_github_repository(
                 )
             path = parsed.path
         else:
-            path = text
+            normalized = text.strip().lstrip("/")
+            head, sep, tail = normalized.partition("/")
+            if sep and head.lower() in _GITHUB_HOSTS:
+                path = tail
+            else:
+                path = text
 
     path = path.strip().strip("/")
     if path.endswith(".git"):
