@@ -1,14 +1,24 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowUp,
+  Grid3X3,
   Mic,
   MicOff,
   Play,
-  Send,
+  Sparkles,
   Square,
+  UserRound,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import {
+  HoloAvatarEngine,
+  type HoloAvatarState,
+  type RGB,
+  type VisemeFrame,
+  buildVisemeSchedule,
+} from '../lib/holoAvatarEngine';
 import { speakText, stopSpeech } from '../lib/offlineVoice';
 import {
   getSpeechErrorMessage,
@@ -17,161 +27,98 @@ import {
   type BrowserSpeechRecognition,
 } from '../lib/webSpeech';
 
-type AvatarState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'paused';
-type TintKey = 'blue' | 'orange' | 'cyan';
+type TintKey = 'nexhaat' | 'amber' | 'cyan';
 
 interface TintPalette {
   key: TintKey;
   label: string;
-  primary: string;
-  secondary: string;
-  glow: string;
+  primary: RGB;
+  accent: RGB;
   swatch: string;
-  rgb: [number, number, number];
-  accentRgb: [number, number, number];
+}
+
+interface AvatarMessage {
+  id: string;
+  role: 'user' | 'avatar';
+  text: string;
 }
 
 const TINTS: TintPalette[] = [
   {
-    key: 'blue',
+    key: 'nexhaat',
     label: 'NexHaat Blue',
-    primary: '#4d91ff',
-    secondary: '#1769ff',
-    glow: 'rgba(77, 145, 255, 0.35)',
-    swatch: '#1769ff',
-    rgb: [77, 145, 255],
-    accentRgb: [255, 153, 0],
+    primary: [0.3, 0.57, 1.0], // #4D91FF
+    accent: [1.0, 0.6, 0.0], // #FF9900
+    swatch: 'linear-gradient(135deg, #1769FF 0%, #4D91FF 58%, #FF9900 100%)',
   },
   {
-    key: 'orange',
+    key: 'amber',
     label: 'Sunset Amber',
-    primary: '#ffb340',
-    secondary: '#f85606',
-    glow: 'rgba(255, 153, 0, 0.35)',
-    swatch: '#ff9900',
-    rgb: [255, 179, 64],
-    accentRgb: [77, 145, 255],
+    primary: [1.0, 0.62, 0.14], // #FF9E24
+    accent: [0.3, 0.57, 1.0], // #4D91FF
+    swatch: 'linear-gradient(135deg, #F85606 0%, #FF9900 62%, #4D91FF 100%)',
   },
   {
     key: 'cyan',
-    label: 'Holo Cyan',
-    primary: '#67e8f9',
-    secondary: '#06b6d4',
-    glow: 'rgba(6, 182, 212, 0.35)',
-    swatch: '#06b6d4',
-    rgb: [103, 232, 249],
-    accentRgb: [167, 139, 250],
+    label: 'Core Cyan',
+    primary: [0.0, 0.85, 1.0], // classic app/ai/core/avatar.py cyan
+    accent: [0.38, 0.72, 1.0],
+    swatch: 'linear-gradient(135deg, #00A8E8 0%, #00D9FF 62%, #4D91FF 100%)',
   },
 ];
 
-interface Point3D {
-  x: number;
-  y: number;
-  z: number;
-}
+const QUICK_PROMPTS_EN = [
+  'Show products under 500 BDT',
+  'Which shop sells rice?',
+  'Return & delivery policy',
+];
 
-function buildHeadMesh(): { vertices: Point3D[]; edges: Array<[number, number]> } {
-  const vertices: Point3D[] = [];
-  const edges: Array<[number, number]> = [];
-  const latSteps = 15;
-  const lonSteps = 22;
-
-  for (let i = 0; i <= latSteps; i++) {
-    const v = i / latSteps;
-    const phi = v * Math.PI; // 0 = top crown, PI = chin base
-    const sinP = Math.sin(phi);
-    const cosP = Math.cos(phi);
-
-    // Sculpt anatomical head contour (wider cranium, tapered jawline, slight cheek & brow)
-    let rx = 0.78;
-    let rz = 0.88;
-    if (v > 0.56) {
-      const jawT = (v - 0.56) / 0.44;
-      rx *= 1 - 0.36 * jawT * jawT;
-      rz *= 1 - 0.28 * jawT;
-    } else if (v < 0.3) {
-      rx *= 0.94 + 0.06 * (v / 0.3);
-    }
-
-    for (let j = 0; j < lonSteps; j++) {
-      const theta = (j / lonSteps) * Math.PI * 2;
-      const sinT = Math.sin(theta);
-      const cosT = Math.cos(theta);
-
-      let x = rx * sinP * sinT;
-      const y = -1.08 * cosP;
-      let z = rz * sinP * cosT;
-
-      // Subtle nose bridge projection on front center
-      if (cosT > 0.75 && v > 0.36 && v < 0.64) {
-        const noseV = 1 - Math.abs(v - 0.52) / 0.14;
-        const noseH = Math.max(0, (cosT - 0.75) / 0.25);
-        z += Math.max(0, noseV) * noseH * 0.18;
-      }
-
-      // Subtle brow ridge & eye sockets
-      if (cosT > 0.45 && v > 0.33 && v < 0.46) {
-        const eyeSide = Math.abs(Math.abs(sinT) - 0.35);
-        if (eyeSide < 0.2) {
-          z -= (0.2 - eyeSide) * 0.28;
-        }
-      }
-
-      // Subtle chin contour
-      if (cosT > 0.6 && v > 0.74 && v < 0.92) {
-        z += 0.07 * (cosT - 0.6);
-      }
-
-      // Flatten very back slightly for sleek HoloAvatar silhouette
-      if (cosT < -0.2) {
-        x *= 0.96;
-      }
-
-      vertices.push({ x, y, z });
-    }
-  }
-
-  for (let i = 0; i <= latSteps; i++) {
-    for (let j = 0; j < lonSteps; j++) {
-      const cur = i * lonSteps + j;
-      const nextLon = i * lonSteps + ((j + 1) % lonSteps);
-      edges.push([cur, nextLon]);
-      if (i < latSteps) {
-        const nextLat = (i + 1) * lonSteps + j;
-        edges.push([cur, nextLat]);
-      }
-    }
-  }
-
-  return { vertices, edges };
-}
-
-const HEAD_MESH = buildHeadMesh();
+const QUICK_PROMPTS_BN = [
+  '৫০০ টাকার মধ্যে পণ্য দেখাও',
+  'কোন দোকানে চাল পাওয়া যায়?',
+  'ডেলিভারি ও রিটার্ন নীতিমালা কী?',
+];
 
 export const AIAvatarPanel: React.FC = () => {
   const { language, t, showToast } = useApp();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<HoloAvatarEngine | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const pointerRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
-  const stateRef = useRef<AvatarState>('idle');
+  const stateRef = useRef<HoloAvatarState>('idle');
   const tintRef = useRef<TintPalette>(TINTS[0]);
   const isRunningRef = useRef<boolean>(true);
-  const speechEnergyRef = useRef<number>(0);
+  const showBustRef = useRef<boolean>(true);
+  const showWireRef = useRef<boolean>(false);
+  const visemeScheduleRef = useRef<VisemeFrame[]>([]);
+  const visemeStartRef = useRef<number>(0);
+  const speakFallbackTimerRef = useRef<number | null>(null);
 
   const [isRunning, setIsRunning] = useState(true);
-  const [avatarState, setAvatarState] = useState<AvatarState>('idle');
-  const [tintKey, setTintKey] = useState<TintKey>('blue');
+  const [avatarState, setAvatarState] = useState<HoloAvatarState>('idle');
+  const [tintKey, setTintKey] = useState<TintKey>('nexhaat');
+  const [showBust, setShowBust] = useState(true);
+  const [showWireframe, setShowWireframe] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isSending, setIsSending] = useState(false);
-  const [replyText, setReplyText] = useState<string>(
-    language === 'bn'
-      ? 'হ্যালো! আমি NexHaat AI Avatar। কিছু জিজ্ঞাসা করুন বা Speak বাটনে চাপ দিন।'
-      : 'Hello! I am the NexHaat AI Avatar. Ask me a question or press Speak to see me respond.',
-  );
+  const [messages, setMessages] = useState<AvatarMessage[]>(() => [
+    {
+      id: 'welcome',
+      role: 'avatar',
+      text:
+        language === 'bn'
+          ? 'হ্যালো! আমি NexHaat AI Avatar। আমাকে লিখে বা ভয়েসে প্রশ্ন করুন—আমি সরাসরি উত্তর দিয়ে কথা বলব।'
+          : 'Hello! I am the NexHaat AI Avatar. Ask me a question by voice or text and I will respond with live lip-sync.',
+    },
+  ]);
 
   const activeTint = TINTS.find((item) => item.key === tintKey) || TINTS[0];
+  const latestReply = [...messages].reverse().find((m) => m.role === 'avatar')?.text ?? '';
+  const quickPrompts = language === 'bn' ? QUICK_PROMPTS_BN : QUICK_PROMPTS_EN;
 
   useEffect(() => {
     stateRef.current = isRunning ? avatarState : 'paused';
@@ -185,9 +132,29 @@ export const AIAvatarPanel: React.FC = () => {
     isRunningRef.current = isRunning;
   }, [isRunning]);
 
-  // Clean up speech & mic on unmount
+  useEffect(() => {
+    showBustRef.current = showBust;
+  }, [showBust]);
+
+  useEffect(() => {
+    showWireRef.current = showWireframe;
+  }, [showWireframe]);
+
+  useEffect(() => {
+    const el = chatScrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages.length, isSending]);
+
+  const clearSpeakTimer = () => {
+    if (speakFallbackTimerRef.current !== null) {
+      window.clearTimeout(speakFallbackTimerRef.current);
+      speakFallbackTimerRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
+      clearSpeakTimer();
       try {
         stopSpeech();
       } catch {}
@@ -198,20 +165,36 @@ export const AIAvatarPanel: React.FC = () => {
     };
   }, []);
 
+  const handleStopSpeaking = useCallback(() => {
+    clearSpeakTimer();
+    try {
+      stopSpeech();
+    } catch {}
+    visemeScheduleRef.current = [];
+    setIsSpeaking(false);
+    setAvatarState((cur) => (cur === 'speaking' ? 'idle' : cur));
+  }, []);
+
   const speakResponse = useCallback(
     (text: string) => {
-      const clean = text.trim();
+      const clean = text.replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
       if (!clean) return;
+      clearSpeakTimer();
       try {
         stopSpeech();
       } catch {}
+
+      const estDurationSec = Math.min(14, Math.max(1.8, clean.length * 0.064));
+      visemeScheduleRef.current = buildVisemeSchedule(clean, estDurationSec);
+      visemeStartRef.current = performance.now();
       setIsSpeaking(true);
       setAvatarState('speaking');
-      speechEnergyRef.current = 1;
+      engineRef.current?.glance(0, 0.04, 0.9);
 
       const finish = () => {
+        clearSpeakTimer();
+        visemeScheduleRef.current = [];
         setIsSpeaking(false);
-        speechEnergyRef.current = 0;
         setAvatarState((cur) => (cur === 'speaking' ? 'idle' : cur));
       };
 
@@ -222,22 +205,14 @@ export const AIAvatarPanel: React.FC = () => {
       });
 
       if (!started) {
-        // Fallback visual lip-sync animation when browser SpeechSynthesis is unavailable
-        const duration = Math.min(5200, Math.max(1800, clean.length * 45));
-        window.setTimeout(finish, duration);
+        speakFallbackTimerRef.current = window.setTimeout(finish, Math.round(estDurationSec * 1000));
+      } else {
+        // Safety cap so UI never stays stuck in speaking state if SpeechSynthesis drops onEnd
+        speakFallbackTimerRef.current = window.setTimeout(finish, Math.round((estDurationSec + 4) * 1000));
       }
     },
     [language],
   );
-
-  const handleStopSpeaking = useCallback(() => {
-    try {
-      stopSpeech();
-    } catch {}
-    setIsSpeaking(false);
-    speechEnergyRef.current = 0;
-    setAvatarState((cur) => (cur === 'speaking' ? 'idle' : cur));
-  }, []);
 
   const handleToggleRun = () => {
     if (isRunning) {
@@ -251,6 +226,7 @@ export const AIAvatarPanel: React.FC = () => {
     } else {
       setIsRunning(true);
       setAvatarState('idle');
+      engineRef.current?.glance(0, 0, 0.8);
     }
   };
 
@@ -259,9 +235,11 @@ export const AIAvatarPanel: React.FC = () => {
       const trimmed = rawText.trim();
       if (!trimmed || isSending) return;
       if (!isRunning) setIsRunning(true);
+      handleStopSpeaking();
       setPrompt('');
       setIsSending(true);
       setAvatarState('thinking');
+      setMessages((prev) => [...prev.slice(-14), { id: `u-${Date.now()}`, role: 'user', text: trimmed }]);
 
       try {
         const res = await fetch('/api/v1/ai/chat', {
@@ -284,30 +262,27 @@ export const AIAvatarPanel: React.FC = () => {
           '';
 
         const shouldEscalate = Boolean(data?.data?.should_escalate);
-        if (res.ok && answer && !shouldEscalate) {
-          const cleanAnswer = answer.replace(/\*\*/g, '');
-          setReplyText(cleanAnswer);
-          speakResponse(cleanAnswer);
-        } else {
-          const fallbackMsg =
-            language === 'bn'
-              ? `আপনি বলেছেন: "${trimmed}"। আমি NexHaat পণ্য, দাম, দোকান, কুপন এবং ডেলিভারি নীতিমালা নিয়ে সরাসরি সাহায্য করতে পারি!`
-              : `You asked: "${trimmed}". I can answer NexHaat questions right away — try asking for products under 500 BDT, the cheapest item, shops selling rice, or active coupons!`;
-          setReplyText(fallbackMsg);
-          speakResponse(fallbackMsg);
-        }
+        const reply =
+          res.ok && answer && !shouldEscalate
+            ? answer.replace(/\*\*/g, '')
+            : language === 'bn'
+              ? `আপনি বলেছেন: "${trimmed}"। আমি পণ্য, দাম, দোকান, কুপন এবং ডেলিভারি নীতিমালা নিয়ে সাহায্য করতে পারি।`
+              : `You asked: "${trimmed}". Try asking for products under 500 BDT, shops selling rice, or delivery and return policy.`;
+
+        setMessages((prev) => [...prev.slice(-14), { id: `a-${Date.now()}`, role: 'avatar', text: reply }]);
+        speakResponse(reply);
       } catch {
         const offlineMsg =
           language === 'bn'
-            ? `আপনি বলেছেন: "${trimmed}"। এই মুহূর্তে সার্ভার সংযোগ পাওয়া যায়নি; অফলাইন Avatar মোডে চলছি।`
-            : `You asked: "${trimmed}". Unable to reach the marketplace AI backend right now; running in local avatar mode.`;
-        setReplyText(offlineMsg);
+            ? `এই মুহূর্তে সার্ভার সংযোগ পাওয়া যায়নি; অফলাইন Avatar মোডে চলছি।`
+            : `Unable to reach the marketplace AI backend right now; running in local avatar mode.`;
+        setMessages((prev) => [...prev.slice(-14), { id: `a-${Date.now()}`, role: 'avatar', text: offlineMsg }]);
         speakResponse(offlineMsg);
       } finally {
         setIsSending(false);
       }
     },
-    [isRunning, isSending, language, speakResponse],
+    [handleStopSpeaking, isRunning, isSending, language, speakResponse],
   );
 
   const handleToggleListen = () => {
@@ -323,10 +298,7 @@ export const AIAvatarPanel: React.FC = () => {
     const SpeechCtor = getSpeechRecognitionConstructor();
     if (!SpeechCtor) {
       showToast(
-        t(
-          'Speech recognition is not supported in this browser.',
-          'এই ব্রাউজারে ভয়েস রিকগনিশন সাপোর্টেড নয়।',
-        ),
+        t('Speech recognition is not supported in this browser.', 'এই ব্রাউজারে ভয়েস রিকগনিশন সাপোর্টেড নয়।'),
         'error',
       );
       return;
@@ -369,30 +341,34 @@ export const AIAvatarPanel: React.FC = () => {
     }
   };
 
-  // Real-time 3D holographic wireframe head renderer (inspired by app/ai/core/avatar.py HoloAvatar)
+  // Real Python-ported HoloAvatar render loop (MediaPipe 468-vertex mesh + matcap studio shading + bloom)
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const engine = new HoloAvatarEngine();
+    engineRef.current = engine;
 
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
     let rafId = 0;
-    let tPhase = 0;
-    let blinkTimer = 2.6;
-    let blinkAmount = 0;
     let lastTs = performance.now();
+    let stageW = 480;
+    let stageH = 420;
 
     const resize = () => {
-      const parent = canvas.parentElement;
-      const w = parent?.clientWidth || 640;
-      const h = parent?.clientHeight || 420;
+      const w = Math.max(120, stage.clientWidth || 480);
+      const h = Math.max(120, stage.clientHeight || 420);
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(w * dpr));
-      canvas.height = Math.max(1, Math.floor(h * dpr));
+      stageW = w;
+      stageH = h;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -400,227 +376,52 @@ export const AIAvatarPanel: React.FC = () => {
 
     resize();
     const ro = new ResizeObserver(resize);
-    if (canvas.parentElement) ro.observe(canvas.parentElement);
+    ro.observe(stage);
 
     const drawFrame = (now: number) => {
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
-
-      const w = canvas.clientWidth || 640;
-      const h = canvas.clientHeight || 420;
-      const cx = w / 2;
-      const cy = h / 2 - 6;
-      const scale = Math.min(w, h) * 0.31;
 
       const state = stateRef.current;
       const palette = tintRef.current;
-      const [pr, pg, pb] = palette.rgb;
-      const [ar, ag, ab] = palette.accentRgb;
+      const schedule = visemeScheduleRef.current;
 
-      if (!prefersReduced && isRunningRef.current) {
-        tPhase += dt * (state === 'thinking' ? 2.1 : state === 'speaking' ? 1.55 : 1.0);
-        blinkTimer -= dt;
-        if (blinkTimer <= 0) {
-          blinkAmount = 1;
-          blinkTimer = 2.5 + Math.random() * 2.8;
+      let viseme: VisemeFrame | null = null;
+      let amp = 0.08;
+      if (state === 'speaking') {
+        if (schedule.length > 0) {
+          const idx = Math.floor((now - visemeStartRef.current) / 20);
+          viseme = schedule[Math.min(schedule.length - 1, Math.max(0, idx))];
+          amp = Math.max(0.18, viseme.level);
+        } else {
+          amp = 0.55 + 0.35 * Math.abs(Math.sin(now * 0.011));
         }
-        blinkAmount = Math.max(0, blinkAmount - dt * 6.5);
+      } else if (state === 'listening') {
+        amp = 0.34 + 0.16 * Math.sin(now * 0.006);
+      } else if (state === 'thinking') {
+        amp = 0.42 + 0.1 * Math.sin(now * 0.005);
+      } else if (state === 'paused') {
+        amp = 0.0;
       }
 
-      const activeEnergy =
-        state === 'speaking'
-          ? 0.55 + 0.45 * Math.abs(Math.sin(tPhase * 8.2)) * (0.65 + 0.35 * Math.sin(tPhase * 13.7))
-          : state === 'listening'
-            ? 0.45 + 0.3 * Math.sin(tPhase * 4.5)
-            : state === 'thinking'
-              ? 0.6
-              : state === 'paused'
-                ? 0.08
-                : 0.22;
+      engine.step({
+        dt: prefersReduced ? 0.001 : dt,
+        amp,
+        state,
+        pointerX: prefersReduced ? 0 : pointerRef.current.x,
+        pointerY: prefersReduced ? 0 : pointerRef.current.y,
+        viseme,
+        paused: !isRunningRef.current,
+      });
 
-      ctx.clearRect(0, 0, w, h);
+      engine.render(ctx, stageW, stageH, palette.primary, palette.accent, {
+        showBust: showBustRef.current,
+        showWireframe: showWireRef.current,
+      });
 
-      // Subtle holographic radial ambient glow
-      const auraR = scale * (1.75 + activeEnergy * 0.45);
-      const aura = ctx.createRadialGradient(cx, cy, scale * 0.1, cx, cy, auraR);
-      aura.addColorStop(0, `rgba(${pr}, ${pg}, ${pb}, ${0.24 + activeEnergy * 0.16})`);
-      aura.addColorStop(0.55, `rgba(${ar}, ${ag}, ${ab}, ${0.06 + activeEnergy * 0.05})`);
-      aura.addColorStop(1, 'rgba(7, 24, 43, 0)');
-      ctx.fillStyle = aura;
-      ctx.beginPath();
-      ctx.arc(cx, cy, auraR, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Subtle horizontal scanlines
-      ctx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, 0.035)`;
-      for (let sy = 0; sy < h; sy += 6) {
-        ctx.fillRect(0, sy, w, 1);
+      if (!prefersReduced) {
+        rafId = requestAnimationFrame(drawFrame);
       }
-
-      // Orbital HUD rings
-      const drawRing = (radius: number, tilt: number, rot: number, alpha: number, dash: number[], color: string) => {
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.rotate(rot);
-        ctx.scale(1, tilt);
-        ctx.strokeStyle = color;
-        ctx.globalAlpha = alpha;
-        ctx.lineWidth = 1.4;
-        ctx.setLineDash(dash);
-        ctx.beginPath();
-        ctx.arc(0, 0, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-      };
-
-      drawRing(scale * 1.52, 0.34, tPhase * 0.32, 0.38, [12, 8], palette.primary);
-      drawRing(scale * 1.72, 0.24, -tPhase * 0.22 + 0.6, 0.28, [4, 10], `rgb(${ar}, ${ag}, ${ab})`);
-      drawRing(scale * 1.32, 0.94, tPhase * 0.15, 0.16 + activeEnergy * 0.14, [24, 16], palette.primary);
-
-      // Compute head rotation (gentle auto-sway + pointer gaze)
-      const yaw =
-        (prefersReduced || !isRunningRef.current ? 0 : Math.sin(tPhase * 0.55) * 0.22) +
-        pointerRef.current.x * 0.28;
-      const pitch =
-        (prefersReduced || !isRunningRef.current ? 0 : Math.sin(tPhase * 0.8) * 0.06) +
-        pointerRef.current.y * 0.18;
-      const bobY = prefersReduced || !isRunningRef.current ? 0 : Math.sin(tPhase * 1.4) * 5;
-
-      const cosY = Math.cos(yaw);
-      const sinY = Math.sin(yaw);
-      const cosX = Math.cos(pitch);
-      const sinX = Math.sin(pitch);
-
-      const project = (pt: Point3D) => {
-        // Rotate Y then X
-        const x1 = pt.x * cosY + pt.z * sinY;
-        const z1 = -pt.x * sinY + pt.z * cosY;
-        const y2 = pt.y * cosX - z1 * sinX;
-        const z2 = pt.y * sinX + z1 * cosX;
-        const fov = 3.6;
-        const persp = fov / (fov - z2);
-        return {
-          sx: cx + x1 * scale * persp,
-          sy: cy + bobY + y2 * scale * persp,
-          z: z2,
-          persp,
-        };
-      };
-
-      const projected = HEAD_MESH.vertices.map(project);
-
-      // Draw head wireframe edges with depth fade
-      ctx.lineWidth = 0.9;
-      for (const [a, b] of HEAD_MESH.edges) {
-        const pa = projected[a];
-        const pb2 = projected[b];
-        const avgZ = (pa.z + pb2.z) * 0.5;
-        if (avgZ < -0.55) continue;
-        const depthAlpha = Math.max(0.05, Math.min(0.65, (avgZ + 0.9) * 0.34));
-        ctx.strokeStyle = `rgba(${pr}, ${pg}, ${pb}, ${depthAlpha * (0.72 + activeEnergy * 0.35)})`;
-        ctx.beginPath();
-        ctx.moveTo(pa.sx, pa.sy);
-        ctx.lineTo(pb2.sx, pb2.sy);
-        ctx.stroke();
-      }
-
-      // Draw glowing landmark vertices on front hemisphere
-      for (let i = 0; i < projected.length; i += 2) {
-        const p = projected[i];
-        if (p.z < 0.05) continue;
-        const alpha = Math.min(0.85, p.z * 0.72);
-        ctx.fillStyle = `rgba(${pr}, ${pg}, ${pb}, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(p.sx, p.sy, 1.35 * p.persp, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      // Draw holographic eyes with blink animation
-      const eyeOpen = Math.max(0.12, 1 - Math.sin(blinkAmount * Math.PI));
-      const eyeColor =
-        state === 'listening'
-          ? 'rgb(52, 211, 153)'
-          : state === 'thinking'
-            ? `rgb(${ar}, ${ag}, ${ab})`
-            : palette.primary;
-
-      for (const side of [-1, 1]) {
-        const eyeP = project({ x: side * 0.27, y: -0.14, z: 0.72 });
-        const eyeW = 14 * eyeP.persp * (scale / 120);
-        const eyeH = 6.2 * eyeP.persp * (scale / 120) * eyeOpen;
-
-        ctx.save();
-        ctx.shadowColor = eyeColor;
-        ctx.shadowBlur = state === 'paused' ? 4 : 18;
-        ctx.fillStyle = eyeColor;
-        ctx.beginPath();
-        ctx.ellipse(eyeP.sx, eyeP.sy, eyeW, Math.max(1.2, eyeH), 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Crisp iris core
-        if (eyeOpen > 0.35) {
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath();
-          ctx.arc(eyeP.sx, eyeP.sy, Math.max(2, eyeH * 0.48), 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // Draw voice-reactive lip-sync mouth contour & equalizer bars
-      const mouthCenter = project({ x: 0, y: 0.36, z: 0.7 });
-      const mouthHalfW = 24 * mouthCenter.persp * (scale / 120);
-      const mouthOpen =
-        state === 'speaking'
-          ? 4 + activeEnergy * 15
-          : state === 'listening'
-            ? 3 + activeEnergy * 5
-            : 2.2;
-
-      ctx.save();
-      ctx.strokeStyle = state === 'speaking' ? `rgb(${ar}, ${ag}, ${ab})` : palette.primary;
-      ctx.shadowColor = ctx.strokeStyle;
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = 2;
-
-      const bars = 9;
-      for (let b = 0; b < bars; b++) {
-        const norm = (b / (bars - 1)) * 2 - 1;
-        const bx = mouthCenter.sx + norm * mouthHalfW;
-        const envelope = 1 - norm * norm * 0.75;
-        const wave =
-          state === 'speaking'
-            ? Math.abs(Math.sin(tPhase * 12 + b * 0.85))
-            : state === 'listening'
-              ? Math.abs(Math.sin(tPhase * 5 + b * 0.6)) * 0.6
-              : state === 'thinking'
-                ? Math.abs(Math.sin(tPhase * 6 + b * 1.1)) * 0.5
-                : 0.12;
-        const bh = Math.max(2, mouthOpen * envelope * (0.4 + wave * 1.1));
-        ctx.beginPath();
-        ctx.moveTo(bx, mouthCenter.sy - bh * 0.5);
-        ctx.lineTo(bx, mouthCenter.sy + bh * 0.5);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      // Vertical sweep scan line (softly feathered horizontally)
-      if (!prefersReduced && isRunningRef.current) {
-        const sweepY = cy - scale * 1.05 + ((tPhase * 75) % (scale * 2.1));
-        const halfW = scale * 0.92;
-        const hGrad = ctx.createLinearGradient(cx - halfW, sweepY, cx + halfW, sweepY);
-        hGrad.addColorStop(0, `rgba(${pr}, ${pg}, ${pb}, 0)`);
-        hGrad.addColorStop(0.5, `rgba(${pr}, ${pg}, ${pb}, 0.24)`);
-        hGrad.addColorStop(1, `rgba(${pr}, ${pg}, ${pb}, 0)`);
-        ctx.strokeStyle = hGrad;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW, sweepY);
-        ctx.lineTo(cx + halfW, sweepY);
-        ctx.stroke();
-      }
-
-      rafId = requestAnimationFrame(drawFrame);
     };
 
     rafId = requestAnimationFrame(drawFrame);
@@ -628,22 +429,27 @@ export const AIAvatarPanel: React.FC = () => {
     return () => {
       cancelAnimationFrame(rafId);
       ro.disconnect();
+      engineRef.current = null;
     };
   }, []);
 
-  const stateBadgeText: Record<AvatarState, string> = {
-    idle: t('Running · Idle', 'চালু আছে · প্রস্তুত'),
-    listening: t('Listening...', 'শুনছে...'),
-    thinking: t('Thinking...', 'ভাবছে...'),
-    speaking: t('Speaking...', 'কথা বলছে...'),
+  const stateLabel: Record<HoloAvatarState, string> = {
+    idle: t('Ready', 'প্রস্তুত'),
+    listening: t('Listening', 'শুনছে'),
+    thinking: t('Thinking', 'ভাবছে'),
+    speaking: t('Speaking', 'কথা বলছে'),
     paused: t('Paused', 'বিরতি'),
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 w-full bg-[radial-gradient(circle_at_50%_20%,#102c54_0%,#07182b_62%,#030b16_100%)] text-white overflow-hidden">
-      {/* Holographic Avatar Stage */}
-      <div
-        className="relative flex-1 min-h-[280px] w-full flex flex-col items-center justify-center overflow-hidden"
+    <div className="ai-future-shell relative flex-1 flex flex-col lg:flex-row min-h-0 h-full w-full overflow-hidden p-3 sm:p-4 gap-3 sm:gap-4 text-[#0b1f3a] dark:text-[#f3f7ff]">
+      <div className="ai-micro-grid pointer-events-none absolute inset-0" aria-hidden="true" />
+
+      {/* Left / Main Focal Stage: Sculpted Python Core HoloAvatar */}
+      <section
+        ref={stageRef}
+        aria-label={t('Interactive 3D holographic avatar stage', 'ইন্টারঅ্যাক্টিভ ৩ডি হোলোগ্রাফিক Avatar স্টেজ')}
+        className="relative z-10 flex-1 min-h-[240px] min-w-0 rounded-[1.75rem] border border-[#1769ff]/20 dark:border-[#4d91ff]/25 bg-[radial-gradient(circle_at_50%_26%,#133666_0%,#0b1f3a_56%,#051324_100%)] shadow-[0_20px_56px_rgba(11,31,58,0.2)] dark:shadow-[0_24px_64px_rgba(0,0,0,0.52)] overflow-hidden select-none cursor-crosshair"
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           if (rect.width > 0 && rect.height > 0) {
@@ -656,132 +462,235 @@ export const AIAvatarPanel: React.FC = () => {
         onPointerLeave={() => {
           pointerRef.current = { x: 0, y: 0 };
         }}
+        onClick={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+            const dy = -(((e.clientY - rect.top) / rect.height - 0.5) * 2);
+            engineRef.current?.glance(dx, dy, 1.0);
+          }
+        }}
       >
-        <canvas ref={canvasRef} className="w-full h-full block" />
+        <canvas ref={canvasRef} className="block w-full h-full" />
 
-        {/* Subtle status chip & tint picker */}
-        <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-white/15 bg-[#07182b]/75 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-sky-100">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                !isRunning
-                  ? 'bg-slate-400'
-                  : avatarState === 'listening'
-                    ? 'bg-emerald-400 animate-pulse'
-                    : avatarState === 'speaking'
-                      ? 'bg-[#ffb340] animate-pulse'
-                      : 'bg-[#4d91ff]'
-              }`}
-            />
-            <span>{isRunning ? stateBadgeText[avatarState] : stateBadgeText.paused}</span>
+        {/* Quiet unboxed top bar inside studio portal */}
+        <div className="pointer-events-none absolute top-3.5 left-4 right-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs text-sky-100/85 tracking-wide">
+            <span className="font-semibold text-white">
+              {isRunning ? stateLabel[avatarState] : stateLabel.paused}
+            </span>
+            <span aria-hidden="true" className="text-sky-200/35">·</span>
+            <span className="text-sky-200/65 hidden sm:inline">
+              {t('NexHaat Core Avatar', 'NexHaat Core Avatar')}
+            </span>
           </div>
 
-          <div className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#07182b]/75 backdrop-blur-md px-2 py-1">
+          <div
+            className="pointer-events-auto flex items-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
             {TINTS.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setTintKey(item.key)}
                 title={item.label}
-                aria-label={`Set avatar theme to ${item.label}`}
-                className={`w-5 h-5 rounded-full border-2 transition-transform ${
-                  tintKey === item.key ? 'border-white scale-110' : 'border-transparent opacity-70 hover:opacity-100'
+                aria-label={`Set avatar color to ${item.label}`}
+                aria-pressed={tintKey === item.key}
+                className={`w-5 h-5 rounded-full transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  tintKey === item.key ? 'ring-2 ring-white scale-110' : 'opacity-70 hover:opacity-100'
                 }`}
-                style={{ backgroundColor: item.swatch }}
+                style={{ background: item.swatch }}
               />
             ))}
           </div>
         </div>
 
-        {/* Live caption bubble */}
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 w-[min(92%,720px)] rounded-2xl border border-white/15 bg-[#07182b]/80 backdrop-blur-xl px-4 py-2.5 text-center shadow-2xl">
-          <p className="text-xs sm:text-sm text-sky-50 leading-relaxed line-clamp-3">{replyText}</p>
-        </div>
-      </div>
-
-      {/* Controls & Prompt Bar */}
-      <div className="shrink-0 border-t border-white/10 bg-[#061526]/95 backdrop-blur-xl px-3 sm:px-6 py-3 space-y-2.5">
-        <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-center gap-2">
+        {/* Bottom Floating Stage Controls */}
+        <div
+          className="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-2xl border border-[#4d91ff]/25 bg-[#07182b]/72 backdrop-blur-xl px-2 py-1.5 shadow-[0_12px_32px_rgba(3,11,22,0.5)] max-w-[calc(100%-1.5rem)]"
+          onClick={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={handleToggleRun}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-all shadow-md ${
+            aria-label={isRunning ? t('Pause avatar', 'Avatar থামান') : t('Run avatar', 'Avatar চালু করুন')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff] ${
               isRunning
-                ? 'bg-[#1769ff] hover:bg-[#1458d6] text-white'
-                : 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                ? 'bg-gradient-to-r from-[#1769ff] to-[#4d91ff] text-white shadow-[0_4px_14px_rgba(23,105,255,0.4)] hover:brightness-110'
+                : 'bg-emerald-600 text-white hover:bg-emerald-500'
             }`}
           >
             {isRunning ? <Square className="w-3.5 h-3.5 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
-            <span>{isRunning ? t('Stop Avatar', 'Avatar থামান') : t('Run Avatar', 'Avatar চালু করুন')}</span>
+            <span>{isRunning ? t('Pause', 'বিরতি') : t('Run', 'চালু')}</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleListen}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold border transition-colors ${
+            aria-label={isListening ? t('Stop microphone', 'মাইক বন্ধ করুন') : t('Talk to avatar', 'কথা বলুন')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff] ${
               isListening
-                ? 'bg-emerald-600 border-emerald-400 text-white'
-                : 'bg-white/10 hover:bg-white/15 border-white/15 text-sky-50'
+                ? 'bg-rose-500 text-white'
+                : 'text-sky-100 hover:bg-white/10'
             }`}
           >
             {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-            <span>{isListening ? t('Stop Mic', 'মাইক বন্ধ') : t('Talk', 'কথা বলুন')}</span>
+            <span>{isListening ? t('Stop', 'বন্ধ') : t('Talk', 'কথা বলুন')}</span>
           </button>
 
-          {isSpeaking ? (
-            <button
-              type="button"
-              onClick={handleStopSpeaking}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-slate-950 transition-colors"
-            >
-              <VolumeX className="w-3.5 h-3.5" />
-              <span>{t('Mute', 'বন্ধ করুন')}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => speakResponse(replyText)}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold bg-white/10 hover:bg-white/15 border border-white/15 text-sky-50 transition-colors"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{t('Speak', 'শুনুন')}</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => (isSpeaking ? handleStopSpeaking() : speakResponse(latestReply))}
+            aria-label={isSpeaking ? t('Mute avatar', 'আওয়াজ বন্ধ করুন') : t('Speak last reply', 'উত্তর শুনুন')}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff] ${
+              isSpeaking
+                ? 'bg-[#ff9900] text-[#0b1f3a]'
+                : 'text-sky-100 hover:bg-white/10'
+            }`}
+          >
+            {isSpeaking ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+            <span className="hidden sm:inline">{isSpeaking ? t('Mute', 'বন্ধ') : t('Speak', 'শুনুন')}</span>
+          </button>
+
+          <div className="w-px h-5 bg-white/15 mx-0.5" aria-hidden="true" />
+
+          <button
+            type="button"
+            onClick={() => setShowBust((v) => !v)}
+            aria-pressed={showBust}
+            title={showBust ? t('Switch to head view', 'শুধু মাথা দেখুন') : t('Switch to bust view', 'বস্ট ভিউ দেখুন')}
+            aria-label={showBust ? t('Head view', 'শুধু মাথা ভিউ') : t('Bust view', 'বস্ট ভিউ')}
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff] ${
+              showBust ? 'text-[#ffb340] bg-white/10' : 'text-sky-200/70 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <UserRound className="w-4 h-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowWireframe((v) => !v)}
+            aria-pressed={showWireframe}
+            title={t('Toggle face mesh wireframe', 'ফেস মেশ ওয়্যারফ্রেম চালু/বন্ধ')}
+            aria-label={t('Toggle face mesh wireframe', 'ফেস মেশ ওয়্যারফ্রেম')}
+            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff] ${
+              showWireframe ? 'text-[#4d91ff] bg-white/10' : 'text-sky-200/70 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Grid3X3 className="w-4 h-4" />
+          </button>
+        </div>
+      </section>
+
+      {/* Right (Desktop) / Bottom (Mobile) AI-Page-Styled Conversation Dock */}
+      <aside className="relative z-10 w-full lg:w-[370px] xl:w-[400px] max-h-[42%] lg:max-h-none shrink-0 flex flex-col min-h-0 rounded-[1.75rem] border border-[#1769ff]/15 dark:border-[#4d91ff]/20 bg-white/60 dark:bg-[#0b1f3a]/58 backdrop-blur-2xl shadow-[0_14px_40px_rgba(23,105,255,0.08)] dark:shadow-[0_18px_46px_rgba(0,0,0,0.42)] overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#1769ff]/10 dark:border-[#4d91ff]/15 flex items-center gap-2.5 shrink-0">
+          <span className={`ai-orb-future w-7 h-7 shrink-0 ${isSpeaking || isSending ? 'ai-orb-streaming' : ''}`}>
+            <span className="w-full h-full rounded-full bg-white dark:bg-[#0b1f3a] flex items-center justify-center text-[#1769ff] dark:text-[#ffb340]">
+              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold leading-tight text-[#0b1f3a] dark:text-white truncate">
+              {t('Conversation', 'কথোপকথন')}
+            </h2>
+            <p className="text-[11px] text-[#53657c] dark:text-sky-200/65 truncate">
+              {t('Voice and lip-sync replies', 'ভয়েস ও লিপ-সিঙ্কসহ উত্তর')}
+            </p>
+          </div>
+        </div>
+
+        <div ref={chatScrollRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-3 space-y-3">
+          {messages.map((msg) => (
+            <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+              <div
+                className={
+                  msg.role === 'user'
+                    ? 'max-w-[88%] rounded-2xl rounded-br-md border border-[#1769ff]/20 dark:border-[#4d91ff]/30 bg-[#eaf2ff] dark:bg-[#1769ff]/25 text-[#0b1f3a] dark:text-[#f3f7ff] px-3.5 py-2 text-[13.5px] leading-relaxed'
+                    : 'max-w-[92%] rounded-2xl rounded-bl-md border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-[#07182b]/70 text-[#0b1f3a] dark:text-sky-50 px-3.5 py-2.5 text-[13.5px] leading-relaxed'
+                }
+              >
+                <p className="whitespace-pre-wrap break-words">{msg.text}</p>
+              </div>
+            </div>
+          ))}
+
+          {isSending && (
+            <div className="flex justify-start">
+              <div className="rounded-2xl rounded-bl-md border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-[#07182b]/70 px-3.5 py-2.5 flex items-center gap-1.5">
+                <span className="ai-dot ai-dot-1" />
+                <span className="ai-dot ai-dot-2" />
+                <span className="ai-dot ai-dot-3" />
+              </div>
+            </div>
+          )}
+
+          {messages.length <= 1 && !isSending && (
+            <div className="pt-1 flex flex-wrap gap-1.5">
+              {quickPrompts.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => void submitPrompt(item)}
+                  className="text-left rounded-xl border border-[#1769ff]/15 dark:border-[#4d91ff]/25 bg-white/75 dark:bg-white/[0.06] hover:bg-[#eaf2ff] dark:hover:bg-[#1769ff]/20 px-2.5 py-1.5 text-xs text-[#0b1f3a] dark:text-sky-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60"
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submitPrompt(prompt);
-          }}
-          className="max-w-4xl mx-auto flex items-center gap-2"
-        >
-          <input
-            type="text"
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            maxLength={1000}
-            placeholder={t('Ask NexHaat AI Avatar anything...', 'NexHaat AI Avatar-কে কিছু জিজ্ঞাসা করুন...')}
-            aria-label={t('Ask AI Avatar', 'AI Avatar-কে জিজ্ঞাসা করুন')}
-            className="flex-1 min-w-0 rounded-full bg-white/10 border border-white/15 px-4 py-2 text-sm text-white placeholder:text-sky-200/55 focus:outline-none focus:ring-2 focus:ring-[#4d91ff]"
-          />
-          <button
-            type="submit"
-            disabled={!prompt.trim() || isSending}
-            aria-label="Send to avatar"
-            className="w-10 h-10 shrink-0 rounded-full bg-gradient-to-br from-[#1769ff] to-[#ff9900] text-white flex items-center justify-center disabled:opacity-40 hover:brightness-110 transition"
+        {/* Exact NexHaat AI prism composer pill */}
+        <div className="p-3 pt-2 shrink-0">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitPrompt(prompt);
+            }}
+            className={`ai-composer-prism ${isSending || isSpeaking ? 'ai-composer-prism-active' : ''}`}
           >
-            <Send className="w-4 h-4" />
-          </button>
-        </form>
+            <div className="ai-composer-inner px-2.5 py-1.5 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleToggleListen}
+                aria-label={isListening ? t('Stop dictation', 'মাইক বন্ধ করুন') : t('Voice input', 'ভয়েস ইনপুট')}
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60 ${
+                  isListening
+                    ? 'bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-300'
+                    : 'text-[#53657c] dark:text-sky-200/80 hover:bg-[#eaf2ff] dark:hover:bg-white/10'
+                }`}
+              >
+                {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              </button>
 
-        <p className="text-[11px] text-center text-sky-200/55">
-          {t(
-            'Interactive holographic avatar running in-browser (Web Canvas2D + Speech).',
-            'ব্রাউজারে চলমান ইন্টারঅ্যাক্টিভ হোলোগ্রাফিক Avatar (Canvas2D ও ভয়েস)।',
-          )}
-        </p>
-      </div>
+              <input
+                type="text"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                maxLength={1000}
+                placeholder={t('Ask NexHaat AI Avatar...', 'NexHaat AI Avatar-কে জিজ্ঞাসা করুন...')}
+                aria-label={t('Message AI Avatar', 'AI Avatar-কে মেসেজ লিখুন')}
+                className="flex-1 min-w-0 bg-transparent px-1 py-1 text-[14px] text-[#0b1f3a] dark:text-white placeholder:text-slate-400 dark:placeholder:text-sky-200/50 focus:outline-none"
+              />
+
+              <button
+                type="submit"
+                disabled={!prompt.trim() || isSending}
+                aria-label={t('Send message', 'মেসেজ পাঠান')}
+                className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff9900]/70 ${
+                  prompt.trim() && !isSending
+                    ? 'bg-gradient-to-br from-[#1769ff] via-[#2b7cff] to-[#ff9900] text-white shadow-[0_6px_16px_rgba(23,105,255,0.4)] hover:brightness-110 active:scale-95'
+                    : 'bg-slate-200 dark:bg-slate-700/70 text-slate-400 dark:text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+              </button>
+            </div>
+          </form>
+        </div>
+      </aside>
     </div>
   );
 };

@@ -24,3 +24,25 @@ Full end-to-end production certification against **Flask + PostgreSQL + Alembic 
 2. Run `flask --app run.py db heads`, `python -m pytest -q`, `python -m ruff check .`, and `tests/test_offline_ai_platform.py`.
 3. Configure `FLASK_BACKEND_URL` (and optional `FLASK_SERVICE_TOKEN`) on the Express service in staging to verify live proxy forwarding to Flask.
 4. Optionally install Ollama or `llama-server` + a licensed `.gguf` model only if local generative LLM inference is required; otherwise deterministic offline intelligence remains active with zero auto-downloads.
+
+---
+
+## Addendum (2026-12-25) — Conversation Intelligence Reconstruction Verification
+
+**Updated Verdict:** **B — Partially Verified** (unchanged honestly: live Flask+PostgreSQL and optional local LLM runtime remain absent in this container).
+
+### Real Measured Results After Reconstruction
+- **Python unit & regression suite (`tests/test_offline_ai_recovery.py` + `tests/test_offline_ai_conversation.py`):** **14/14 OK (0.067s)** (covers scenario A–F, BN/Banglish multi-turn, memory recall, ordinal priority, cross-user session isolation, `AnswerQualityValidator`, and optional `local_llm_callable` hook).
+- **Express server test suite (`npm run test:server`):** **25/25 PASS (1208.5ms)** (includes Express scenario A–F, `DELETE /api/v1/ai/context`, BN script reply, repetitive unknown prompts, fail-closed Flask proxy).
+- **700-case evaluation harness (`scripts/eval_offline_ai.py`):**
+  - Intent accuracy: **100.0% (550/550)**
+  - Entity/budget accuracy: **100.0% (35/35)**
+  - Multi-turn context resolution: **100.0% (100/100)**
+  - Marketplace query accuracy: **100.0% (100/100)**
+  - Bangla & Banglish accuracy: **100.0% (100/100)**
+  - Honest limitation accuracy: **100.0% (50/50)**
+  - Repetitive regression uniqueness: **49/50 (2.0% dup rate; 0 duplicate fallbacks — 1 shared `water_cycle` reference doc for *salt evaporation* & *dew condensation*)**
+  - Security unauthorized leaks: **0/50 (0.0%)**
+  - Average latency: **1.732 ms**
+- **Disclosures:** Evaluation uses an in-memory disposable DB adapter with `local_llm_available = false`. No ChatGPT-level open-ended generative reasoning is claimed without an installed local LLM or gated online provider.
+

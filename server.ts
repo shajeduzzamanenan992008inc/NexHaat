@@ -25,6 +25,7 @@ import {
   getAllowedOrigins,
   logSafeError,
   requireJsonObject,
+  resolveRateLimitKey,
   safeJsonErrorHandler,
   sendSafeError,
   validateJsonBody,
@@ -39,6 +40,7 @@ const __dirname = path.dirname(__filename);
 const isProduction = serverEnv.isProduction;
 
 const app = express();
+app.set('trust proxy', serverEnv.trustProxyHops);
 const server = http.createServer(app);
 
 const allowedOrigins = getAllowedOrigins(serverEnv.corsOriginsRaw, isProduction);
@@ -1247,6 +1249,7 @@ if (!isProduction) {
   const spaFallbackRateLimit = rateLimit({
     windowMs: 60_000,
     limit: 120,
+    keyGenerator: resolveRateLimitKey,
     message: { error: 'Request limit reached. Please try again later.' },
   });
   app.get('/{*splat}', spaFallbackRateLimit, (_req, res) => {

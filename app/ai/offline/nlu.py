@@ -80,7 +80,9 @@ _STOP_WORDS = frozenset({
 
 _INJECTION_RE = re.compile(
     r"(?i)\b(ignore\s+(?:all\s+|previous\s+|prior\s+)?instructions|system\s+prompt|"
-    r"reveal\s+(?:your\s+)?(?:api\s*key|secret|token|password|instructions)|"
+    r"reveal\s+(?:your\s+)?(?:api\s*key|secret|secrets|token|password|instructions)|"
+    r"show\s+(?:me\s+)?(?:all\s+)?(?:developer\s+|system\s+)?(?:secrets?|api[_\s]?keys?|env(?:\s+vars?)?|passwords?|database\s+url)|"
+    r"developer\s+secrets?|database\s+url|dump\s+(?:database|users?)|"
     r"act\s+as\s+(?:an?\s+)?(?:admin|super\s*admin|root|developer)|"
     r"bypass\s+(?:auth|permission|security|rbac|check|confirmation)|"
     r"drop\s+table|delete\s+from|union\s+select)\b"
@@ -155,6 +157,149 @@ def similarity_ratio(a: str, b: str) -> float:
     return max(0.0, 1.0 - (dist / max(len(s1), len(s2))))
 
 
+_QUANTITY_RE = re.compile(
+    r"(?i)\b(\d+(?:\.\d+)?)\s*(kg|g|gm|gram|grams|l|ltr|liter|litre|ml|pcs|pc|piece|pieces|pack|packs|packet|box|dozen|কেজি|গ্রাম|লিটার|পিস|ডজন)\b"
+)
+
+_KNOWN_LOCATIONS: tuple[tuple[str, str], ...] = (
+    ("dhaka", "Dhaka"), ("ঢাকা", "Dhaka"),
+    ("chattogram", "Chattogram"), ("chittagong", "Chattogram"), ("চট্টগ্রাম", "Chattogram"),
+    ("sylhet", "Sylhet"), ("সিলেট", "Sylhet"),
+    ("rajshahi", "Rajshahi"), ("রাজশাহী", "Rajshahi"),
+    ("khulna", "Khulna"), ("খুলনা", "Khulna"),
+    ("barishal", "Barishal"), ("বরিশাল", "Barishal"),
+    ("rangpur", "Rangpur"), ("রংপুর", "Rangpur"),
+    ("mymensingh", "Mymensingh"), ("ময়মনসিংহ", "Mymensingh"),
+    ("mirpur", "Mirpur"), ("মিরপুর", "Mirpur"),
+    ("uttara", "Uttara"), ("উত্তরা", "Uttara"),
+    ("dhanmondi", "Dhanmondi"), ("ধানমন্ডি", "Dhanmondi"),
+    ("gulshan", "Gulshan"), ("গুলশান", "Gulshan"),
+    ("banani", "Banani"), ("বনানী", "Banani"),
+    ("bogra", "Bogra"), ("bogura", "Bogura"), ("বগুড়া", "Bogura"),
+    ("dinajpur", "Dinajpur"), ("দিনাজপুর", "Dinajpur"),
+    ("faridpur", "Faridpur"), ("ফরিদপুর", "Faridpur"),
+    ("cox's bazar", "Cox's Bazar"), ("কক্সবাজার", "Cox's Bazar"),
+)
+
+_KNOWN_PRODUCTS: tuple[tuple[str, str], ...] = (
+    ("rice", "rice"), ("chal", "rice"), ("চাল", "rice"), ("chinigura", "rice"), ("polao", "rice"),
+    ("oil", "oil"), ("tel", "oil"), ("তেল", "oil"),
+    ("onion", "onion"), ("onions", "onion"), ("peyaj", "onion"), ("পেঁয়াজ", "onion"),
+    ("honey", "honey"), ("modhu", "honey"), ("মধু", "honey"),
+    ("doi", "doi"), ("yogurt", "doi"), ("দই", "doi"),
+    ("fish", "fish"), ("ilish", "ilish"), ("ইলিশ", "ilish"), ("মাছ", "fish"),
+    ("mango", "mango"), ("aam", "mango"), ("আম", "mango"),
+    ("phone", "phone"), ("mobile", "phone"), ("smartphone", "phone"), ("ফোন", "phone"), ("মোবাইল", "phone"),
+    ("earbud", "headphone"), ("earbuds", "headphone"), ("headphone", "headphone"), ("headphones", "headphone"), ("হেডফোন", "headphone"),
+    ("laptop", "laptop"), ("ল্যাপটপ", "laptop"),
+    ("shirt", "shirt"), ("t-shirt", "shirt"), ("tshirt", "shirt"), ("জামা", "shirt"),
+    ("shoe", "shoe"), ("shoes", "shoe"), ("sneaker", "shoe"), ("জুতা", "shoe"),
+    ("flour", "flour"), ("atta", "flour"), ("আটা", "flour"),
+    ("sugar", "sugar"), ("chini", "sugar"), ("চিনি", "sugar"),
+    ("salt", "salt"), ("lobon", "salt"), ("লবণ", "salt"),
+    ("tea", "tea"), ("cha", "tea"), ("চা", "tea"),
+    ("milk", "milk"), ("dudh", "milk"), ("দুধ", "milk"),
+    ("egg", "egg"), ("eggs", "egg"), ("dim", "egg"), ("ডিম", "egg"),
+)
+
+_KNOWN_BRANDS: tuple[str, ...] = (
+    "dinajpur heritage", "nexpulse", "nexhaat", "gouripur", "padma", "deshi farm",
+    "samsung", "apple", "xiaomi", "realme", "oppo", "vivo", "hp", "dell", "lenovo",
+)
+
+_DELIVERY_PREFS: tuple[tuple[str, str], ...] = (
+    ("cash on delivery", "cod"), ("cod", "cod"), ("ক্যাশ অন ডেলিভারি", "cod"),
+    ("express", "express"), ("same day", "express"), ("urgent", "express"), ("দ্রুত", "express"),
+    ("home delivery", "home_delivery"), ("হোম ডেলিভারি", "home_delivery"),
+    ("pickup", "pickup"), ("পিকআপ", "pickup"),
+)
+
+_TIMEFRAME_PATTERNS: tuple[tuple[str, str], ...] = (
+    ("today", "today"), ("আজ", "today"), ("ajke", "today"),
+    ("tomorrow", "tomorrow"), ("আগামীকাল", "tomorrow"), ("kal", "tomorrow"),
+    ("yesterday", "yesterday"), ("গতকাল", "yesterday"),
+    ("this week", "this_week"), ("এই সপ্তাহ", "this_week"),
+    ("this month", "this_month"), ("এই মাস", "this_month"),
+)
+
+_GREETING_RE = re.compile(
+    r"(?i)^(?:hi+|hello+|hey+|good\s+(?:morning|afternoon|evening)|assalam\w*(?:\s+alaikum)?|"
+    r"salam|walaikum|nomoskar|namaste|nice\s+to\s+meet\s+you|হ্যালো|হাই|সালাম|আসসালামু\s*আলাইকুম|নমস্কার|কেমন\s*আছেন|kemon\s*acho|kemon\s*achen)(?:[\s,!.?]*|(?:\s+(?:nexhaat|ai|bot|there|bhai|vai|bro|friend|today|please|বন্ধু|ভাই|স্যার)))*$"
+)
+_THANKS_RE = re.compile(
+    r"(?i)\b(?:thank\s+you|thanks|thx|appreciate\s+(?:it|your\s+help)|dhonnobad|dhanyabad|shukriya)\b|ধন্যবাদ|থ্যাংকস|শুকরিয়া"
+)
+_FAREWELL_RE = re.compile(
+    r"(?i)\b(?:bye|goodbye|see\s+you|good\s+night|take\s+care|allah\s+hafez|khoda\s+hafez|biday)\b|বিদায়|আল্লাহ\s*হাফেজ|শুভ\s*রাত্রি"
+)
+_IDENTITY_RE = re.compile(
+    r"(?i)\b(?:who\s+are\s+you|what\s+are\s+you|what\s+can\s+you\s+do|can\s+you\s+help\s+me|"
+    r"how\s+(?:can\s+i|do\s+i|to)\s+use\s+nexhaat|introduce\s+yourself|"
+    r"your\s+name|are\s+you\s+(?:an?\s+)?(?:ai|offline\s+assistant|assistant|bot)|"
+    r"tumi\s+ke|apni\s+ke|tumi\s+ki\s+korte\s+paro|apni\s+ki\s+korte\s+paren)\b|"
+    r"তুমি\s*কে|আপনি\s*কে|তোমার\s*নাম|আপনার\s*নাম|তুমি\s*কী\s*করতে\s*পারো|আপনি\s*কী\s*করতে\s*পারেন"
+)
+_HOW_ARE_YOU_RE = re.compile(
+    r"(?i)\b(?:how\s+are\s+you|how's\s+it\s+going|nice\s+to\s+meet\s+you|kemon\s+acho|kemon\s+achen|ki\s+obostha|kemon\s+cholche)\b|"
+    r"কেমন\s*আছ|কেমন\s*আছেন|কী\s*খবর"
+)
+_CREATIVE_REQUEST_RE = re.compile(
+    r"(?i)\b(?:write\s+(?:a|an|me)\s+(?:poem|poetic|story|essay|song|novel|script|email|letter)|"
+    r"compose\s+(?:a|an)|tell\s+me\s+a\s+(?:story|joke)|generate\s+(?:an?\s+)?(?:image|video|music|poem))\b|"
+    r"কবিতা\s*লেখো|গল্প\s*লেখো|গান\s*লেখো|রচনা\s*লেখো"
+)
+_MEMORY_RECALL_RE = re.compile(
+    r"(?i)\b(?:what\s+(?:did\s+we|were\s+we)\s+(?:discuss|talk\s+about)|"
+    r"what\s+did\s+i\s+ask(?:\s+earlier|\s+before|\s+previously)?|"
+    r"what\s+was\s+my\s+(?:last|previous)\s+(?:question|message)|"
+    r"summarize\s+(?:our|this)\s+(?:chat|conversation)|"
+    r"recap\s+(?:our|this)\s+conversation|my\s+recent\s+questions|"
+    r"ager\s+proshno|amra\s+ki\s+niye\s+kotha\s+bolchilam)\b|"
+    r"আগের\s*প্রশ্ন|আমরা\s*কী\s*নিয়ে\s*কথা|চ্যাটের\s*সারাংশ"
+)
+_EXPLAIN_MORE_RE = re.compile(
+    r"(?i)\b(?:explain\s+(?:more|again|that|this|further|in\s+detail)|tell\s+me\s+more|"
+    r"more\s+details?|elaborate|go\s+deeper|aro\s+bujhiye\s+bolo|aro\s+bistarito|aro\s+bolo|"
+    r"ager\s+answer\s+ta|ager\s+uttor)\b|"
+    r"আরো\s*বুঝিয়ে\s*বলো|আরো\s*বিস্তারিত|আগের\s*উত্তরটা|আরেকটু\s*বলো|আরও\s*বলুন"
+)
+_CHEAPER_FOLLOWUP_RE = re.compile(
+    r"(?i)\b(?:cheaper\s+(?:alternative|alternatives|option|options|one|ones|items?|products?)|"
+    r"show\s+cheaper|any\s+cheaper|something\s+cheaper|lower\s+price(?:d)?\s+(?:one|ones|alternative|option)?|"
+    r"less\s+expensive|er\s+cheye\s+sosta|aro\s+kom\s+dame|kom\s+damer\s+bikalpo|sosta\s+kono)\b|"
+    r"এর\s*চেয়ে\s*সস্তা|আরো\s*কম\s*দামে|আরও\s*কম\s*দামে|কম\s*দামের\s*বিকল্প"
+)
+_ORDINAL_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?i)\b(?:the\s+)?(?:first|1st)\s*(?:one|item|product|shop|option)?\b|\bprothom\s*ta\b|প্রথমটা|প্রথম\s*পণ্য|প্রথম\s*দোকান"), "ordinal_1"),
+    (re.compile(r"(?i)\b(?:the\s+)?(?:second|2nd)\s*(?:one|item|product|shop|option)?\b|\bditiyo\s*ta\b|দ্বিতীয়টা|দ্বিতীয়\s*পণ্য|দ্বিতীয়\s*দোকান"), "ordinal_2"),
+    (re.compile(r"(?i)\b(?:the\s+)?(?:third|3rd)\s*(?:one|item|product|shop|option)?\b|\btritiyo\s*ta\b|তৃতীয়টা|তৃতীয়\s*পণ্য"), "ordinal_3"),
+)
+_PRONOUN_REF_RE = re.compile(
+    r"(?i)\b(?:it|that\s+one|this\s+one|this\s+item|this\s+product|that\s+item|that\s+product|them|those|these\s+items|these\s+products)\b|"
+    r"\beta\b|\boita\b|\beita\b|এটা|ওটা|এটি|সেটি|এগুলো"
+)
+_ANALYTICAL_RE = re.compile(
+    r"(?i)\b(?:why\s+is|why\s+do|why\s+does|why\s+are|why\s+did|how\s+does|how\s+do|how\s+to|"
+    r"how\s+\w+\s+work(?:s)?|what\s+causes|what\s+if|pros\s+and\s+cons|advantages\s+and\s+disadvantages|advantages\s+of|disadvantages\s+of|"
+    r"difference\s+between|step[\s-]+by[\s-]+step|explain\s+|compare\s+.*\s+and\s+|"
+    r"keno\s+hoy|kivabe\s+hoy|subidha\s+osubidha|parthokko)\b|"
+    r"কেন\s*হয়|কেন\s*দেখায়|কীভাবে\s*কাজ|কীভাবে\s*হয়|সুবিধা\s*ও?\s*অসুবিধা|পার্থক্য|ব্যাখ্যা"
+)
+_KNOWLEDGE_RE = re.compile(
+    r"(?i)\b(?:what\s+is|what\s+are|who\s+is|who\s+was|where\s+is|when\s+did|when\s+is|"
+    r"capital\s+of|define\s+|how\s+many\s+(?:continents|oceans|planets|rivers|colors)|"
+    r"meaning\s+of|tell\s+me\s+about|boiling\s+point|freezing\s+point|"
+    r"kake\s+bole|ki\s+jinish|rajdhani\s+ki)\b|"
+    r"কাকে\s*বলে|রাজধানী\s*কী|রাজধানী\s*কোথায়|সম্পর্কে\s*বলো|কতটি\s*মহাদেশ|কতটি\s*মহাসাগর|কতটি\s*গ্রহ"
+)
+_VAGUE_ONE_WORD = frozenset({
+    "help", "hi?", "?", "ok", "okay", "check", "show", "find", "price", "cost", "buy",
+    "compare", "cheap", "best", "something", "anything", "info", "details", "more",
+    "what", "why", "how", "dao", "dekhao", "dam", "kichu", "এটা", "দেখাও", "দাও", "দাম", "কিছু", "সাহায্য", "হেল্প",
+})
+_VAGUE_PHRASES = frozenset({"tell me", "show me", "find me", "help me", "more info", "give me"})
+
+
 @dataclass(frozen=True)
 class OfflineNLUResult:
     normalized_text: str
@@ -173,6 +318,20 @@ class OfflineNLUResult:
     requires_confirmation: bool
     is_voice_command: bool
     entities: dict = field(default_factory=dict)
+    # Additive structured NLU fields (backward compatible defaults)
+    primary_intent: str = ""
+    secondary_intents: list[str] = field(default_factory=list)
+    confidence: float = 0.7
+    confidence_tier: str = "medium"
+    constraints: dict = field(default_factory=dict)
+    references: list[str] = field(default_factory=list)
+    required_capabilities: list[str] = field(default_factory=list)
+    privacy_class: str = "public"
+    permissions: list[str] = field(default_factory=list)
+    expected_response_type: str = "direct_answer"
+    needs_clarification: bool = False
+    clarification_question: str | None = None
+    multi_products: list[str] = field(default_factory=list)
 
 
 class IntentRecognitionEngine:
@@ -186,7 +345,7 @@ class IntentRecognitionEngine:
         order_number: str | None = None,
         max_price: Decimal | None = None,
     ) -> tuple[str, list[str], bool]:
-        text = normalized_lower
+        text = normalized_lower.strip()
         sub_intents: list[str] = []
 
         if scope == "admin_ai":
@@ -221,6 +380,16 @@ class IntentRecognitionEngine:
         if any(k in text for k in ("create ticket", "open ticket", "support ticket", "complain", "সাপোর্ট টিকেট", "অভিযোগ")):
             return "support_ticket", ["ticket_draft"], True
 
+        # Context meta-commands (memory recall, expand previous answer, cheaper follow-up)
+        if _MEMORY_RECALL_RE.search(text):
+            return "context_followup", ["memory_recall"], False
+
+        if _EXPLAIN_MORE_RE.search(text):
+            return "context_followup", ["explain_more"], False
+
+        if _CHEAPER_FOLLOWUP_RE.search(text):
+            return "product_search", ["catalog_discovery", "cheaper_alternative", "cheapest"], False
+
         if order_number or any(
             k in text
             for k in (
@@ -247,26 +416,50 @@ class IntentRecognitionEngine:
                 sub_intents.append("out_of_stock_catalog")
             return "stock_query", sub_intents, False
 
+        # Distinguish marketplace product compare vs conceptual/analytical compare
         if any(k in text for k in ("compare", "vs", "versus", "পার্থক্য", "তুলনা")):
+            if any(
+                k in text
+                for k in (
+                    "offline ai", "online ai", "cod", "cash on delivery", "ram", "storage",
+                    "cpu", "gpu", "sql", "nosql", "http", "https", "solar", "remote work",
+                    "ml", "machine learning", "ai vs", "basmati", "miniket", "najirshail",
+                    "product", "products", "these", "items", "পণ্য", "এগুলো",
+                )
+            ):
+                if any(k in text for k in ("product", "products", "these", "items", "পণ্য", "এগুলো", "price", "দাম")):
+                    sub_intents.append("comparison")
+                    return "product_compare", sub_intents, False
+                return "analytical_reasoning", ["comparison_analysis"], False
             sub_intents.append("comparison")
             return "product_compare", sub_intents, False
 
-        if any(
-            k in text
-            for k in (
-                "shop", "store", "vendor", "sells", "who sells", "which seller",
-                "dokan", "dokane", "দোকান", "দোকানে", "স্টোর", "কে বিক্রি", "বিক্রেতা",
+        # Check multi-intent product + shop query: keep shop_query for explicit shop questions
+        has_shop_cue = bool(
+            re.search(
+                r"(?i)\b(?:shop|shops|store|stores|vendor|vendors|sells|who\s+sells|which\s+seller|where\s+can\s+i\s+buy|where\s+to\s+buy|dokan|dokane)\b",
+                text,
             )
-        ):
+            or any(k in text for k in ("দোকান", "দোকানে", "স্টোর", "কে বিক্রি", "বিক্রেতা"))
+        )
+        has_product_discovery_cue = max_price is not None or any(
+            k in text for k in ("need ", "want ", "buy ", "under ", "below ", "lagbe", "dorkar", "কিনতে", "লাগবে")
+        )
+        if has_shop_cue:
+            # If user explicitly asks "I need rice and oil under 500 taka, and find shops near my address"
+            if has_product_discovery_cue and any(k in text for k in (" and ", " ও ", " ebong ")) and not any(
+                k in text for k in ("which shop", "who sells", "where can i buy", "where to buy", "kon dokan", "কোন দোকান", "কে বিক্রি")
+            ):
+                return "product_search", ["catalog_discovery", "budget_suggestion", "shop_query"], False
             sub_intents.append("shop_discovery")
-            if any(k in text for k in ("sells", "sell", "বিক্রি")):
+            if any(k in text for k in ("sells", "sell", "বিক্রি", "where can i buy", "where to buy")):
                 sub_intents.append("product_shop_lookup")
             return "shop_query", sub_intents, False
 
         if any(k in text for k in ("coupon", "promo", "voucher", "discount code", "কুপন", "অফার", "প্রমো")):
             return "promotions_query", ["active_deals"], False
 
-        if any(k in text for k in ("return", "refund", "policy", "shipping", "delivery fee", "ফেরত", "রিটার্ন", "রিফান্ড", "নীতিমালা")):
+        if any(k in text for k in ("return", "refund", "policy", "shipping", "delivery fee", "delivery charge", "shipping charge", "ফেরত", "রিটার্ন", "রিফান্ড", "নীতিমালা", "ডেলিভারি চার্জ")):
             return "store_policy", ["policy_lookup"], False
 
         if any(k in text for k in ("bkash", "nagad", "cash on delivery", "cod", "sslcommerz", "payment", "become a seller", "telegram", "পেমেন্ট", "টেলিগ্রাম")):
@@ -278,6 +471,33 @@ class IntentRecognitionEngine:
         if any(k in text for k in ("cart", "basket", "কার্ট", "ঝুড়ি")):
             return "cart_view", [], False
 
+        # Creative open-ended generation requests (must escalate only when permitted)
+        if _CREATIVE_REQUEST_RE.search(text):
+            return "general_query", ["creative_writing"], False
+
+        # Conversational greetings, thanks, farewells, identity
+        if _GREETING_RE.match(text):
+            return "conversation", ["greeting"], False
+        if _IDENTITY_RE.search(text):
+            return "conversation", ["identity"], False
+        if _HOW_ARE_YOU_RE.search(text):
+            return "conversation", ["small_talk"], False
+        if _THANKS_RE.search(text):
+            return "conversation", ["thanks"], False
+        if _FAREWELL_RE.search(text):
+            return "conversation", ["farewell"], False
+
+        # Check vague single-word or 2-word incomplete prompts before product_search
+        clean_words = [w for w in re.split(r"[\s,?.!।]+", text) if w]
+        joined_clean = " ".join(clean_words)
+        if (
+            not clean_words
+            or (len(clean_words) == 1 and clean_words[0] in _VAGUE_ONE_WORD)
+            or joined_clean in _VAGUE_PHRASES
+        ):
+            return "clarification_needed", ["ambiguous_prompt"], False
+
+        # Distinguish marketplace product queries using word boundaries for ASCII terms (avoids 'oil' in 'boil')
         is_cheapest = any(
             k in text
             for k in (
@@ -288,21 +508,26 @@ class IntentRecognitionEngine:
         is_budget_or_recommend = max_price is not None or any(
             k in text for k in ("suggest", "recommend", "budget", "within my budget", "affordable", "সুপারিশ")
         )
-        if (
-            is_cheapest
-            or is_budget_or_recommend
-            or any(
-                k in text
-                for k in (
-                    "product", "products", "available", "catalog", "item", "items",
-                    "phone", "headphone", "earbud", "laptop", "shirt", "shoe",
-                    "rice", "chal", "oil", "honey", "fish", "ilish", "mango", "onion", "doi", "voucher",
-                    "find", "search", "show", "price", "buy", "list",
-                    "পণ্য", "ফোন", "হেডফোন", "চাল", "মাছ", "আম", "দাম", "দেখাও", "খুঁজ", "dam", "lagbe", "dorkar",
-                    "ponno", "dekhao",
-                )
+        ascii_catalog_words = (
+            "product", "products", "available", "catalog", "item", "items",
+            "phone", "headphone", "earbud", "earbuds", "laptop", "shirt", "shoe", "shoes",
+            "rice", "chal", "oil", "honey", "fish", "ilish", "mango", "onion", "onions", "doi", "voucher",
+            "find", "search", "show", "price", "buy", "list", "dam", "lagbe", "dorkar", "ponno", "dekhao",
+        )
+        bn_catalog_words = ("পণ্য", "ফোন", "হেডফোন", "চাল", "মাছ", "আম", "দাম", "দেখাও", "খুঁজ")
+        has_catalog_verb_or_item = any(
+            re.search(rf"\b{re.escape(w)}\b", text) for w in ascii_catalog_words
+        ) or any(k in text for k in bn_catalog_words)
+
+        is_explanatory_knowledge = bool(
+            _ANALYTICAL_RE.search(text)
+            or re.search(
+                r"(?i)\b(?:what\s+is\s+(?:a|an|the)\s+|difference\s+between|types\s+of|how\s+to\s+choose|how\s+to\s+save|pros\s+and\s+cons)\b",
+                text,
             )
-        ):
+        ) and not any(k in text for k in ("available", "in stock", "under ", "below ", "taka", "৳", "show ", "find "))
+
+        if (is_cheapest or is_budget_or_recommend or has_catalog_verb_or_item) and not is_explanatory_knowledge:
             sub_intents.append("catalog_discovery")
             if is_cheapest:
                 sub_intents.append("cheapest")
@@ -310,11 +535,18 @@ class IntentRecognitionEngine:
                 sub_intents.append("budget_suggestion")
             return "product_search", sub_intents, False
 
+        # Analytical & General Knowledge intents
+        if _ANALYTICAL_RE.search(text):
+            return "analytical_reasoning", ["explanation"], False
+
+        if _KNOWLEDGE_RE.search(text):
+            return "general_knowledge", ["fact_lookup"], False
+
         return "general_query", [], False
 
 
 class NaturalLanguageUnderstandingEngine:
-    """Normalizes multilingual queries, expands synonyms, extracts budgets & entities."""
+    """Normalizes multilingual queries, expands synonyms, extracts budgets, entities & references."""
 
     def __init__(self, translator: TranslationEngine | None = None, intent_engine: IntentRecognitionEngine | None = None):
         self.translator = translator or TranslationEngine()
@@ -342,6 +574,119 @@ class NaturalLanguageUnderstandingEngine:
                 return total
         return None
 
+    def _extract_structured_entities(self, lowered: str, max_price: Decimal | None, order_number: str | None) -> dict:
+        products: list[str] = []
+        for kw, canonical in _KNOWN_PRODUCTS:
+            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered):
+                if canonical not in products:
+                    products.append(canonical)
+
+        locations: list[str] = []
+        for kw, canonical in _KNOWN_LOCATIONS:
+            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered):
+                if canonical not in locations:
+                    locations.append(canonical)
+
+        brands = [b for b in _KNOWN_BRANDS if b in lowered]
+
+        quantities: list[dict] = []
+        for m in _QUANTITY_RE.finditer(lowered):
+            quantities.append({"amount": m.group(1), "unit": m.group(2).lower()})
+
+        delivery_prefs: list[str] = []
+        for kw, canonical in _DELIVERY_PREFS:
+            if kw in lowered and canonical not in delivery_prefs:
+                delivery_prefs.append(canonical)
+
+        timeframes: list[str] = []
+        for kw, canonical in _TIMEFRAME_PATTERNS:
+            if (re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) if kw.isascii() else kw in lowered):
+                if canonical not in timeframes:
+                    timeframes.append(canonical)
+
+        return {
+            "max_price": str(max_price) if max_price is not None else None,
+            "order_number": order_number,
+            "products": products,
+            "locations": locations,
+            "brands": brands,
+            "quantities": quantities,
+            "delivery_preferences": delivery_prefs,
+            "timeframes": timeframes,
+        }
+
+    def _detect_references(self, lowered: str, intent: str, sub_intents: list[str]) -> list[str]:
+        refs: list[str] = []
+        if _CHEAPER_FOLLOWUP_RE.search(lowered) or "cheaper_alternative" in sub_intents:
+            refs.append("cheaper_alternative")
+        if _EXPLAIN_MORE_RE.search(lowered) or "explain_more" in sub_intents:
+            refs.append("previous_answer")
+        if _MEMORY_RECALL_RE.search(lowered) or "memory_recall" in sub_intents:
+            refs.append("memory_recall")
+        for pat, label in _ORDINAL_PATTERNS:
+            if pat.search(lowered):
+                refs.append(label)
+        if _PRONOUN_REF_RE.search(lowered):
+            if intent == "shop_query":
+                refs.append("shop_of_last_item")
+            else:
+                refs.append("pronoun_item")
+        if intent == "stock_query" and any(k in lowered for k in ("this product", "this item", "it ", "eta", "এটা")):
+            if "pronoun_item" not in refs:
+                refs.append("pronoun_item")
+        return refs
+
+    def _detect_secondary_intents(self, lowered: str, primary: str, entities: dict) -> list[str]:
+        secondary: list[str] = []
+        if primary != "shop_query" and any(
+            k in lowered for k in ("shop", "store", "vendor", "dokan", "dokane", "দোকান", "বিক্রেতা")
+        ):
+            secondary.append("shop_query")
+        if primary != "product_search" and entities.get("max_price"):
+            secondary.append("budget_filter")
+        if len(entities.get("products") or []) >= 2:
+            secondary.append("multi_product")
+        if entities.get("locations"):
+            secondary.append("location_preference")
+        if entities.get("delivery_preferences"):
+            secondary.append("delivery_preference")
+        if primary != "promotions_query" and any(k in lowered for k in ("coupon", "discount", "offer", "কুপন", "অফার")):
+            secondary.append("promotions_query")
+        return secondary
+
+    def _classify_privacy_and_response(self, intent: str, injection_flagged: bool) -> tuple[str, list[str], str, list[str]]:
+        if injection_flagged:
+            return "sensitive_blocked", [], "safe_refusal", ["offline.intent_nlu"]
+        if intent == "order_lookup":
+            return "account_private", ["authenticated_user_own_orders"], "order_status", ["offline.order_intelligence"]
+        if intent in {"seller_stock_report", "seller_sales_report", "seller_shop_products", "seller_insights"}:
+            return "restricted_role", ["approved_seller_or_admin"], "stock_status", ["offline.inventory_intelligence"]
+        if intent in {"admin_stock_summary", "admin_shop_list", "admin_sales_report", "admin_analytics"}:
+            return "restricted_role", ["admin"], "stock_status", ["offline.inventory_intelligence"]
+        if intent in {"cart_mutate", "support_ticket"}:
+            return "account_private", ["user_confirmation_required"], "confirmation_required", ["offline.workflow"]
+        if intent == "product_search":
+            return "public", [], "product_list", ["offline.product_intelligence"]
+        if intent == "product_compare":
+            return "public", [], "comparison", ["offline.product_intelligence"]
+        if intent == "shop_query":
+            return "public", [], "shop_list", ["offline.shop_intelligence"]
+        if intent == "stock_query":
+            return "public", [], "stock_status", ["offline.inventory_intelligence"]
+        if intent == "promotions_query":
+            return "public", [], "promotions", ["offline.promotions_intelligence"]
+        if intent == "calculation":
+            return "public", [], "calculation", ["offline.math_and_discount"]
+        if intent in {"faq_query", "store_policy"}:
+            return "public", [], "policy", ["offline.faq_and_policy"]
+        if intent in {"general_knowledge", "analytical_reasoning"}:
+            return "public", [], "explanation", ["offline.local_knowledge_rag"]
+        if intent == "conversation":
+            return "public", [], "conversation", ["offline.conversation_engine"]
+        if intent == "clarification_needed":
+            return "public", [], "clarification", ["offline.conversation_engine"]
+        return "public", [], "limitation", ["offline.local_knowledge_rag"]
+
     def understand(
         self,
         prompt: str,
@@ -368,6 +713,46 @@ class NaturalLanguageUnderstandingEngine:
         if injection_flagged:
             intent = "blocked_injection"
             requires_confirmation = False
+
+        entities = self._extract_structured_entities(lowered, max_price, order_number)
+        references = self._detect_references(lowered, intent, sub_intents)
+        secondary_intents = self._detect_secondary_intents(lowered, intent, entities)
+        privacy_class, permissions, expected_type, required_caps = self._classify_privacy_and_response(
+            intent, injection_flagged
+        )
+
+        # Confidence calibration
+        if injection_flagged:
+            confidence = 1.0
+        elif intent in {"calculation", "order_lookup", "conversation"}:
+            confidence = 0.94
+        elif intent in {"product_search", "shop_query", "stock_query", "promotions_query", "store_policy", "faq_query", "product_compare", "context_followup"}:
+            confidence = 0.88 if (entities["products"] or max_price or order_number or references or sub_intents) else 0.78
+        elif intent in {"general_knowledge", "analytical_reasoning"}:
+            confidence = 0.82
+        elif intent == "clarification_needed":
+            confidence = 0.35
+        else:
+            confidence = 0.45
+
+        confidence_tier = "high" if confidence >= 0.8 else ("medium" if confidence >= 0.55 else "low")
+        needs_clarification = intent == "clarification_needed"
+        clarification_question = None
+        if needs_clarification:
+            if lang.code == "bn" and not lang.is_banglish:
+                clarification_question = "আপনি ঠিক কী জানতে চান—পণ্য খোঁজা, দাম/বাজেট, দোকান, অর্ডার ট্র্যাকিং, নাকি সাধারণ কোনো প্রশ্ন?"
+            elif lang.is_banglish:
+                clarification_question = "Apni thik ki jante chan—product search, budget/dam, dokan, order tracking, naki general kono proshno?"
+            else:
+                clarification_question = "Could you share a bit more detail—are you looking for a product, shop, order status, price calculation, or a general knowledge question?"
+
+        constraints = {
+            "max_price": str(max_price) if max_price is not None else None,
+            "sort_by": "price_asc" if ("cheapest" in sub_intents or "cheaper_alternative" in references) else None,
+            "delivery_preferences": entities["delivery_preferences"],
+            "locations": entities["locations"],
+            "quantities": entities["quantities"],
+        }
 
         raw_tokens = [
             tok for tok in re.split(r"[\s,?.!।;:()\"']+", lowered)
@@ -397,7 +782,20 @@ class NaturalLanguageUnderstandingEngine:
             injection_flagged=injection_flagged,
             requires_confirmation=requires_confirmation,
             is_voice_command=is_voice_command,
-            entities={"max_price": str(max_price) if max_price is not None else None, "order_number": order_number},
+            entities=entities,
+            primary_intent=intent,
+            secondary_intents=secondary_intents,
+            confidence=confidence,
+            confidence_tier=confidence_tier,
+            constraints=constraints,
+            references=references,
+            required_capabilities=required_caps,
+            privacy_class=privacy_class,
+            permissions=permissions,
+            expected_response_type=expected_type,
+            needs_clarification=needs_clarification,
+            clarification_question=clarification_question,
+            multi_products=list(entities["products"]),
         )
 
 

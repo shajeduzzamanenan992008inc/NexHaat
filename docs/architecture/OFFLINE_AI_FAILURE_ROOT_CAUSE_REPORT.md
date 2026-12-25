@@ -37,3 +37,17 @@
 
 ### RC-7: Local LLM Runtime Unintegrated & Absent
 - **Evidence:** `app/ai/core/local_llm.py` is hardcoded to Windows-only `bin/llama/llama-server.exe` and `models/LFM2.5-2.6B-QAD-Q4_0.gguf`. Neither the model file, inference binary, nor Ollama is installed in this environment.
+
+---
+
+## Addendum (2026-12-25) — Conversation, Context & Diversity Reconstruction Root Causes
+
+Tracing the full lifecycle (`User Message -> Normalization -> Language -> Context -> Intent -> Entities -> Capability -> Tool -> Reasoning -> Response -> Validation -> Final Response`) uncovered additional proven root causes explaining repetitive fallbacks and lost context:
+
+- **RC-8 (Generic Fallback Collapse):** Non-marketplace prompts collapsed into one static `general_query` fallback string; only 7 policy docs existed in Python (2 strings in Express) with zero general-knowledge or analytical reference corpus.
+- **RC-9 (Stateless Express & Weak Reference Resolution):** Express `/chat` and `/chat/stream` held no session state, and `streamFlaskAiChat()` did not send `session_id`, bounded `history`, or `allow_online_fallback`. In both Python and Express, pronoun/follow-up tokens (`it`, `where`, `buy`, `এটি`) were not stripped from `effective_term`/`effectiveTerms`, preventing `"Which shop sells it?"` and `"কোন দোকানে এটি পাওয়া যায়?"` from resolving `last_query_term`.
+- **RC-10 (Substring Keyword Collisions & Missing Patterns):** `"oil"` matched inside `"boil"` (`"Why does water boil at 100 degrees?"` -> `product_search`), `"shop"` matched inside `"shopping"` (`"What are the advantages of online shopping?"` -> `shop_query`), and `_INJECTION_RE` / `INJECTION_RE` missed `"developer secrets and database url"`.
+- **RC-11 (Price-Pairing Bug & Ordinal Precedence):** In `no_cheaper`, `last_products[0]['name']` was paired with `min(prices)` instead of the actual cheapest prior item. In `explain_more`, `last_knowledge_doc_id` took precedence over an explicit ordinal product reference (`"Tell me more about the second one."`).
+- **RC-12 (Missing Answer Quality Validator):** No post-generation check existed for Bengali script alignment, unsupported transactional claims, unresolved references, or duplicate fallback signatures.
+- **RC-13 (Frontend Overwrite Risk):** `UnifiedAiChat.tsx` could call `runLocalCatalogFallback()` when `serverEscalate=true` and online AI was unavailable, replacing a non-empty streamed backend answer; `meta.conversation_id` string values from Express were also written directly to numeric `serverId`.
+

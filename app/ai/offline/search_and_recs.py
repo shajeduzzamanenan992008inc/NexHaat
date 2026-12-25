@@ -10,9 +10,10 @@ import re
 from dataclasses import dataclass
 from decimal import Decimal
 
+from .knowledge_base import REFERENCE_DOCUMENTS, ReferenceDocument
 from .nlu import levenshtein_distance
 
-KNOWLEDGE_VERSION = "2026-12-24.1"
+KNOWLEDGE_VERSION = "2026-12-25.2"
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,11 @@ class KnowledgeDocument:
     source: str
     updated_at: str = "2026-12-24"
     trusted: bool = True
+    phrases: tuple[str, ...] = ()
+    details_en: str = ""
+    details_bn: str = ""
+    details_banglish: str = ""
+    source_type: str = "verified_policy"
 
 
 _VERIFIED_KNOWLEDGE: tuple[KnowledgeDocument, ...] = (
@@ -103,12 +109,51 @@ _VERIFIED_KNOWLEDGE: tuple[KnowledgeDocument, ...] = (
 )
 
 
+def _reference_to_doc(ref: ReferenceDocument) -> KnowledgeDocument:
+    return KnowledgeDocument(
+        doc_id=ref.doc_id,
+        title=ref.title,
+        category=ref.category,
+        keywords=ref.keywords,
+        phrases=ref.phrases,
+        content_en=ref.content_en,
+        content_bn=ref.content_bn,
+        content_banglish=ref.content_banglish,
+        details_en=ref.details_en,
+        details_bn=ref.details_bn,
+        details_banglish=ref.details_banglish,
+        source=ref.source,
+        updated_at=ref.updated_at,
+        trusted=ref.trusted,
+        source_type=ref.source_type,
+    )
+
+
+_GENERIC_QUERY_WORDS = frozenset({
+    "what", "is", "are", "the", "a", "an", "about", "tell", "me", "explain",
+    "how", "why", "who", "when", "where", "does", "do", "can", "you", "ki",
+    "keno", "kivabe", "কী", "কি", "কেন", "কীভাবে", "সম্পর্কে", "বলো", "বলুন",
+    "and", "or", "of", "in", "on", "to", "for", "with", "vs", "between",
+    "difference", "compare", "pros", "cons", "advantages", "disadvantages",
+})
+
+
 class LocalKnowledgeEngine:
-    """Searchable, versioned local knowledge base; blocks untrusted policy overwrites."""
+    """Searchable, versioned local knowledge & reference base; blocks untrusted policy overwrites."""
 
     def __init__(self, documents: tuple[KnowledgeDocument, ...] | None = None):
         self.version = KNOWLEDGE_VERSION
-        self._docs: list[KnowledgeDocument] = list(documents or _VERIFIED_KNOWLEDGE)
+        if documents is not None:
+            self._docs: list[KnowledgeDocument] = list(documents)
+            self._reference_docs: list[KnowledgeDocument] = [
+                d for d in self._docs if d.source_type == "local_reference"
+            ]
+        else:
+            self._docs = list(_VERIFIED_KNOWLEDGE)
+            self._reference_docs = [_reference_to_doc(r) for r in REFERENCE_DOCUMENTS]
+        self._by_id: dict[str, KnowledgeDocument] = {
+            d.doc_id: d for d in (*self._docs, *self._reference_docs)
+        }
 
     def add_untrusted_note(self, *, title: str, content: str, category: str = "note") -> dict:
         """Store a supplementary non-authoritative note; never overwrites trusted system policies."""
@@ -124,47 +169,120 @@ class LocalKnowledgeEngine:
             "trusted": False,
         }
 
-    def search(self, query: str, *, language: str = "en", limit: int = 3) -> list[dict]:
-        lowered = str(query or "").strip().lower()
-        if not lowered:
-            return []
-        tokens = [t for t in re.split(r"[\s,?.!।]+", lowered) if len(t) >= 2]
+    def _format_doc(self, doc: KnowledgeDocument, *, language: str, score: float) -> dict:
+        text = (
+            doc.content_bn
+            if language == "bn"
+            else doc.content_banglish
+            if language == "banglish"
+            else doc.content_en
+        )
+        details = (
+            doc.details_bn
+            if language == "bn"
+            else doc.details_banglish
+            if language == "banglish"
+            else doc.details_en
+        )
+        return {
+            "doc_id": doc.doc_id,
+            "title": doc.title,
+            "category": doc.category,
+            "content": text,
+            "details": details or "",
+            "source": doc.source,
+            "source_type": doc.source_type,
+            "updated_at": doc.updated_at,
+            "version": self.version,
+            "trusted": doc.trusted,
+            "score": round(score, 2),
+        }
+
+    def get_by_id(self, doc_id: str, *, language: str = "en") -> dict | None:
+        doc = self._by_id.get(doc_id)
+        if not doc:
+            return None
+        return self._format_doc(doc, language=language, score=10.0)
+
+    def _score_docs(self, docs: list[KnowledgeDocument], lowered: str) -> list[tuple[float, KnowledgeDocument]]:
+        tokens = [
+            t for t in re.split(r"[\s,?.!।;:()\"']+", lowered)
+            if len(t) >= 2 and t not in _GENERIC_QUERY_WORDS
+        ]
+        # Keep short critical acronyms like "ai", "ml", "uk"
+        token_set = set(tokens)
         scored: list[tuple[float, KnowledgeDocument]] = []
-        for doc in self._docs:
+        for doc in docs:
             score = 0.0
+            for phrase in doc.phrases:
+                if phrase in lowered:
+                    score += 8.0
             for kw in doc.keywords:
-                if kw in lowered:
-                    score += 3.0 if " " in kw else 2.0
+                if " " in kw:
+                    if kw in lowered:
+                        score += 4.5
+                elif len(kw) <= 3:
+                    # Word-boundary check prevents "ai" matching inside "rain"/"said"/"explain"
+                    if kw in token_set:
+                        score += 3.5
+                else:
+                    if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered):
+                        score += 3.0
+                    elif kw in lowered:
+                        score += 1.6
             title_lower = doc.title.lower()
             for tok in tokens:
-                if tok in title_lower:
-                    score += 1.5
-                elif any(levenshtein_distance(tok, kw, max_dist=1) <= 1 for kw in doc.keywords if " " not in kw and len(kw) >= 4):
-                    score += 0.8
+                if len(tok) >= 3 and re.search(rf"(?<!\w){re.escape(tok)}(?!\w)", title_lower):
+                    score += 2.0
+                elif len(tok) >= 5 and any(
+                    levenshtein_distance(tok, kw, max_dist=1) <= 1
+                    for kw in doc.keywords
+                    if " " not in kw and len(kw) >= 5
+                ):
+                    score += 1.0
             if score > 0:
                 scored.append((score, doc))
         scored.sort(key=lambda item: (-item[0], item[1].doc_id))
-        results = []
-        for score, doc in scored[: max(1, min(int(limit), 5))]:
-            text = (
-                doc.content_bn
-                if language == "bn"
-                else doc.content_banglish
-                if language == "banglish"
-                else doc.content_en
-            )
-            results.append({
-                "doc_id": doc.doc_id,
-                "title": doc.title,
-                "category": doc.category,
-                "content": text,
-                "source": doc.source,
-                "updated_at": doc.updated_at,
-                "version": self.version,
-                "trusted": doc.trusted,
-                "score": round(score, 2),
-            })
-        return results
+        return scored
+
+    def search(self, query: str, *, language: str = "en", limit: int = 3) -> list[dict]:
+        """Search verified NexHaat policy and FAQ documents."""
+        lowered = str(query or "").strip().lower()
+        if not lowered:
+            return []
+        scored = self._score_docs(self._docs, lowered)
+        return [
+            self._format_doc(doc, language=language, score=score)
+            for score, doc in scored[: max(1, min(int(limit), 5))]
+        ]
+
+    def search_reference(self, query: str, *, language: str = "en", limit: int = 3, min_score: float = 2.8) -> list[dict]:
+        """Search curated offline general knowledge & analytical reference docs."""
+        lowered = str(query or "").strip().lower()
+        if not lowered:
+            return []
+        scored = [
+            (s, d) for s, d in self._score_docs(self._reference_docs, lowered)
+            if s >= min_score
+        ]
+        return [
+            self._format_doc(doc, language=language, score=score)
+            for score, doc in scored[: max(1, min(int(limit), 5))]
+        ]
+
+    def search_all(self, query: str, *, language: str = "en", limit: int = 3, min_score: float = 2.8) -> list[dict]:
+        """Search both verified policies and curated reference docs with source attribution."""
+        lowered = str(query or "").strip().lower()
+        if not lowered:
+            return []
+        scored = [
+            (s, d) for s, d in self._score_docs([*self._docs, *self._reference_docs], lowered)
+            if s >= min_score
+        ]
+        return [
+            self._format_doc(doc, language=language, score=score)
+            for score, doc in scored[: max(1, min(int(limit), 5))]
+        ]
 
 
 class ProductIntelligenceEngine:

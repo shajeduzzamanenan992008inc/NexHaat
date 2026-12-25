@@ -71,16 +71,23 @@ export interface StreamHandlers {
     rtl?: boolean;
     language_tier?: string;
     is_banglish?: boolean;
-    conversation_id: number | null;
+    conversation_id: number | string | null;
+    session_id?: string | null;
     message_id: number | null;
     provider?: string;
     model?: string | null;
     route_category?: string;
     answer_source?: string;
+    reasoning_layer?: string;
+    context_used?: boolean;
+    references_resolved?: string[];
+    knowledge_source?: string | null;
+    local_llm_used?: boolean;
     confidence?: number;
     confidence_tier?: 'high' | 'medium' | 'low';
     escalated_to_online?: boolean;
     should_escalate?: boolean;
+    escalation_reason?: string | null;
     capability_id?: string;
     runtime?: string;
     cache_hit?: boolean;
@@ -97,7 +104,7 @@ export interface StreamHandlers {
   onPromotions?: (items: UnifiedPromotionCard[]) => void;
   onConfirmation?: (action: UnifiedPendingAction) => void;
   onFollowUps?: (items: string[]) => void;
-  onDone?: (info: { conversation_id: number | null; message_id: number | null }) => void;
+  onDone?: (info: { conversation_id: number | string | null; session_id?: string | null; message_id: number | null }) => void;
   onError?: (message: string, code?: string) => void;
 }
 
@@ -282,6 +289,9 @@ export async function streamFlaskAiChat(
   params: {
     message: string;
     conversationId?: number | null;
+    sessionId?: string | null;
+    history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+    allowOnlineFallback?: boolean;
     saveHistory?: boolean;
     useMemory?: boolean;
   },
@@ -296,6 +306,13 @@ export async function streamFlaskAiChat(
     // Let Flask respond cleanly if unavailable.
   }
 
+  const boundedHistory = Array.isArray(params.history)
+    ? params.history
+        .filter((h) => (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string' && h.content.trim().length > 0)
+        .slice(-8)
+        .map((h) => ({ role: h.role, content: h.content.slice(0, 1200) }))
+    : undefined;
+
   let response: Response;
   try {
     response = await fetch(`${getFlaskAuthOrigin()}/api/v1/ai/chat/stream`, {
@@ -306,6 +323,9 @@ export async function streamFlaskAiChat(
       body: JSON.stringify({
         message: params.message,
         conversation_id: params.conversationId ?? undefined,
+        session_id: params.sessionId ? params.sessionId.slice(0, 64) : undefined,
+        history: boundedHistory && boundedHistory.length > 0 ? boundedHistory : undefined,
+        allow_online_fallback: params.allowOnlineFallback ?? true,
         save_history: Boolean(params.saveHistory),
         use_memory: Boolean(params.useMemory),
       }),
@@ -379,7 +399,11 @@ export async function streamFlaskAiChat(
           break;
         case 'done':
           handlers.onDone?.({
-            conversation_id: typeof data.conversation_id === 'number' ? data.conversation_id : null,
+            conversation_id:
+              typeof data.conversation_id === 'number' || typeof data.conversation_id === 'string'
+                ? data.conversation_id
+                : null,
+            session_id: typeof data.session_id === 'string' ? data.session_id : null,
             message_id: typeof data.message_id === 'number' ? data.message_id : null,
           });
           break;

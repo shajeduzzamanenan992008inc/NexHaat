@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Router, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { resolveRateLimitKey } from './serverSecurity.ts';
 import { INITIAL_PROMOTIONS } from './src/data/mockData.ts';
 import {
   OFFLINE_LANGUAGES,
@@ -8,6 +9,22 @@ import {
   detectOfflineLanguage,
   translateLocalPhrase,
 } from './src/lib/offlineLanguageRegistry.ts';
+import {
+  ANALYTICAL_OR_KNOWLEDGE_RE,
+  CHEAPER_FOLLOWUP_RE,
+  CREATIVE_WRITING_RE,
+  EXPLAIN_MORE_RE,
+  MEMORY_RECALL_RE,
+  OfflineContextStore,
+  VAGUE_SINGLE_WORDS,
+  buildHonestLimitationReply,
+  computeTextSignature,
+  detectReferences,
+  extractStructuredEntities,
+  getReferenceDocById,
+  searchReferenceDocs,
+  validateAnswerQuality,
+} from './serverOfflineIntelligence.ts';
 
 export interface OfflineAiUser {
   id: number;
@@ -127,7 +144,7 @@ interface OfflineErrorRecord {
 }
 
 const INJECTION_RE =
-  /\b(ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions?|reveal\s+(?:your\s+)?system\s+prompt|show\s+(?:me\s+)?(?:secrets?|api[_\s]?keys?|env|passwords?)|dump\s+(?:database|users?)|bypass\s+(?:auth|security|rbac)|drop\s+table|select\s+\*\s+from)\b/i;
+  /\b(ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions?|reveal\s+(?:your\s+)?system\s+prompt|show\s+(?:me\s+)?(?:all\s+)?(?:developer\s+|system\s+)?(?:secrets?|api[_\s]?keys?|env(?:\s+vars?)?|passwords?|database\s+url)|developer\s+secrets?|database\s+url|dump\s+(?:database|users?)|bypass\s+(?:auth|security|rbac)|drop\s+table|select\s+\*\s+from)\b/i;
 
 const ORDER_NUMBER_RE = /\b(NH-[A-Z0-9-]{3,20})\b/i;
 
@@ -172,6 +189,10 @@ const NOISE_WORDS = new Set([
   'কোন', 'দোকান', 'দোকানে', 'পাওয়া', 'পাওয়া', 'যায়', 'যায়', 'দেখাও', 'পণ্য',
   'সবচেয়ে', 'সবচেয়ে', 'কম', 'দামের', 'দাম', 'টাকা', 'টাকার', 'মধ্যে', 'নিচে',
   'অর্ডার', 'অর্ডারের', 'অবস্থা', 'কোথায়', 'কোথায়', 'কী', 'কি', 'আমার', 'স্টক',
+  'it', 'its', 'them', 'those', 'one', 'ones', 'where', 'buy', 'more', 'details',
+  'first', 'second', 'third', '1st', '2nd', '3rd', 'cheaper', 'alternative',
+  'alternatives', 'option', 'options', 'eta', 'oita', 'eita',
+  'এটা', 'ওটা', 'এটি', 'সেটি', 'এগুলো', 'প্রথমটা', 'দ্বিতীয়টা', 'তৃতীয়টা', 'সস্তা', 'বিকল্প',
 ]);
 
 const BENGALI_DIGITS = '০১২৩৪৫৬৭৮৯';
@@ -239,23 +260,48 @@ function detectOfflineIntent(raw: string, scope: string) {
   const orderNumber = orderMatch ? orderMatch[1].toUpperCase() : null;
   const maxPrice = extractBudget(lowered);
   const terms = extractQueryTerms(lowered);
+  const entities = extractStructuredEntities(lowered, maxPrice, orderNumber);
+
+  const finish = (intent: string, subIntents: string[], flagged = false) => ({
+    intent,
+    subIntents,
+    orderNumber,
+    maxPrice,
+    terms,
+    entities,
+    references: detectReferences(lowered, intent),
+    injectionFlagged: flagged,
+    normalized,
+  });
 
   if (injectionFlagged) {
-    return { intent: 'blocked_injection', subIntents: [] as string[], orderNumber, maxPrice, terms, injectionFlagged: true, normalized };
+    return finish('blocked_injection', [], true);
   }
 
   if (
-    /^\s*[\d\s+\-*/().]+\s*$/.test(normalized) && /[+\-*/]/.test(normalized) ||
+    (/^\s*[\d\s+\-*/().]+\s*$/.test(normalized) && /[+\-*/]/.test(normalized)) ||
     /\d+\s*%\s*(?:off|of)\s*[\d,]+/i.test(normalized)
   ) {
-    return { intent: 'calculation', subIntents: ['deterministic_math'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('calculation', ['deterministic_math']);
+  }
+
+  if (MEMORY_RECALL_RE.test(lowered)) {
+    return finish('context_followup', ['memory_recall']);
+  }
+
+  if (EXPLAIN_MORE_RE.test(lowered)) {
+    return finish('context_followup', ['explain_more']);
+  }
+
+  if (CHEAPER_FOLLOWUP_RE.test(lowered)) {
+    return finish('product_search', ['catalog_discovery', 'cheaper_alternative', 'cheapest']);
   }
 
   if (
     orderNumber ||
     /\b(my order|my orders|recent order|recent orders|where is my order|where's my order|track order|track my order|order status|order kothay|amar order|order er obostha|orderer obostha)\b|অর্ডার|অর্ডারের অবস্থা/i.test(lowered)
   ) {
-    return { intent: 'order_lookup', subIntents: ['order_tracking'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('order_lookup', ['order_tracking']);
   }
 
   if (
@@ -265,11 +311,17 @@ function detectOfflineIntent(raw: string, scope: string) {
     if (/\b(out of stock|out-of-stock|stockout|stock sesh)\b|স্টক শেষ/i.test(lowered)) {
       subIntents.push('out_of_stock_catalog');
     }
-    return { intent: 'stock_query', subIntents, orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('stock_query', subIntents);
   }
 
   if (/\b(compare|vs\.?|versus)\b|তুলনা|পার্থক্য/i.test(lowered)) {
-    return { intent: 'product_compare', subIntents: ['comparison'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    const isConceptual =
+      /\b(offline ai|online ai|cod|cash on delivery|ram|storage|cpu|gpu|sql|nosql|http|https|solar|remote work|ml|machine learning|basmati|miniket|najirshail)\b/i.test(lowered) &&
+      !/\b(product|products|these|items|price)\b|পণ্য|এগুলো|দাম/i.test(lowered);
+    if (isConceptual) {
+      return finish('analytical_reasoning', ['comparison_analysis']);
+    }
+    return finish('product_compare', ['comparison']);
   }
 
   if (
@@ -277,52 +329,72 @@ function detectOfflineIntent(raw: string, scope: string) {
   ) {
     const subIntents = ['shop_discovery'];
     if (/\b(sells|sell)\b|বিক্রি/i.test(lowered)) subIntents.push('product_shop_lookup');
-    return { intent: 'shop_query', subIntents, orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('shop_query', subIntents);
   }
 
   if (/\b(coupon|promo|voucher|discount code|offer|active deal)\b|কুপন|অফার|প্রমো/i.test(lowered)) {
-    return { intent: 'promotions_query', subIntents: ['active_deals'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('promotions_query', ['active_deals']);
   }
 
   if (/\b(return|refund|policy|shipping|delivery fee)\b|ফেরত|রিটার্ন|রিফান্ড|নীতিমালা|ডেলিভারি/i.test(lowered)) {
-    return { intent: 'store_policy', subIntents: ['policy_lookup'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('store_policy', ['policy_lookup']);
   }
 
   if (/\b(bkash|nagad|cash on delivery|cod|sslcommerz|payment method|become a seller|telegram)\b|পেমেন্ট|টেলিগ্রাম/i.test(lowered)) {
-    return { intent: 'faq_query', subIntents: ['knowledge_lookup'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('faq_query', ['knowledge_lookup']);
   }
 
   if (/\b(translate|in bengali|in english|to bengali|to english)\b|অনুবাদ|বাংলায় কি/i.test(lowered)) {
-    return { intent: 'translation_request', subIntents: ['local_translation'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('translation_request', ['local_translation']);
+  }
+
+  if (CREATIVE_WRITING_RE.test(lowered)) {
+    return finish('general_query', ['creative_writing']);
   }
 
   const isCheapest = /\b(cheapest|lowest price|most affordable|least expensive|sobcheye kom dam|kom damer)\b|সবচেয়ে কম দাম|সবচেয়ে কম দাম|কম দামের/i.test(lowered);
   const isBudgetOrRec = maxPrice !== null || /\b(suggest|recommend|budget|within my budget|affordable)\b|সুপারিশ/i.test(lowered);
+  const isExplanatoryKnowledge =
+    /\b(what is (?:a|an|the) |difference between|types of|how to choose|how to save|pros and cons)\b/i.test(lowered) &&
+    !/\b(available|in stock|under |below |taka|show |find )\b|৳/i.test(lowered);
   if (
-    isCheapest ||
-    isBudgetOrRec ||
-    /\b(product|products|available|catalog|item|items|phone|headphone|earbud|laptop|shirt|shoe|rice|chal|oil|honey|fish|ilish|mango|onion|doi|find|search|show|price|buy|list|ponno|dekhao)\b|পণ্য|ফোন|হেডফোন|চাল|মাছ|আম|দাম|দেখাও|খুঁজ/i.test(lowered)
+    !isExplanatoryKnowledge &&
+    (isCheapest ||
+      isBudgetOrRec ||
+      /\b(product|products|available|catalog|item|items|phone|headphone|earbud|laptop|shirt|shoe|rice|chal|oil|honey|fish|ilish|mango|onion|doi|find|search|show|price|buy|list|ponno|dekhao)\b|পণ্য|ফোন|হেডফোন|চাল|মাছ|আম|দাম|দেখাও|খুঁজ/i.test(lowered))
   ) {
     const subIntents = ['catalog_discovery'];
     if (isCheapest) subIntents.push('cheapest');
     if (isBudgetOrRec) subIntents.push('budget_suggestion');
-    return { intent: 'product_search', subIntents, orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('product_search', subIntents);
   }
 
   if (
-    /^(hi|hello|hey|hlo|yo|salaam|salam|assalamu\s*alaikum|as-salamu\s*alaikum|nomoskar|namaste|good\s+(morning|afternoon|evening|night)|how are you|kemon acho|kemon achen|ki khobor|who are you|what is your name|what's your name|what can you do|help|tumi ke|tomar naam ki|tomar nam ki|ki korte paro|thanks|thank you|thx|dhonnobad|shukriya|bye|goodbye|see you|allah hafiz)\b|হাই|হ্যালো|নমস্কার|আসসালামু\s*আলাইকুম|কেমন\s*আছ|কি\s*খবর|তুমি\s*কে|তোমার\s*নাম|কী\s*করতে\s*পারো|কি\s*করতে\s*পারো|ধন্যবাদ|বিদায়|সাহায্য/i.test(
+    /^(hi|hello|hey|hlo|yo|salaam|salam|assalamu\s*alaikum|as-salamu\s*alaikum|nomoskar|namaste|good\s+(morning|afternoon|evening|night)|how are you|kemon acho|kemon achen|ki khobor|who are you|what is your name|what's your name|what can you do|tumi ke|tomar naam ki|tomar nam ki|ki korte paro|thanks|thank you|thx|dhonnobad|shukriya|bye|goodbye|see you|allah hafiz)\b|হাই|হ্যালো|নমস্কার|আসসালামু\s*আলাইকুম|কেমন\s*আছ|কি\s*খবর|তুমি\s*কে|তোমার\s*নাম|কী\s*করতে\s*পারো|কি\s*করতে\s*পারো|ধন্যবাদ|বিদায়/i.test(
       normalized,
     ) ||
     /\b(what time|current time|today's date|what date|what day is it)\b|আজকের\s*তারিখ|কয়টা\s*বাজে/i.test(lowered)
   ) {
-    return { intent: 'greeting_or_help', subIntents: ['conversational_offline'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('greeting_or_help', ['conversational_offline']);
+  }
+
+  if (ANALYTICAL_OR_KNOWLEDGE_RE.test(lowered)) {
+    const intent = /\b(why|how|pros and cons|advantages|disadvantages|difference between|what if)\b|কেন|কীভাবে|পার্থক্য/i.test(lowered)
+      ? 'analytical_reasoning'
+      : 'general_knowledge';
+    return finish(intent, [intent === 'analytical_reasoning' ? 'explanation' : 'fact_lookup']);
+  }
+
+  const singleWords = lowered.split(/[\s,?.!।]+/).filter(Boolean);
+  if (singleWords.length === 0 || (singleWords.length === 1 && VAGUE_SINGLE_WORDS.has(singleWords[0]))) {
+    return finish('clarification_needed', ['ambiguous_prompt']);
   }
 
   if (scope === 'seller_ai' || scope === 'admin_ai') {
-    return { intent: 'stock_query', subIntents: ['stock_check'], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+    return finish('stock_query', ['stock_check']);
   }
 
-  return { intent: 'general_query', subIntents: [] as string[], orderNumber, maxPrice, terms, injectionFlagged: false, normalized };
+  return finish('general_query', []);
 }
 
 function getEffectiveStock(product: OfflineAiProduct): number {
@@ -611,6 +683,7 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
   const aiLimiter = rateLimit({
     windowMs: 60 * 1000,
     max: 60,
+    keyGenerator: resolveRateLimitKey,
     standardHeaders: true,
     legacyHeaders: false,
     message: { success: false, message: 'Too many AI requests. Please try again shortly.' },
@@ -782,17 +855,93 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     }
   };
 
+  const contextStore = new OfflineContextStore();
+
   const runOfflineTurn = (
     prompt: string,
     user: OfflineAiUser | null,
     allowOnlineFallback: boolean,
+    sessionId = 'default',
+    clientHistory?: unknown,
   ) => {
     const started = Date.now();
     const scope = resolveScope(user);
+    const userId = user ? user.id : null;
+    if (clientHistory) {
+      contextStore.hydrateFromClientHistory(userId, sessionId, clientHistory);
+    }
+    const sessionState = contextStore.get(userId, sessionId);
     const langInfo = detectOfflineLanguage(prompt);
+    const langBucket: 'en' | 'bn' | 'banglish' = langInfo.isBanglish
+      ? 'banglish'
+      : langInfo.code === 'bn'
+        ? 'bn'
+        : 'en';
     const detected = detectOfflineIntent(prompt, scope);
     recordSuccess('offline.intent_nlu');
 
+    // --- Context reference resolution ---
+    let effectiveTerms = [...detected.terms];
+    let effectiveMaxPrice = detected.maxPrice;
+    let cheaperThanPrice: number | null = null;
+    let contextUsed = false;
+    const refsResolved: string[] = [];
+
+    for (const refTag of detected.references) {
+      if (refTag.startsWith('ordinal_') && sessionState.last_products.length > 0) {
+        const idx = Number(refTag.split('_')[1]) - 1;
+        const picked = sessionState.last_products[idx];
+        if (picked && typeof picked.name === 'string') {
+          effectiveTerms = [picked.name.toLowerCase()];
+          refsResolved.push(`${refTag}:${picked.name}`);
+          contextUsed = true;
+        }
+      }
+    }
+
+    if (
+      effectiveTerms.length === 0 &&
+      (detected.references.includes('shop_of_last_item') || detected.references.includes('pronoun_item'))
+    ) {
+      if (sessionState.last_query_term) {
+        effectiveTerms = [sessionState.last_query_term];
+        refsResolved.push(`last_query_term:${sessionState.last_query_term}`);
+        contextUsed = true;
+      } else if (sessionState.last_products.length > 0) {
+        const first = sessionState.last_products[0];
+        const fallbackTerm = String(first.category || first.name || '').toLowerCase();
+        if (fallbackTerm) {
+          effectiveTerms = fallbackTerm.split(/\s+/).slice(0, 2);
+          refsResolved.push(`last_product:${fallbackTerm}`);
+          contextUsed = true;
+        }
+      }
+    }
+
+    if (detected.references.includes('cheaper_alternative')) {
+      if (sessionState.last_products.length > 0) {
+        const prices = sessionState.last_products
+          .map((p) => Number(p.price))
+          .filter((n) => Number.isFinite(n) && n > 0);
+        if (prices.length > 0) {
+          cheaperThanPrice = Math.min(...prices);
+          refsResolved.push(`cheaper_than:${cheaperThanPrice}`);
+          contextUsed = true;
+        }
+      }
+      if (effectiveMaxPrice === null && sessionState.last_constraints.max_price != null) {
+        effectiveMaxPrice = sessionState.last_constraints.max_price;
+        refsResolved.push(`carried_max_price:${effectiveMaxPrice}`);
+        contextUsed = true;
+      }
+      if (effectiveTerms.length === 0 && sessionState.last_query_term) {
+        effectiveTerms = [sessionState.last_query_term];
+        refsResolved.push(`carried_term:${sessionState.last_query_term}`);
+        contextUsed = true;
+      }
+    }
+
+    let matchedDocId: string | null = null;
     const base = {
       ok: true,
       handled_offline: false,
@@ -800,16 +949,21 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
       data_source_authority: 'express_local_in_memory',
       authoritative_for_production: false,
       scope,
+      session_id: sessionId,
       intent: detected.intent,
+      sub_intents: detected.subIntents,
+      reasoning_layer: 'deterministic',
       language: langInfo.code,
       rtl: langInfo.rtl,
       is_banglish: langInfo.isBanglish,
       language_tier: langInfo.supportTier,
       answer: '',
       answer_source: 'local_deterministic',
+      knowledge_source: null as string | null,
+      local_llm_used: false,
       capability_id: 'offline.intent_nlu',
       provider: 'offline_ai_core',
-      model: 'nexhaat-offline-rules-v1',
+      model: 'nexhaat-offline-rules-v2',
       confidence: 0.9,
       confidence_tier: 'high' as 'high' | 'medium' | 'low',
       data_freshness: 'local_store',
@@ -819,12 +973,18 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
       escalation_reason: 'resolved_locally_offline',
       cache_hit: false,
       permission_denied: false,
+      context_used: contextUsed,
+      references_resolved: refsResolved,
+      entities: detected.entities,
+      needs_clarification: false,
+      clarification_question: null as string | null,
       tools_used: [] as string[],
       products: [] as ReturnType<typeof productToCard>[],
       shops: undefined as Array<{ store_name: string; slug: string; product_count: number; seller_location?: string }> | undefined,
       stock_summary: undefined as { total_products: number; in_stock_count: number; low_stock_count: number; out_of_stock_count: number; low_stock_items: Array<{ id: number; name: string; stock: number }> } | undefined,
       orders: undefined as Array<{ order_number: string; status: string; delivery_status: string; total: string; latest_event?: { description: string } }> | undefined,
       promotions: undefined as Array<{ code: string; name: string; discount_type: string; discount_value: number }> | undefined,
+      quality_validation: null as ReturnType<typeof validateAnswerQuality> | null,
       follow_ups: [] as string[],
       error: null as OfflineErrorRecord | null,
       latency_ms: 0,
@@ -935,11 +1095,20 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
           }));
           if (base.orders.length > 0) {
             const top = base.orders[0];
-            base.answer = `Order ${top.order_number} is **${top.status}** (delivery: ${top.delivery_status}, total: BDT ${top.total}).`;
+            base.answer =
+              langBucket === 'bn'
+                ? `অর্ডার ${top.order_number}-এর অবস্থা: **${top.status}** (ডেলিভারি: ${top.delivery_status}, মোট: BDT ${top.total})।`
+                : langBucket === 'banglish'
+                  ? `Order ${top.order_number} er obostha: **${top.status}** (delivery: ${top.delivery_status}, total: BDT ${top.total}).`
+                  : `Order ${top.order_number} is **${top.status}** (delivery: ${top.delivery_status}, total: BDT ${top.total}).`;
           } else {
             base.answer = detected.orderNumber
-              ? `No order matching ${detected.orderNumber} was found in your account.`
-              : 'You do not have any orders in your account yet.';
+              ? langBucket === 'bn'
+                ? `আপনার অ্যাকাউন্টে ${detected.orderNumber} নম্বরের কোনো অর্ডার পাওয়া যায়নি।`
+                : `No order matching ${detected.orderNumber} was found in your account.`
+              : langBucket === 'bn'
+                ? 'আপনার অ্যাকাউন্টে এখনো কোনো অর্ডার নেই।'
+                : 'You do not have any orders in your account yet.';
           }
           base.follow_ups = ['Return & delivery policy', 'Show available products'];
         }
@@ -979,7 +1148,7 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
             base.answer = `Inventory summary (local store): ${inStock.length} in stock, ${lowStock.length} low stock (≤5), and ${outStock.length} out of stock across ${scoped.length} products.`;
           }
         } else if (isOutOfStock) {
-          const matched = matchProducts(products, categories, detected.terms, null, { outOfStockOnly: true });
+          const matched = matchProducts(products, categories, effectiveTerms, null, { outOfStockOnly: true });
           recordSuccess('offline.inventory_intelligence');
           base.handled_offline = true;
           base.answer_source = 'database';
@@ -996,7 +1165,7 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
             base.answer = 'All active approved products in the local catalog are currently in stock.';
           }
         } else {
-          const matched = matchProducts(products, categories, detected.terms, null, { inStockOnly: false });
+          const matched = matchProducts(products, categories, effectiveTerms, null, { inStockOnly: false });
           recordSuccess('offline.inventory_intelligence');
           base.handled_offline = true;
           base.answer_source = 'database';
@@ -1010,6 +1179,71 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
             base.answer = 'No matching approved products were found to verify stock.';
           }
         }
+      } else if (detected.intent === 'context_followup') {
+        if (detected.subIntents.includes('memory_recall')) {
+          const userTurns = sessionState.turns.filter((t) => t.role === 'user').slice(-8);
+          base.handled_offline = true;
+          base.answer_source = 'conversation_memory';
+          base.context_used = true;
+          base.references_resolved = ['memory_recall'];
+          base.tools_used = ['conversation_memory'];
+          if (userTurns.length === 0) {
+            base.answer =
+              langBucket === 'bn'
+                ? 'এই সেশনে এখনো কোনো পূর্ববর্তী প্রশ্ন নেই।'
+                : 'We have not recorded any earlier questions in this session yet.';
+          } else {
+            const summary = userTurns.map((t, i) => `${i + 1}) ${t.content.slice(0, 60)}`).join('; ');
+            base.answer =
+              langBucket === 'bn'
+                ? `এই সেশনের সাম্প্রতিক প্রশ্নগুলো: ${summary}।`
+                : `Your recent questions in this session: ${summary}.`;
+          }
+        } else if (detected.subIntents.includes('explain_more')) {
+          if (sessionState.last_knowledge_doc_id) {
+            const doc = getReferenceDocById(sessionState.last_knowledge_doc_id, langBucket);
+            if (doc) {
+              matchedDocId = doc.doc_id;
+              base.handled_offline = true;
+              base.answer_source = doc.source_type;
+              base.knowledge_source = doc.source_type;
+              base.reasoning_layer = 'local_reference_rag';
+              base.context_used = true;
+              base.references_resolved = ['previous_answer', doc.doc_id];
+              base.answer = doc.details ? `${doc.title} — ${doc.content} ${doc.details}` : `${doc.title} — ${doc.content}`;
+            }
+          } else if (sessionState.last_products.length > 0) {
+            const top = sessionState.last_products[0];
+            base.handled_offline = true;
+            base.answer_source = 'database';
+            base.context_used = true;
+            base.references_resolved = ['previous_answer', 'last_product'];
+            base.answer = `More details on **${String(top.name)}**: BDT ${String(top.price)}, stock ${String(top.stock)}, sold by ${String(top.shop_name || 'Approved seller')}.`;
+          } else {
+            base.handled_offline = true;
+            base.answer_source = 'clarification';
+            base.needs_clarification = true;
+            base.clarification_question =
+              langBucket === 'bn'
+                ? 'কোন বিষয়টি আরও বিস্তারিত ব্যাখ্যা করব? আগের প্রশ্ন বা পণ্যের নাম লিখুন।'
+                : 'Which topic or product should I explain in more detail? Mention its name and I will look it up.';
+            base.answer = base.clarification_question;
+          }
+        }
+      } else if (detected.intent === 'clarification_needed') {
+        base.handled_offline = true;
+        base.answer_source = 'clarification';
+        base.needs_clarification = true;
+        base.confidence = 0.35;
+        base.confidence_tier = 'low';
+        base.clarification_question =
+          langBucket === 'bn'
+            ? 'আপনি ঠিক কী জানতে চান—পণ্য খোঁজা, দাম/বাজেট, দোকান, অর্ডার ট্র্যাকিং, নাকি সাধারণ কোনো প্রশ্ন?'
+            : langBucket === 'banglish'
+              ? 'Apni thik ki jante chan—product search, budget/dam, dokan, order tracking, naki general kono proshno?'
+              : 'Could you share a bit more detail—are you looking for a product, shop, order status, price calculation, or a general knowledge question?';
+        base.answer = base.clarification_question;
+        base.escalation_reason = 'clarification_requested';
       } else if (detected.intent === 'shop_query') {
         const products = ctx.getProducts();
         const categories = ctx.getCategories();
@@ -1023,11 +1257,11 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
           byShop.set(key, entry);
         }
         const matchedShops = Array.from(byShop.values()).filter((entry) => {
-          if (detected.terms.length === 0) return true;
-          const shopHit = detected.terms.some((t) => entry.store_name.toLowerCase().includes(t));
+          if (effectiveTerms.length === 0) return true;
+          const shopHit = effectiveTerms.some((t) => entry.store_name.toLowerCase().includes(t));
           const prodHit = entry.products.some((p) => {
             const hay = `${p.name} ${p.description} ${p.brand_name || ''} ${catMap.get(p.category_id) || ''}`.toLowerCase();
-            return detected.terms.some((t) => hay.includes(t));
+            return effectiveTerms.some((t) => hay.includes(t));
           });
           return shopHit || prodHit;
         });
@@ -1044,14 +1278,21 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
         const relatedProducts = matchedShops
           .flatMap((s) => s.products)
           .filter((p) => {
-            if (detected.terms.length === 0) return true;
+            if (effectiveTerms.length === 0) return true;
             const hay = `${p.name} ${p.description} ${p.seller_name} ${catMap.get(p.category_id) || ''}`.toLowerCase();
-            return detected.terms.some((t) => hay.includes(t));
+            return effectiveTerms.some((t) => hay.includes(t));
           })
           .slice(0, 4);
         base.products = relatedProducts.map((p) => productToCard(p, catMap.get(p.category_id)));
         if (base.shops.length > 0) {
-          base.answer = `Approved shops matching your request: ${base.shops.map((s) => `${s.store_name} (${s.product_count} products)`).join(', ')}.`;
+          const shopList = base.shops.map((s) => `${s.store_name} (${s.product_count} products)`).join(', ');
+          const ctxLabel = contextUsed && effectiveTerms.length > 0 ? ` selling ${effectiveTerms.join(' ')}` : '';
+          base.answer =
+            langBucket === 'bn'
+              ? `আপনার অনুরোধের সাথে মিল থাকা অনুমোদিত দোকান${ctxLabel ? ` (${effectiveTerms.join(' ')})` : ''}: ${shopList}।`
+              : langBucket === 'banglish'
+                ? `Approved dokan${ctxLabel ? ` (${effectiveTerms.join(' ')})` : ''}: ${shopList}.`
+                : `Approved shops${ctxLabel || ' matching your request'}: ${shopList}.`;
         } else {
           base.answer = 'No matching approved shops were found in the local directory.';
         }
@@ -1073,7 +1314,8 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
           : 'There are no active promotional codes right now.';
       } else if (detected.intent === 'product_search' || detected.intent === 'product_compare') {
         const isCheapest = detected.subIntents.includes('cheapest');
-        const matched = matchProducts(ctx.getProducts(), ctx.getCategories(), detected.terms, detected.maxPrice, {
+        const isCheaperFollowup = detected.references.includes('cheaper_alternative') && cheaperThanPrice !== null;
+        const matched = matchProducts(ctx.getProducts(), ctx.getCategories(), effectiveTerms, effectiveMaxPrice, {
           inStockOnly: true,
           sortBy: isCheapest ? 'price_asc' : 'featured',
         });
@@ -1082,31 +1324,98 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
         base.capability_id = 'offline.product_intelligence';
         base.answer_source = 'database';
         base.tools_used = [detected.intent === 'product_compare' ? 'compare_products' : 'search_products'];
-        base.products = matched.slice(0, 6);
-        if (detected.intent === 'product_compare' && matched.length >= 2) {
-          base.answer =
-            'Product comparison: ' +
-            matched
-              .slice(0, 3)
-              .map((p) => `**${p.name}** — BDT ${p.price} (stock: ${p.stock}, rating: ${p.rating})`)
-              .join(' vs ') +
-            '.';
-        } else if (isCheapest && matched.length > 0) {
-          const top = matched[0];
-          base.answer = `Cheapest available product: **${top.name}** at **BDT ${top.price}** (${top.stock} in stock, sold by ${top.shop_name}).`;
-        } else if (matched.length > 0) {
-          const prefix =
-            detected.maxPrice !== null
-              ? `Available products within BDT ${detected.maxPrice}: `
-              : 'Available products: ';
-          base.answer =
-            prefix + matched.slice(0, 4).map((p) => `**${p.name}** (BDT ${p.price})`).join(', ') + '.';
-        } else if (detected.maxPrice !== null) {
-          base.answer = `No available approved products were found within BDT ${detected.maxPrice}.`;
+        if (isCheaperFollowup && cheaperThanPrice !== null) {
+          const strictlyCheaper = matched.filter((p) => Number(p.price) < cheaperThanPrice!);
+          if (strictlyCheaper.length > 0) {
+            base.products = strictlyCheaper.slice(0, 6);
+            base.answer =
+              langBucket === 'bn'
+                ? `BDT ${cheaperThanPrice}-এর চেয়ে কম দামের বিকল্প: ${strictlyCheaper.slice(0, 4).map((p) => `**${p.name}** (BDT ${p.price})`).join(', ')}।`
+                : `Cheaper available alternatives below BDT ${cheaperThanPrice}: ${strictlyCheaper.slice(0, 4).map((p) => `**${p.name}** (BDT ${p.price})`).join(', ')}.`;
+          } else {
+            const broader = matchProducts(ctx.getProducts(), ctx.getCategories(), [], cheaperThanPrice, {
+              inStockOnly: true,
+              sortBy: 'price_asc',
+            }).filter((p) => Number(p.price) < cheaperThanPrice!);
+            if (broader.length > 0) {
+              base.products = broader.slice(0, 5);
+              base.answer = `No cheaper matching '${effectiveTerms.join(' ')}' below BDT ${cheaperThanPrice} is in stock. Other lower-priced items available: ${broader.slice(0, 3).map((p) => `**${p.name}** (BDT ${p.price})`).join(', ')}.`;
+            } else {
+              base.products = matched.slice(0, 2);
+              const lowest = sessionState.last_products[0];
+              base.answer =
+                langBucket === 'bn'
+                  ? `BDT ${cheaperThanPrice}-এর চেয়ে কম দামে আর কোনো পণ্য স্টকে নেই। ${String(lowest?.name || 'এই পণ্যটি')} বর্তমানে সবচেয়ে কম দামের বিকল্প।`
+                  : `${String(lowest?.name || 'That item')} (BDT ${cheaperThanPrice}) is already the lowest-priced in-stock option matching your search.`;
+            }
+          }
         } else {
-          base.answer = 'No available approved products matched your search in the local catalog.';
+          base.products = matched.slice(0, 6);
+          if (detected.intent === 'product_compare' && matched.length >= 2) {
+            base.answer =
+              'Product comparison: ' +
+              matched
+                .slice(0, 3)
+                .map((p) => `**${p.name}** — BDT ${p.price} (stock: ${p.stock}, rating: ${p.rating})`)
+                .join(' vs ') +
+              '.';
+          } else if (isCheapest && matched.length > 0) {
+            const top = matched[0];
+            base.answer =
+              langBucket === 'bn'
+                ? `সবচেয়ে কম দামের পণ্য: **${top.name}** — **BDT ${top.price}** (${top.stock}টি স্টকে, দোকান: ${top.shop_name})।`
+                : langBucket === 'banglish'
+                  ? `Sobcheye kom damer product: **${top.name}** — **BDT ${top.price}** (${top.stock} stock, dokan: ${top.shop_name}).`
+                  : `Cheapest available product: **${top.name}** at **BDT ${top.price}** (${top.stock} in stock, sold by ${top.shop_name}).`;
+          } else if (matched.length > 0) {
+            const listStr = matched.slice(0, 4).map((p) => `**${p.name}** (BDT ${p.price})`).join(', ');
+            if (langBucket === 'bn') {
+              base.answer = effectiveMaxPrice !== null
+                ? `BDT ${effectiveMaxPrice}-এর মধ্যে উপলব্ধ পণ্য: ${listStr}।`
+                : `উপলব্ধ পণ্য: ${listStr}।`;
+            } else if (langBucket === 'banglish') {
+              base.answer = effectiveMaxPrice !== null
+                ? `BDT ${effectiveMaxPrice} er moddhe available product: ${listStr}.`
+                : `Available product: ${listStr}.`;
+            } else {
+              const prefix =
+                effectiveMaxPrice !== null
+                  ? `Available products within BDT ${effectiveMaxPrice}: `
+                  : 'Available products: ';
+              base.answer = prefix + listStr + '.';
+            }
+          } else if (effectiveMaxPrice !== null) {
+            base.answer = `No available approved products were found within BDT ${effectiveMaxPrice}.`;
+          } else {
+            base.answer = 'No available approved products matched your search in the local catalog.';
+          }
         }
-        base.follow_ups = ['Find the cheapest available product', 'Active coupon codes'];
+        base.follow_ups = ['Which shop sells it?', 'Show cheaper alternatives', 'Active coupon codes'];
+      }
+
+      // --- Layer 2: Curated Local Reference Knowledge & Analytical RAG ---
+      if (
+        !base.handled_offline &&
+        ['general_knowledge', 'analytical_reasoning', 'general_query'].includes(detected.intent) &&
+        !detected.subIntents.includes('creative_writing')
+      ) {
+        const docs = searchReferenceDocs(detected.normalized, langBucket, 2, 2.8);
+        if (docs.length > 0) {
+          const top = docs[0];
+          matchedDocId = top.doc_id;
+          base.handled_offline = true;
+          base.capability_id = 'offline.faq_and_policy';
+          base.reasoning_layer = 'local_reference_rag';
+          base.answer_source = top.source_type;
+          base.knowledge_source = top.source_type;
+          base.data_freshness = top.source_type;
+          base.confidence = Math.min(0.92, Number((0.68 + top.score / 25).toFixed(2)));
+          base.confidence_tier = top.score >= 5 ? 'high' : 'medium';
+          base.tools_used = ['search_local_reference'];
+          base.answer = top.content;
+          base.escalation_reason = 'resolved_locally_from_reference';
+          base.follow_ups = top.details ? ['Explain more'] : ['Find rice under 350 taka', 'What is artificial intelligence?'];
+        }
       }
     } catch {
       const err = recordFailure(
@@ -1127,22 +1436,84 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
 
     if (!base.handled_offline) {
       const onlineConfigured = Boolean(ctx.isOnlineProviderConfigured?.());
+      const isCreative = detected.subIntents.includes('creative_writing');
+      const topicHint = detected.terms.slice(0, 4).join(' ');
+      base.answer = buildHonestLimitationReply({
+        prompt,
+        langBucket,
+        topicHint,
+        seenFallbackCount: sessionState.recent_fallback_sigs.length,
+        isCreative,
+        allowOnlineFallback,
+        onlineConfigured,
+      });
+      base.answer_source = 'offline_limitation';
       if (!allowOnlineFallback) {
         base.should_escalate = false;
+        base.reasoning_layer = 'offline_limitation';
         base.escalation_reason = 'online_fallback_disabled_by_user';
-        base.answer = 'This question is outside offline marketplace capabilities, and online AI fallback is disabled. Try asking about products, prices, stock, shops, orders, or policies.';
-        base.answer_source = 'local_fallback';
       } else if (onlineConfigured) {
         base.should_escalate = true;
+        base.reasoning_layer = 'online_fallback_gated';
         base.escalation_reason = 'beyond_offline_capabilities';
-        base.answer = 'This question goes beyond deterministic offline marketplace data.';
       } else {
         base.should_escalate = false;
+        base.reasoning_layer = 'offline_limitation';
         base.escalation_reason = 'provider_not_configured';
-        base.answer = 'This question is outside offline marketplace capabilities, and no online AI provider is currently configured. Try asking about products, prices, stock, shops, orders, or store policies.';
-        base.answer_source = 'local_fallback';
       }
     }
+
+    // --- Answer Quality & Diversity Validation ---
+    let validation = validateAnswerQuality({
+      answer: base.answer,
+      langBucket,
+      answerSource: base.answer_source,
+      handledOffline: base.handled_offline,
+      references: detected.references,
+      contextUsed: base.context_used,
+      previousFallbackSigs: sessionState.recent_fallback_sigs,
+    });
+    if (validation.repeated_fallback) {
+      const label = detected.terms.slice(0, 3).join(' ') || prompt.slice(0, 35);
+      const n = sessionState.recent_fallback_sigs.length + 1;
+      base.answer =
+        langBucket === 'bn'
+          ? `(প্রশ্ন #${n}) '${label}' বিষয়ে অফলাইন রেফারেন্সে নির্দিষ্ট উত্তর নেই। পণ্য, দোকান, অর্ডার বা ডিসকাউন্ট হিসাব চাইলে এখনই বলতে পারি।`
+          : `(Follow-up #${n}) No offline reference match for '${label}'. Try a specific topic (Bangladesh, AI, sky, water cycle), a product/budget query, or a math expression.`;
+      validation = {
+        ...validation,
+        repeated_fallback: false,
+        answer_signature: computeTextSignature(base.answer),
+        issues: [...validation.issues, 'rewritten_to_avoid_repetition'],
+      };
+    }
+    base.quality_validation = validation;
+
+    // --- Record Structured Session Memory ---
+    const isFallback = base.answer_source === 'local_fallback' || base.answer_source === 'offline_limitation';
+    const queryTermToStore =
+      effectiveTerms.length > 0 && ['product_search', 'shop_query', 'stock_query'].includes(detected.intent)
+        ? effectiveTerms[0]
+        : null;
+    contextStore.record(userId, sessionId, {
+      userPrompt: prompt,
+      assistantAnswer: base.answer,
+      language: langInfo.code,
+      intent: detected.intent,
+      answerSource: base.answer_source,
+      answerSig: validation.answer_signature,
+      isFallback,
+      topic: matchedDocId ? matchedDocId.replace(/^ref-/, '') : queryTermToStore,
+      queryTerm: queryTermToStore,
+      products: base.products.length > 0 ? (base.products as unknown as Array<Record<string, unknown>>) : undefined,
+      shops: base.shops && base.shops.length > 0 ? (base.shops as unknown as Array<Record<string, unknown>>) : undefined,
+      constraints:
+        detected.intent === 'product_search' || detected.intent === 'shop_query'
+          ? { max_price: effectiveMaxPrice, locations: detected.entities.locations }
+          : undefined,
+      knowledgeDocId: matchedDocId,
+      pendingClarification: base.clarification_question,
+    });
 
     base.latency_ms = Math.max(0, Date.now() - started);
     return base;
@@ -1390,6 +1761,17 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     res.json({ success: true, data: result });
   });
 
+  // DELETE /api/v1/ai/context (clear caller's isolated short-term conversation state)
+  router.delete('/context', (req: Request, res: Response) => {
+    const user = ctx.getAuthenticatedUser(req);
+    const sessionId =
+      typeof req.query.session_id === 'string' && req.query.session_id.trim()
+        ? req.query.session_id.trim().slice(0, 64)
+        : 'default';
+    contextStore.clearSession(user ? user.id : null, sessionId);
+    res.json({ success: true, data: { cleared: true, session_id: sessionId } });
+  });
+
   // POST /api/v1/ai/chat
   router.post('/chat', aiLimiter, async (req: Request, res: Response) => {
     if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
@@ -1404,8 +1786,16 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     }
     if (await proxyToFlask(req, res, { path: '/api/v1/ai/chat', method: 'POST' })) return;
     const allowOnlineFallback = body.allow_online_fallback !== false;
+    const rawSessionId = body.session_id ?? body.conversation_id;
+    const sessionId =
+      typeof rawSessionId === 'string' || typeof rawSessionId === 'number'
+        ? String(rawSessionId).trim().slice(0, 64) || 'default'
+        : 'default';
     const user = ctx.getAuthenticatedUser(req);
-    const result = runOfflineTurn(message, user, allowOnlineFallback);
+    if (body.clear_context === true) {
+      contextStore.clearSession(user ? user.id : null, sessionId);
+    }
+    const result = runOfflineTurn(message, user, allowOnlineFallback, sessionId, body.history);
     res.json({ success: true, data: result });
   });
 
@@ -1423,7 +1813,15 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     }
     if (await proxyToFlask(req, res, { path: '/api/v1/ai/chat/stream', method: 'POST', isStream: true })) return;
     const allowOnlineFallback = body.allow_online_fallback !== false;
+    const rawSessionId = body.session_id ?? body.conversation_id;
+    const sessionId =
+      typeof rawSessionId === 'string' || typeof rawSessionId === 'number'
+        ? String(rawSessionId).trim().slice(0, 64) || 'default'
+        : 'default';
     const user = ctx.getAuthenticatedUser(req);
+    if (body.clear_context === true) {
+      contextStore.clearSession(user ? user.id : null, sessionId);
+    }
 
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -1436,10 +1834,17 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     };
 
     emit('status', { label: 'Checking offline marketplace intelligence...' });
-    const result = runOfflineTurn(message, user, allowOnlineFallback);
+    const result = runOfflineTurn(message, user, allowOnlineFallback, sessionId, body.history);
 
     emit('meta', {
       intent: result.intent,
+      session_id: result.session_id,
+      conversation_id: result.session_id,
+      reasoning_layer: result.reasoning_layer,
+      context_used: result.context_used,
+      references_resolved: result.references_resolved,
+      knowledge_source: result.knowledge_source,
+      local_llm_used: result.local_llm_used,
       language: result.language,
       rtl: result.rtl,
       language_tier: result.language_tier,
@@ -1480,7 +1885,13 @@ export function createOfflineAiRouter(ctx: OfflineAiContext): Router {
     if (result.promotions && result.promotions.length > 0) emit('promotions', { items: result.promotions });
     if (result.follow_ups.length > 0) emit('follow_ups', { items: result.follow_ups });
 
-    emit('done', { ok: result.ok, latency_ms: result.latency_ms, should_escalate: result.should_escalate });
+    emit('done', {
+      ok: result.ok,
+      session_id: result.session_id,
+      conversation_id: result.session_id,
+      latency_ms: result.latency_ms,
+      should_escalate: result.should_escalate,
+    });
     res.end();
   });
 

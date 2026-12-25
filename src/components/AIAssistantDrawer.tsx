@@ -576,7 +576,7 @@ export const AIAssistantDrawer: React.FC = () => {
   const overlayNode = (
     <div
       ref={overlayRef}
-      className={`ai-fullscreen-overlay fixed inset-0 w-screen h-[100dvh] min-h-[100dvh] max-w-none max-h-none z-50 bg-[#eaf2ff] dark:bg-[#07182b] flex flex-col overflow-hidden ${
+      className={`ai-fullscreen-overlay fixed inset-0 w-full h-full min-h-0 max-w-none max-h-none z-50 bg-[#eaf2ff] dark:bg-[#07182b] flex flex-col overflow-hidden ${
         isExiting ? 'motion-overlay-exit pointer-events-none' : ''
       }`}
       aria-hidden={isExiting || !isAIAssistantOpen}
@@ -589,11 +589,13 @@ export const AIAssistantDrawer: React.FC = () => {
       ) : (
         <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full h-full bg-[#f3f7ff] dark:bg-[#07182b] text-neutral-900 dark:text-neutral-100">
           {/* Calm minimal header for Avatar, Voice & Studio modes */}
-          <header className={`h-[52px] px-3 sm:px-4 border-b flex items-center justify-between shrink-0 ${
-            activeTab === 'avatar'
-              ? 'border-white/10 bg-[#07182b] text-white'
-              : 'border-slate-200 dark:border-slate-800 bg-[#f3f7ff] dark:bg-[#0b1f3a]'
-          }`}>
+          <header
+            className={`h-[52px] px-3 sm:px-4 flex items-center justify-between shrink-0 ${
+              activeTab === 'avatar'
+                ? 'ai-brand-rule bg-[#f3f7ff]/80 dark:bg-[#07182b]/75 backdrop-blur-xl text-[#0b1f3a] dark:text-sky-100'
+                : 'border-b border-slate-200 dark:border-slate-800 bg-[#f3f7ff] dark:bg-[#0b1f3a]'
+            }`}
+          >
             <div className="flex items-center gap-2 min-w-0">
               <button
                 type="button"
@@ -601,19 +603,25 @@ export const AIAssistantDrawer: React.FC = () => {
                   if (activeTab === 'voice' && isLiveActive) stopLiveSession();
                   setActiveTab('chat');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60 ${
                   activeTab === 'avatar'
-                    ? 'text-sky-100 hover:bg-white/10'
+                    ? 'text-[#0b1f3a] dark:text-sky-100 hover:bg-[#1769ff]/10 dark:hover:bg-white/[0.08]'
                     : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                 }`}
               >
-                <ArrowLeft className="w-4 h-4" />
+                <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>{t('Back to chat', 'চ্যাটে ফিরুন')}</span>
               </button>
-              <span className="text-sm font-semibold truncate">
-                {activeTab === 'avatar'
-                  ? t('AI Avatar', 'AI Avatar')
-                  : activeTab === 'voice'
+              {activeTab === 'avatar' ? (
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-slate-300 dark:text-sky-200/25 select-none" aria-hidden="true">·</span>
+                  <span className="text-sm sm:text-[15px] font-semibold tracking-tight bg-gradient-to-r from-[#0b1f3a] via-[#1769ff] to-[#f85606] dark:from-white dark:via-[#6ba6ff] dark:to-[#ffb340] bg-clip-text text-transparent truncate">
+                    {t('NexHaat AI Avatar', 'NexHaat AI Avatar')}
+                  </span>
+                </div>
+              ) : (
+                <span className="text-sm font-semibold truncate">
+                  {activeTab === 'voice'
                     ? t('Voice Chat', 'ভয়েস চ্যাট')
                     : activeTab === 'transcribe'
                       ? 'Transcribe Audio'
@@ -622,7 +630,8 @@ export const AIAssistantDrawer: React.FC = () => {
                         : activeTab === 'music'
                           ? 'Music Studio'
                           : 'Bioscience Lab'}
-              </span>
+                </span>
+              )}
             </div>
 
             <button
@@ -632,9 +641,9 @@ export const AIAssistantDrawer: React.FC = () => {
                 setIsAIAssistantOpen(false);
               }}
               aria-label="Close AI assistant"
-              className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+              className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4d91ff]/60 ${
                 activeTab === 'avatar'
-                  ? 'text-sky-200/80 hover:text-white hover:bg-white/10'
+                  ? 'text-[#53657c] dark:text-sky-200/80 hover:text-[#0b1f3a] dark:hover:text-white hover:bg-[#1769ff]/10 dark:hover:bg-white/[0.1]'
                   : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800'
               }`}
             >
@@ -642,7 +651,7 @@ export const AIAssistantDrawer: React.FC = () => {
             </button>
           </header>
 
-          <div className="flex-1 flex flex-col min-h-0 w-full overflow-y-auto">
+          <div className={`flex-1 flex flex-col min-h-0 w-full ${activeTab === 'avatar' ? 'overflow-hidden' : 'overflow-y-auto'}`}>
 
           {/* TAB: Holographic AI Avatar */}
           {activeTab === 'avatar' && <AIAvatarPanel />}

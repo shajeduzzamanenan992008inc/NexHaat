@@ -20,10 +20,12 @@ export interface ServerEnvConfig {
   readonly corsOriginsRaw: string | undefined;
   readonly geminiApiKey: string | undefined;
   readonly hasGeminiApiKey: boolean;
+  readonly trustProxyHops: number;
 }
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_HOST = '0.0.0.0';
+const DEFAULT_TRUST_PROXY_HOPS = 1;
 
 function parseNodeEnv(raw?: string): ServerNodeEnv {
   const normalized = raw?.trim().toLowerCase();
@@ -56,6 +58,19 @@ function parseOptionalSecret(raw?: string): string | undefined {
   return trimmed && trimmed.length > 0 ? trimmed : undefined;
 }
 
+function parseTrustProxy(raw?: string): number {
+  const trimmed = raw?.trim();
+  if (!trimmed) return DEFAULT_TRUST_PROXY_HOPS;
+  if (!/^\d+$/.test(trimmed)) {
+    throw new Error('EXPRESS_TRUST_PROXY must be a non-negative integer hop count.');
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (parsed < 0 || parsed > 5) {
+    throw new Error('EXPRESS_TRUST_PROXY must be between 0 and 5.');
+  }
+  return parsed;
+}
+
 /**
  * Parse and validate runtime configuration from an environment mapping.
  * Accepts an explicit record so unit tests never mutate global `process.env`.
@@ -66,6 +81,7 @@ export function loadServerEnv(env: Record<string, string | undefined> = process.
   const port = parsePort(env.PORT);
   const corsOriginsRaw = parseOptionalSecret(env.EXPRESS_CORS_ORIGINS);
   const geminiApiKey = parseOptionalSecret(env.GEMINI_API_KEY);
+  const trustProxyHops = parseTrustProxy(env.EXPRESS_TRUST_PROXY);
 
   return Object.freeze({
     nodeEnv,
@@ -76,6 +92,7 @@ export function loadServerEnv(env: Record<string, string | undefined> = process.
     corsOriginsRaw,
     geminiApiKey,
     hasGeminiApiKey: geminiApiKey !== undefined,
+    trustProxyHops,
   });
 }
 

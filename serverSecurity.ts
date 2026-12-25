@@ -1,5 +1,7 @@
+import { isIP } from 'node:net';
 import cors from 'cors';
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 
 const DEVELOPMENT_ORIGINS = [
   'http://localhost:3000',
@@ -52,6 +54,67 @@ export function createCorsMiddleware(allowedOrigins: ReadonlySet<string>): Reque
   });
 }
 
+function normalizeForwardedForValue(rawValue: string): string | undefined {
+  let candidate = rawValue.trim();
+  if (candidate.startsWith('"') && candidate.endsWith('"')) {
+    candidate = candidate.slice(1, -1).trim();
+  }
+  if (candidate.startsWith('[')) {
+    const endBracket = candidate.indexOf(']');
+    if (endBracket === -1) return undefined;
+    candidate = candidate.slice(1, endBracket);
+  } else if (/^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(candidate)) {
+    candidate = candidate.slice(0, candidate.lastIndexOf(':'));
+  }
+  return isIP(candidate) ? candidate : undefined;
+}
+
+/**
+ * Extracts a client IP from an RFC 7239 `Forwarded` header using a bounded
+ * right-to-left hop count so untrusted clients cannot spoof left-most entries.
+ */
+export function extractForwardedClientIp(
+  header: string | undefined,
+  trustProxyHops: number,
+): string | undefined {
+  if (!header || !Number.isInteger(trustProxyHops) || trustProxyHops <= 0) {
+    return undefined;
+  }
+  const forEntries: string[] = [];
+  for (const part of header.split(',')) {
+    for (const pair of part.split(';')) {
+      const trimmed = pair.trim();
+      if (/^for=/i.test(trimmed)) {
+        const ip = normalizeForwardedForValue(trimmed.slice(4));
+        if (ip) forEntries.push(ip);
+      }
+    }
+  }
+  if (forEntries.length === 0) return undefined;
+  const targetIndex = Math.max(0, forEntries.length - trustProxyHops);
+  return forEntries[targetIndex];
+}
+
+export function resolveRateLimitKey(request: Request): string {
+  const trustProxySetting = request.app?.get('trust proxy');
+  const trustProxyHops =
+    typeof trustProxySetting === 'number' && Number.isInteger(trustProxySetting) && trustProxySetting > 0
+      ? trustProxySetting
+      : 0;
+  const forwardedHeader =
+    typeof request.headers.forwarded === 'string' ? request.headers.forwarded : undefined;
+  const remoteAddress = request.socket?.remoteAddress;
+  const candidateIp =
+    (trustProxyHops > 0 && forwardedHeader && (!request.ip || request.ip === remoteAddress)
+      ? extractForwardedClientIp(forwardedHeader, trustProxyHops)
+      : undefined) ||
+    request.ip ||
+    remoteAddress;
+
+  if (!candidateIp) return 'unknown';
+  return isIP(candidateIp) ? ipKeyGenerator(candidateIp, 56) : candidateIp;
+}
+
 export function createRateLimit(maxRequests: number, windowMs: number): RequestHandler {
   const buckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -61,7 +124,7 @@ export function createRateLimit(maxRequests: number, windowMs: number): RequestH
       if (bucket.resetAt <= now) buckets.delete(key);
     }
 
-    const key = request.ip || request.socket.remoteAddress || 'unknown';
+    const key = resolveRateLimitKey(request);
     let bucket = buckets.get(key);
     if (!bucket || bucket.resetAt <= now) {
       bucket = { count: 0, resetAt: now + windowMs };

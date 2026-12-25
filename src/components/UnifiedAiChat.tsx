@@ -284,6 +284,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
 
   const abortRef = useRef<AbortController | null>(null);
   const phaseTimerRef = useRef<number | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -381,8 +382,9 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
   const hasMessages = Boolean(activeConversation && activeConversation.messages.length > 0);
 
   useEffect(() => {
-    if (hasMessages) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+    const el = messagesContainerRef.current;
+    if (hasMessages && el) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [activeConversation?.messages.length, streamStatus, hasMessages]);
 
@@ -861,12 +863,20 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
       const shouldTryServerFirst = capabilities.flaskAvailable && (hybridRoute.databaseFirst || (!route.useSearchGrounding && !route.useMapsGrounding));
       let handledByFlask = false;
       let serverEscalate = false;
+      let serverHasContent = false;
+      let streamedText = '';
       if (shouldTryServerFirst) {
+        const recentHistory = windowMessages(activeConversation.messages, 8)
+          .filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content.trim().length > 0)
+          .map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
         setStreamPhase(initialPhase);
         handledByFlask = await streamFlaskAiChat(
           {
             message: rawText,
             conversationId: activeConversation.serverId ?? undefined,
+            sessionId: convId,
+            history: recentHistory,
+            allowOnlineFallback: true,
             saveHistory: saveHistoryOptIn && capabilities.authenticated,
             useMemory: useMemoryOptIn && capabilities.authenticated,
           },
@@ -880,8 +890,9 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
               if (meta.should_escalate) {
                 serverEscalate = true;
               }
-              if (meta.conversation_id) {
-                patchConversation(convId, (c) => ({ ...c, serverId: meta.conversation_id }));
+              if (typeof meta.conversation_id === 'number') {
+                const numericId = meta.conversation_id;
+                patchConversation(convId, (c) => ({ ...c, serverId: numericId }));
               }
               updateAssistant((m) => ({
                 ...m,
@@ -913,10 +924,21 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
                 }));
               },
               onDelta: (chunk) => {
+                if (!chunk) return;
                 clearPhaseTimer();
+                // Guard against duplicated cumulative SSE payloads if a proxy replays full text.
+                if (streamedText && chunk.length >= streamedText.length && chunk.startsWith(streamedText)) {
+                  streamedText = chunk;
+                } else {
+                  streamedText += chunk;
+                }
+                if (streamedText.trim().length > 0) {
+                  serverHasContent = true;
+                }
+                const nextText = streamedText;
                 setStreamPhase('responding');
                 setStreamStatus(t('Responding...', 'উত্তর লিখছি...'));
-                updateAssistant((m) => ({ ...m, content: m.content + chunk }));
+                updateAssistant((m) => ({ ...m, content: nextText }));
               },
               onProducts: (items) => {
                 setStreamPhase((cur) => (cur === 'responding' ? 'responding' : 'finding'));
@@ -1037,7 +1059,12 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
         }
       }
 
-      // 4) Zero-credit local offline AI / preview catalog fallback when Flask DB isn't reachable
+      // 4) Zero-credit local offline AI / preview catalog fallback when Flask/Express DB isn't reachable
+      //    Never overwrite a valid non-empty backend answer that already streamed in.
+      if (handledByFlask && serverHasContent) {
+        updateAssistant((m) => ({ ...m, streaming: false }));
+        return;
+      }
       const local = runLocalCatalogFallback(rawText);
       const localSource = 'answerSource' in local && local.answerSource ? local.answerSource : 'local_preview';
       const localLang = 'language' in local && local.language ? local.language : detectedLang.code;
@@ -1818,7 +1845,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
       )}
 
       {/* Main Open Canvas */}
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 h-full">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0 min-h-0 h-full overflow-hidden">
         {/* Minimal 52px Frosted Top Bar */}
         <header className={`ai-brand-rule ${isStreaming ? 'ai-brand-rule-active' : ''} h-[52px] px-3 sm:px-4 flex items-center justify-between shrink-0 bg-white/45 dark:bg-[#07182b]/50 backdrop-blur-xl`}>
           <div className="flex items-center gap-1">
@@ -1872,7 +1899,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
 
         {/* Centered Empty State vs Conversation Stream */}
         {!hasMessages ? (
-          <div className="relative flex-1 flex flex-col items-center justify-center px-4 pb-16 overflow-hidden">
+          <div className="relative flex-1 min-h-0 flex flex-col items-center justify-center px-4 pb-6 sm:pb-8 overflow-y-auto">
             <div className="ai-micro-grid pointer-events-none absolute inset-0" aria-hidden="true" />
             <div className="relative w-full max-w-4xl xl:max-w-5xl space-y-7 text-center ai-msg-enter">
               <div className="space-y-4">
@@ -1893,7 +1920,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-7">
+            <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-6 py-4 space-y-6">
               {activeConversation.messages.map((msg, idx) => {
                 const isUser = msg.role === 'user';
                 return (
@@ -2444,7 +2471,7 @@ export const UnifiedAiChat: React.FC<UnifiedAiChatProps> = ({
             </div>
 
             {/* Bottom docked floating composer */}
-            <div className="px-4 pb-4 pt-2 shrink-0">
+            <div className="px-3 sm:px-4 pb-2.5 pt-1.5 shrink-0">
               {composerPill}
             </div>
           </>

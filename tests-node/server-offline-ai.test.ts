@@ -348,4 +348,74 @@ describe('Express Offline AI API (/api/v1/ai)', () => {
       await new Promise<void>((resolve) => mockFlask.close(() => resolve()));
     }
   });
+
+  it('handles multi-turn scenario A-F, BN/Banglish knowledge, memory recall, and repetitive fallback prevention', async () => {
+    const srv = await startTestApp({
+      user: { id: 10, email: 'alice@example.com', role: 'customer' },
+    });
+    try {
+      const ask = async (message: string, sessionId = 'scenario_af', extra?: Record<string, unknown>) => {
+        const res = await fetch(`${srv.baseUrl}/api/v1/ai/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, session_id: sessionId, ...(extra ?? {}) }),
+        });
+        assert.equal(res.status, 200);
+        return (await res.json()).data;
+      };
+
+      const a = await ask('What is Bangladesh?');
+      assert.equal(a.handled_offline, true);
+      assert.equal(a.reasoning_layer, 'local_reference_rag');
+      assert.ok(a.answer.includes('Dhaka'));
+
+      const b = await ask('What is artificial intelligence?');
+      assert.equal(b.reasoning_layer, 'local_reference_rag');
+      assert.notEqual(a.answer, b.answer);
+
+      const c = await ask('Why is the sky blue?');
+      assert.equal(c.reasoning_layer, 'local_reference_rag');
+      assert.ok(c.answer.toLowerCase().includes('scatter'));
+      assert.equal(new Set([a.answer, b.answer, c.answer]).size, 3);
+
+      const d = await ask('Find rice under 350 taka.');
+      assert.equal(d.intent, 'product_search');
+      assert.ok(d.products.length > 0);
+      assert.ok(d.products.every((p: { price: string }) => Number(p.price) <= 350));
+
+      const e = await ask('Which shop sells it?');
+      assert.equal(e.intent, 'shop_query');
+      assert.equal(e.context_used, true);
+      assert.equal(e.shops[0].store_name, 'Dhaka Fresh & Agro Haat');
+
+      const f = await ask('Show cheaper alternatives.');
+      assert.equal(f.context_used, true);
+      assert.ok(f.products.length > 0);
+
+      // Memory recall & explain more
+      const recall = await ask('What did I ask earlier?');
+      assert.equal(recall.context_used, true);
+      assert.ok(recall.answer.toLowerCase().includes('bangladesh'));
+
+      // Bangla knowledge reply uses Bengali script
+      const bnGk = await ask('বাংলাদেশ কী?', 'bn_ctx');
+      assert.equal(bnGk.handled_offline, true);
+      assert.ok(/[\u0980-\u09ff]/.test(bnGk.answer));
+
+      // Repetitive unknown prompts produce distinct honest limitation responses
+      const u1 = await ask('Explain quantum chromodynamics gluon lattice', 'rep_test');
+      const u2 = await ask('Explain medieval feudal manor taxation law', 'rep_test');
+      const u3 = await ask('Explain cretaceous sauropod femur histology', 'rep_test');
+      assert.equal(new Set([u1.answer, u2.answer, u3.answer]).size, 3);
+
+      // Clear context endpoint removes stored session state
+      const del = await fetch(`${srv.baseUrl}/api/v1/ai/context?session_id=scenario_af`, { method: 'DELETE' });
+      assert.equal(del.status, 200);
+      const afterClear = await ask('Which shop sells it?', 'scenario_af');
+      assert.equal(afterClear.context_used, false);
+    } finally {
+      await srv.close();
+    }
+  });
 });
+

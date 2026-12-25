@@ -12,6 +12,7 @@ test('loadServerEnv provides safe defaults without requiring secrets', () => {
   assert.equal(cfg.corsOriginsRaw, undefined);
   assert.equal(cfg.geminiApiKey, undefined);
   assert.equal(cfg.hasGeminiApiKey, false);
+  assert.equal(cfg.trustProxyHops, 1);
 });
 
 test('loadServerEnv validates production mode, trimming, and port bounds', () => {
@@ -31,6 +32,10 @@ test('loadServerEnv validates production mode, trimming, and port bounds', () =>
   assert.throws(() => loadServerEnv({ PORT: '0' }), /PORT/);
   assert.throws(() => loadServerEnv({ PORT: '99999' }), /PORT/);
   assert.throws(() => loadServerEnv({ HOST: 'bad host/name' }), /HOST/);
+  assert.equal(loadServerEnv({ EXPRESS_TRUST_PROXY: '0' }).trustProxyHops, 0);
+  assert.equal(loadServerEnv({ EXPRESS_TRUST_PROXY: '2' }).trustProxyHops, 2);
+  assert.throws(() => loadServerEnv({ EXPRESS_TRUST_PROXY: 'true' }), /EXPRESS_TRUST_PROXY/);
+  assert.throws(() => loadServerEnv({ EXPRESS_TRUST_PROXY: '9' }), /EXPRESS_TRUST_PROXY/);
 });
 
 test('auditServerEnv reports missing variable names without exposing values', () => {

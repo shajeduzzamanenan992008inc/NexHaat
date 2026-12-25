@@ -34,3 +34,15 @@
 - No large models downloaded automatically; no mandatory paid AI provider added.
 - Flask/PostgreSQL remains documented as authoritative for production marketplace records; Express runtime is honestly labeled as local in-memory store.
 - Existing 5 studio tabs, Telegram integration files, and UI layout preserved.
+
+---
+
+## Addendum (2026-12-25) — Offline AI Intelligence Reconstruction
+
+1. **Curated Bilingual Reference Corpus & Retrieval:** Added `app/ai/offline/knowledge_base.py` (`REFERENCE_DOCUMENTS`) and `OFFLINE_REFERENCE_DOCS` in `serverOfflineIntelligence.ts`, distinctly tagged `source_type="local_reference"` (separate from `verified_policy`), with phrase-weighted + word-boundary short-acronym (`ai`, `ml`, `uk`) scoring.
+2. **Upgraded NLU & Security:** Added structured additive fields on `OfflineNLUResult`, conversational/analytical/knowledge/clarification/memory-recall intents, word-boundary ASCII matching (fixing `boil`/`oil` and `shopping`/`shop`), pronoun/ordinal/cheaper reference detection, and hardened injection detection (`developer secrets`, `database url`).
+3. **Structured Session Memory & Four-Layer Reasoning:** Added `SessionState`, `AnswerQualityValidator`, `ConversationContextEngine.clear_session()`, and optional `local_llm_callable` hook in `app/ai/offline/orchestrator.py`; mirrored via `OfflineContextStore`, `validateAnswerQuality()`, and `DELETE /api/v1/ai/context` in Express. Fixed the `no_cheaper` price-pairing bug and ordinal precedence inside `explain_more`.
+4. **Frontend Stream & Context Hardening:** Updated `src/lib/unifiedAiApi.ts` and `src/components/UnifiedAiChat.tsx` to pass stable `session_id`, bounded recent `history` (max 8 turns), and `allow_online_fallback`, guard numeric `serverId`, prevent cumulative SSE chunk duplication, and preserve streamed backend answers (`serverHasContent`).
+5. **Evaluation & Regression Suites:** Added `tests/data/offline_ai_eval_dataset.json` (700 cases), `scripts/eval_offline_ai.py`, `tests/test_offline_ai_conversation.py`, and multi-turn scenario A–F tests in `tests-node/server-offline-ai.test.ts`.
+6. **New Architecture & Evaluation Docs:** See `OFFLINE_CONVERSATION_INTELLIGENCE.md`, `OFFLINE_CONTEXT_MEMORY_ARCHITECTURE.md`, `OFFLINE_REASONING_ENGINE.md`, `OFFLINE_AI_ANSWER_QUALITY_REPORT.md`, `OFFLINE_AI_CONVERSATION_EVALUATION.md`, and `OFFLINE_AI_REPETITIVE_RESPONSE_REGRESSION.md`.
+

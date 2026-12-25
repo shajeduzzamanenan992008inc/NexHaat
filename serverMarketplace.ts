@@ -1,6 +1,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { rateLimit } from 'express-rate-limit';
+import { resolveRateLimitKey } from './serverSecurity.ts';
 import {
   INITIAL_CATEGORIES,
   INITIAL_PRODUCTS,
@@ -597,6 +598,7 @@ export function createMarketplaceRouter(): Router {
   const loginRateLimit = rateLimit({
     windowMs: 60_000,
     limit: 10,
+    keyGenerator: resolveRateLimitKey,
     message: { error: 'Request limit reached. Please try again later.' },
   });
   router.post('/auth/login', loginRateLimit, (req: Request, res: Response) => {

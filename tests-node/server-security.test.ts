@@ -2,12 +2,15 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
+import { rateLimit } from 'express-rate-limit';
 import {
   createConcurrencyLimit,
   createCorsMiddleware,
   createRateLimit,
+  extractForwardedClientIp,
   getAllowedOrigins,
   requireJsonObject,
+  resolveRateLimitKey,
   safeErrorName,
   safeJsonErrorHandler,
   sendSafeError,
@@ -253,3 +256,52 @@ test('visual search keeps provider failures safe for the client', async () => {
     console.error = originalError;
   }
 });
+
+test('extractForwardedClientIp and express-rate-limit handle X-Forwarded-For and Forwarded headers safely', async () => {
+  assert.equal(
+    extractForwardedClientIp('for=203.0.113.10, for=198.51.100.7;proto=https', 1),
+    '198.51.100.7',
+  );
+  assert.equal(
+    extractForwardedClientIp('for="[2001:db8:cafe::17]:4711"', 1),
+    '2001:db8:cafe::17',
+  );
+  assert.equal(extractForwardedClientIp('for=198.51.100.7', 0), undefined);
+  assert.equal(extractForwardedClientIp('for=not-an-ip;proto=https', 1), undefined);
+
+  const proxyApp = express();
+  proxyApp.set('trust proxy', 1);
+  proxyApp.get(
+    '/rl',
+    rateLimit({
+      windowMs: 60_000,
+      limit: 5,
+      keyGenerator: resolveRateLimitKey,
+    }),
+    (_req, res) => {
+      res.json({ ok: true });
+    },
+  );
+
+  const logged: string[] = [];
+  const originalError = console.error;
+  console.error = (...values: unknown[]) => logged.push(values.join(' '));
+  const proxyServer = proxyApp.listen(0, '127.0.0.1');
+  await new Promise<void>((resolve) => proxyServer.once('listening', () => resolve()));
+  try {
+    const port = (proxyServer.address() as AddressInfo).port;
+    const response = await fetch(`http://127.0.0.1:${port}/rl`, {
+      headers: {
+        'X-Forwarded-For': '198.51.100.7',
+        Forwarded: 'for=198.51.100.7;proto=https',
+      },
+    });
+    assert.equal(response.status, 200);
+    assert.equal(logged.join('\n').includes('ValidationError'), false);
+    assert.equal(logged.join('\n').includes('ERR_ERL_'), false);
+  } finally {
+    console.error = originalError;
+    await new Promise<void>((resolve) => proxyServer.close(() => resolve()));
+  }
+});
+
