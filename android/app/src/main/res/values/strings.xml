@@ -30,7 +30,7 @@
     <string name="shop_now">Shop now</string>
     <string name="featured_products">Featured products</string>
     <string name="see_all">See all</string>
-    <string name="banner_placeholder_icon">✦</string>
+    <string name="banner_placeholder_icon" translatable="false">✦</string>
     <string name="discover_nexhaat">Discover NexHaat</string>
     <string name="explore_products_and_categories">Explore products and categories.</string>
     <string name="banners_empty">No promotional banners available</string>

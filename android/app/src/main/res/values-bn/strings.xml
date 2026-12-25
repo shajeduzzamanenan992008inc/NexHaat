@@ -208,4 +208,17 @@
     <string name="global_air_cargo_desc">ডিএইচএল ও ফেডেক্স এর মাধ্যমে সার্টিফাইড আন্তর্জাতিক হোম ডেলিভারি।</string>
     <string name="multi_currency_hub">মাল্টি-কারেন্সি ও গ্লোবাল এক্সচেঞ্জ</string>
     <string name="cold_chain_iot">কোল্ড-চেইন আইওটি সুরক্ষিত</string>
+
+    <string name="discover_nexhaat">নেক্সহাট আবিষ্কার করুন</string>
+    <string name="explore_products_and_categories">পণ্য ও বিভাগসমূহ অন্বেষণ করুন।</string>
+    <string name="banners_empty">কোনো প্রচারমূলক ব্যানার উপলব্ধ নেই</string>
+    <string name="biometric_toggle_label">আঙুলের ছাপ ও মুখ আনলক</string>
+    <string name="biometric_toggle_desc">অ্যাপে নিরাপদে সাইন ইন করতে আঙুলের ছাপ বা মুখ শনাক্তকরণ ব্যবহার করুন।</string>
+    <string name="biometric_prompt_confirm_title">আঙুলের ছাপ / মুখ নিশ্চিত করুন</string>
+    <string name="biometric_prompt_confirm_subtitle">সাইন-ইন সক্রিয় করতে আপনার বায়োমেট্রিক পরিচয় যাচাই করুন</string>
+    <string name="biometric_prompt_confirm_desc">নেক্সহাটের জন্য বায়োমেট্রিক সাইন-ইন সক্রিয় করতে আঙুলের ছাপ সেন্সর স্পর্শ করুন বা ক্যামেরায় তাকান।</string>
+    <string name="biometric_enabled_success">এই অ্যাকাউন্টে এই ডিভাইসে বায়োমেট্রিক আনলক (আঙুলের ছাপ / মুখ) সক্রিয় করা হয়েছে।</string>
+    <string name="biometric_disabled_success">বায়োমেট্রিক আনলক নিষ্ক্রিয় করা হয়েছে।</string>
+    <string name="biometric_test_button">আঙুলের ছাপ / মুখ আনলক পরীক্ষা করুন</string>
+
 </resources>
