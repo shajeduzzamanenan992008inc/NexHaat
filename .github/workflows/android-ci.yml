@@ -249,6 +249,12 @@ jobs:
         timeout-minutes: 15
         run: ./gradlew :app:lintDebug --no-daemon --max-workers=1 --console=plain --stacktrace
 
+      - name: Print Android lint report
+        if: always()
+        run: |
+          echo "=== LINT REPORT ==="
+          cat app/build/reports/lint-results-debug.xml 2>/dev/null || true
+
       - name: Assemble Debug APK
         timeout-minutes: 15
         run: ./gradlew :app:assembleDebug --no-daemon --max-workers=1 --console=plain --stacktrace
