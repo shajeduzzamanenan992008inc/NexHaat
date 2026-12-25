@@ -159,10 +159,12 @@ def main(argv: list[str] | None = None) -> int:
     print(f"git_history_scan={git_history_status}")
     print(f"allowlisted_hits={len(allowlisted)}")
     # codeql[py/clear-text-logging-sensitive-data]
+    # lgtm[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no, reason in allowlisted:
         print(f"  ALLOWLISTED [{pattern_id}] {rel_posix}:{line_no} (REDACTED) — {reason}")
     print(f"confirmed_findings={len(findings)}")
     # codeql[py/clear-text-logging-sensitive-data]
+    # lgtm[py/clear-text-logging-sensitive-data]
     for pattern_id, rel_posix, line_no in findings:
         print(f"  FINDING [{pattern_id}] {rel_posix}:{line_no} (REDACTED)")
 
