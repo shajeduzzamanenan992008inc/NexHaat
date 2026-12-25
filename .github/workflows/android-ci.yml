@@ -169,7 +169,7 @@ jobs:
 
   # ── 3. Android: unit tests, lint, debug APK, R8 release verification ───────────────────────
   android:
-    name: Android Unit Tests, Lint, Debug APK & R8 Release Verification
+    name: Android Unit Tests, Lint, Debug APK & Release Compilation
     runs-on: ubuntu-26.04
     timeout-minutes: 40
     defaults:
@@ -253,9 +253,11 @@ jobs:
         timeout-minutes: 15
         run: ./gradlew :app:assembleDebug --no-daemon --max-workers=1 --console=plain --stacktrace
 
-      - name: Verify Release Java Compilation & R8 Shrinking (Unsigned)
+      # Release R8/minification stays disabled in app/build.gradle.kts until verified
+      # ProGuard keep rules and release smoke testing are available (KNOWN_ISSUES AND-002).
+      - name: Verify Release Java Compilation (Unsigned, R8 Disabled)
         timeout-minutes: 15
-        run: ./gradlew :app:compileReleaseJavaWithJavac :app:minifyReleaseWithR8 --no-daemon --max-workers=1 --console=plain --stacktrace
+        run: ./gradlew :app:compileReleaseJavaWithJavac --no-daemon --max-workers=1 --console=plain --stacktrace
 
       - name: Verify Debug APK Signature, Certificate Binding & Secret Absence
         env:
@@ -263,7 +265,6 @@ jobs:
         run: |
           ../scripts/verify-release-signing.sh \
             --apk app/build/outputs/apk/debug/app-debug.apk \
-            --mapping app/build/outputs/mapping/release/mapping.txt \
             --keystore debug.keystore \
             --alias androiddebugkey \
             --allow-debug
@@ -366,7 +367,6 @@ jobs:
           out("| --- | ---: | --- |")
           for label, path in (
               ("Debug APK", "app/build/outputs/apk/debug/app-debug.apk"),
-              ("R8 mapping (release)", "app/build/outputs/mapping/release/mapping.txt"),
           ):
               if os.path.exists(path):
                   out(f"| {label} | {os.path.getsize(path) / 1048576:.2f} MiB | `{sha256(path)}` |")
@@ -375,7 +375,7 @@ jobs:
           summary.close()
           PY
 
-      - name: Upload Test, Lint & Mapping Reports
+      - name: Upload Test, Lint & APK Reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -384,7 +384,6 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
             app/build/reports/lint-results-debug.*
-            app/build/outputs/mapping/release/mapping.txt
             app/build/outputs/apk/debug/app-debug.apk
             release-checksums.sha256
           retention-days: 14
