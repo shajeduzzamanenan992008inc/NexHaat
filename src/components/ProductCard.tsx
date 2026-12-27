@@ -71,7 +71,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
       style={tiltStyle}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
-      className="marketplace-product-card group relative flex flex-col rounded-2xl bg-white border border-border/70 p-3.5 shadow-card hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 overflow-hidden card-3d-tilt spotlight-card"
+      className="marketplace-product-card group relative flex flex-col rounded-2xl bg-white dark:bg-[#0b1030] border border-border/80 dark:border-[#232f66] p-3.5 shadow-card hover:shadow-elevated transition-all duration-300 hover:-translate-y-1 overflow-hidden card-3d-tilt spotlight-card"
     >
       {/* Badges & Wishlist Header */}
       <div className="absolute top-5 left-5 right-5 z-10 flex items-start justify-between pointer-events-none">
@@ -96,8 +96,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
           )}
 
           {product.is_digital && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600 text-white shadow-xs pointer-events-auto animate-pulse-soft">
-              ⚡ {t('Digital listing', 'ডিজিটাল পণ্য', 'منتج رقمي', 'डिजिटल सूची')}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#5b3fe0] text-white shadow-xs pointer-events-auto">
+              {t('Digital listing', 'ডিজিটাল পণ্য', 'منتج رقمي', 'डिजिटल सूची')}
             </span>
           )}
 
@@ -153,12 +153,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         type="button"
         onClick={() => navigateToProduct(product.slug)}
         aria-label={`${t('View product', 'পণ্য দেখুন')}: ${language === 'bn' && product.name_bn ? product.name_bn : product.name}`}
-        className="relative mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50 text-left"
+        className="relative mb-3 flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-slate-50 dark:bg-[#121a45] text-left"
       >
         {product.image ? (
           <img
             src={product.image}
             alt=""
+            referrerPolicy="no-referrer"
             className="w-full h-full object-cover object-center group-hover:scale-105 motion-image-zoom"
             loading="lazy"
           />
@@ -212,19 +213,19 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         )}
 
         {/* Price & Action */}
-        <div className="mt-auto pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-2 border-t border-slate-100 dark:border-[#1f2b60] flex items-center justify-between gap-2">
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-bold text-base text-ink sm:text-lg">
+              <span className="font-bold tabular-nums text-base text-ink dark:text-[#eaf2ff] sm:text-lg">
                 {formatPrice(currentPrice)}
               </span>
               {product.discount_price && (
-                <span className="text-xs text-slate-400 line-through">
+                <span className="text-xs tabular-nums text-slate-400 dark:text-[#7e93c4] line-through">
                   {formatPrice(product.price)}
                 </span>
               )}
             </div>
-            <span className="text-[10px] text-slate-400 block -mt-0.5">
+            <span className="text-[10px] text-slate-500 dark:text-[#9cb0dc] block -mt-0.5">
               {language === 'bn' && product.unit_bn ? product.unit_bn : product.unit}
             </span>
           </div>

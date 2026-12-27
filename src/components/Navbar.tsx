@@ -718,7 +718,7 @@ export const Navbar: React.FC = () => {
       {/* Main Bar */}
       <div className="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
         <div className="flex items-center justify-between gap-2 sm:gap-4 lg:gap-6 min-w-0">
-          {/* Brand Logo with animated circle */}
+          {/* Brand Logo */}
           <div 
             onClick={() => {
               setCurrentView('home');
@@ -726,19 +726,18 @@ export const Navbar: React.FC = () => {
             }} 
             className="flex items-center gap-2.5 cursor-pointer shrink-0 select-none group"
           >
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-primary to-primary-hover p-1.5 shadow-md flex items-center justify-center transition-transform group-hover:scale-105">
-              <img src="/logo.svg" alt="NexHaat" className="w-full h-full object-contain" />
-            </div>
+            <img
+              src="/assets/brand/logo.svg"
+              alt="NexHaat"
+              className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-contain shadow-md ring-1 ring-primary/20 transition-transform group-hover:scale-105"
+            />
             <div>
-              <div className="flex items-center gap-1">
-                <span className="text-xl sm:text-2xl font-black tracking-tight text-ink dark:text-white">
-                  Nex<span className="text-primary">Haat</span>
-                </span>
-                <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full bg-accent-light text-accent">
-                  BD
+              <div className="flex items-center">
+                <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-ink dark:text-[#eaf2ff]">
+                  Nex<span className="bg-gradient-to-r from-[#0088B8] via-[#5B3FE0] to-[#D11A78] bg-clip-text text-transparent dark:from-[#19E3FF] dark:via-[#7B5CFF] dark:to-[#FF4FA3]">Haat</span>
                 </span>
               </div>
-              <p className="text-[10px] font-semibold text-muted -mt-1 hidden sm:block">
+              <p className="text-[10px] font-semibold text-muted dark:text-[#9cb0dc] -mt-0.5 hidden sm:block">
                 {t('Bangladesh’s local marketplace', 'বাংলাদেশের স্থানীয় মার্কেটপ্লেস')}
               </p>
             </div>

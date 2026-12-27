@@ -328,7 +328,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-slate-200 dark:border-slate-700/80" />
               </div>
-              <span className="relative bg-white dark:bg-[#0b1f3a] px-3 text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
+              <span className="relative bg-white dark:bg-[#0b1030] px-3 text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-[#9cb0dc] uppercase tracking-wider">
                 {t('or continue with email', 'অথবা ইমেইল দিয়ে চালিয়ে যান')}
               </span>
             </div>
@@ -513,7 +513,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-slate-200 dark:border-slate-700/80" />
               </div>
-              <span className="relative bg-white dark:bg-[#0b1f3a] px-3 text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider">
+              <span className="relative bg-white dark:bg-[#0b1030] px-3 text-[10px] sm:text-[11px] font-bold text-slate-400 dark:text-[#9cb0dc] uppercase tracking-wider">
                 {t('or register with email', 'অথবা ইমেইল দিয়ে রেজিস্টার করুন')}
               </span>
             </div>

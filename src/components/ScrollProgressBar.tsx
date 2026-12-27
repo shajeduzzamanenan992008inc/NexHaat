@@ -30,7 +30,7 @@ export const ScrollProgressBar: React.FC = () => {
       aria-valuemax={100}
     >
       <div
-        className="h-full bg-gradient-to-r from-primary via-[#4D91FF] to-[#A9CBFF] shadow-xs shadow-primary/30 transition-all duration-75 ease-out"
+        className="h-full bg-gradient-to-r from-[#19E3FF] via-[#7B5CFF] via-60% to-[#FFB020] shadow-xs shadow-[#7B5CFF]/30 transition-all duration-75 ease-out"
         style={{ width: `${scrollProgress * 100}%` }}
       />
     </div>

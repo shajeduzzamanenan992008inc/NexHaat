@@ -108,7 +108,7 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className="marketplace-app min-h-screen flex flex-col bg-page dark:bg-slate-950 transition-colors relative">
+    <div className="marketplace-app min-h-screen flex flex-col bg-page dark:bg-[#060818] transition-colors relative">
       {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
       <ScrollProgressBar />
       <Navbar />
@@ -137,7 +137,7 @@ const AppContent: React.FC = () => {
         </div>
       )}
       {isPreviewPortal && (
-        <div className="mx-auto mt-3 w-[calc(100%-2rem)] max-w-[1536px] rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 sm:text-sm" role="note">
+        <div className="mx-auto mt-3 w-[calc(100%-2rem)] max-w-[1536px] rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/30 dark:text-amber-200 sm:text-sm" role="note">
           {t(
             'This React workspace is a local preview. Marketplace identity, permissions, and operations remain in Flask.',
             'এই React workspace স্থানীয় প্রিভিউ। মার্কেটপ্লেস পরিচয়, অনুমতি ও কার্যক্রম Flask-এ থাকে।'
@@ -156,8 +156,9 @@ const AppContent: React.FC = () => {
       <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 xl:px-8 pt-6 sm:pt-8">
         <Suspense
           fallback={
-            <div className="neu-flat rounded-2xl p-8 text-center animate-pulse" role="status" aria-live="polite">
-              Loading NexHaat...
+            <div className="neu-flat flex flex-col items-center justify-center gap-3 rounded-2xl p-10 text-center" role="status" aria-live="polite">
+              <img src="/assets/brand/extras/loader.svg" alt="" className="h-12 w-12" />
+              <span className="text-sm font-semibold text-muted dark:text-[#9cb0dc]">Loading NexHaat...</span>
             </div>
           }
         >

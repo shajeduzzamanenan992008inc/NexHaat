@@ -162,14 +162,14 @@ export default defineConfig(async ({ mode, command }) => {
     plugins.push(
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['logo.svg', 'icon.svg', 'apple-touch-icon.png'],
+        includeAssets: ['favicon.svg', 'favicon.ico', 'logo.svg', 'apple-touch-icon.png', 'social-preview.png'],
         manifest: {
           id: '/',
           name: 'NexHaat Marketplace',
           short_name: 'NexHaat',
           description: "NexHaat is Bangladesh's premier hyper-local multivendor marketplace for fresh foods, groceries, electronics, and local products.",
-          theme_color: '#1769FF',
-          background_color: '#F3F4F6',
+          theme_color: '#060818',
+          background_color: '#060818',
           display: 'standalone',
           start_url: '/',
           scope: '/',
