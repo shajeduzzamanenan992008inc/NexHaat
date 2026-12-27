@@ -1,22 +1,63 @@
 <div align="center">
-  <img src="public/logo.svg" alt="NexHaat brand mark" width="112" height="112" />
-  <h1>NexHaat</h1>
-  <p><strong>A Bangladesh-first, multilingual, multi-vendor commerce platform.</strong></p>
-  <p>One marketplace foundation for customers, independent sellers, delivery riders, and marketplace operations.</p>
-  <p>
-    <a href="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml">
-      <img alt="CI workflow" src="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml/badge.svg?branch=main" />
-    </a>
-    <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white" />
-    <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white" />
-    <img alt="Flask" src="https://img.shields.io/badge/Backend-Flask-000000?logo=flask" />
-    <img alt="React" src="https://img.shields.io/badge/Web-React-61DAFB?logo=react&logoColor=20232A" />
-    <img alt="Android" src="https://img.shields.io/badge/Mobile-Android-3DDC84?logo=android&logoColor=white" />
-  </p>
-  <p><em>Repository documentation snapshot: <code>main</code> at <code>e1b8449</code> · 1 November 2026</em></p>
+
+<p><img src="assets/banner.svg" alt="NexHaat — animated modular marketplace platform banner" width="100%"></p>
+<p><img src="assets/typing.svg" alt="Modular marketplace, built to evolve." width="760"></p>
+<p><img src="assets/badges.svg" alt="NexHaat engineering and platform badges" width="100%"></p>
+<p>
+  <a href="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml"><img alt="CI workflow" src="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
+  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white">
+  <img alt="Backend Flask" src="https://img.shields.io/badge/Backend-Flask-000000?logo=flask">
+  <img alt="Web React" src="https://img.shields.io/badge/Web-React-61DAFB?logo=react&logoColor=20232A">
+  <img alt="Mobile Android" src="https://img.shields.io/badge/Mobile-Android-3DDC84?logo=android&logoColor=white">
+</p>
+<p><em>Bangladesh-first · Multi-vendor commerce · Modular Flask foundation · Multi-surface clients</em></p>
+<p><sub>README refreshed 27 December 2026. Source baseline: <code>main</code> at <code>c5f6da930ba703b47b5c626e8149aad1fe3b3224</code>.</sub></p>
 </div>
 
----
+<p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
+
+> [!IMPORTANT]
+> **Read implementation status before relying on a feature.** NexHaat contains a substantial Flask marketplace, a React client, a Kotlin/Jetpack Compose Android client, and an additional Express/Gemini service. These surfaces are not integrated to the same depth. Flask is the authoritative marketplace backend. Some React portals retain demo/local state, some React journeys are only partially connected, and Android covers a narrower API contract. A source file or screen is not proof of a completed end-to-end production journey.
+
+## Table of contents
+
+- [1. Project at a glance](#1-project-at-a-glance)
+- [2. Project goals and product principles](#2-project-goals-and-product-principles)
+- [3. Product and user roles](#3-product-and-user-roles)
+- [4. Visual identity and website imagery](#4-visual-identity-and-website-imagery)
+- [5. System architecture](#5-system-architecture)
+- [6. Runtime and trust boundaries](#6-runtime-and-trust-boundaries)
+- [7. End-to-end business workflows](#7-end-to-end-business-workflows)
+- [8. Feature inventory](#8-feature-inventory)
+- [9. Integration and completion matrix](#9-integration-and-completion-matrix)
+- [10. Technology stack](#10-technology-stack)
+- [11. Repository structure](#11-repository-structure)
+- [12. Local development prerequisites](#12-local-development-prerequisites)
+- [13. Run the Flask marketplace](#13-run-the-flask-marketplace)
+- [14. Run the React and Express application](#14-run-the-react-and-express-application)
+- [15. Build and run the Android application](#15-build-and-run-the-android-application)
+- [16. Configuration reference](#16-configuration-reference)
+- [17. Database model and migration workflow](#17-database-model-and-migration-workflow)
+- [18. REST API conventions](#18-rest-api-conventions)
+- [19. Authentication, authorization, and sessions](#19-authentication-authorization-and-sessions)
+- [20. AI architecture and provider configuration](#20-ai-architecture-and-provider-configuration)
+- [21. Telegram integrations](#21-telegram-integrations)
+- [22. Email, payments, media, and external services](#22-email-payments-media-and-external-services)
+- [23. Internationalization and localization](#23-internationalization-and-localization)
+- [24. Testing and quality engineering](#24-testing-and-quality-engineering)
+- [25. Continuous integration and repository automation](#25-continuous-integration-and-repository-automation)
+- [26. Production deployment](#26-production-deployment)
+- [27. Operations, observability, backup, and recovery](#27-operations-observability-backup-and-recovery)
+- [28. Security and privacy engineering](#28-security-and-privacy-engineering)
+- [29. Troubleshooting](#29-troubleshooting)
+- [30. Roadmap and release readiness](#30-roadmap-and-release-readiness)
+- [31. Contributing](#31-contributing)
+- [32. Documentation and ownership](#32-documentation-and-ownership)
+- [33. Licensing and reuse](#33-licensing-and-reuse)
+- [34. Glossary](#34-glossary)
+
+<p align="center"><img src="assets/divider-pulse.svg" alt="" width="100%"></p>
 
 > [!IMPORTANT]
 > **Read the implementation status before relying on a feature.** NexHaat contains a substantial Flask marketplace, a React client, a Kotlin/Jetpack Compose Android client, and an additional Express/Gemini service. These surfaces are not all integrated to the same depth. The Flask application is the authoritative marketplace backend. Some React portals retain demo/local state, some React journeys are only partially connected, and the Android client currently covers a narrower API contract. A source file or screen is not proof of a completed end-to-end production journey.
@@ -154,40 +195,46 @@ NexHaat uses role-specific workflows. The Flask session and server-side permissi
 
 # 4. Visual identity and website imagery
 
-## Brand asset
+<img src="assets/headers/about.svg" alt="About NexHaat" width="100%">
 
-The repository contains the NexHaat SVG brand mark at [`public/logo.svg`](public/logo.svg). The mark is included at the top of this README so the project page uses the repository's actual brand asset rather than an invented logo.
+## Brand identity
 
-The Flask server-rendered interface also references `app/static/logo.svg` and its own static stylesheet and templates. Keep the two client surfaces visually consistent when changing the brand; do not assume that updating one logo updates every runtime.
+The approved NexHaat visual identity is stored under the root `assets/` directory. The README uses the animated banner, typing line, badge strip, wordmark, section headers, and dividers from this asset pack. The SVG artwork is self-contained and uses the NexHaat deep-space palette: `#060818`, `#0B1030`, cyan `#19E3FF`, violet `#7B5CFF`, magenta `#FF4FA3`, amber `#FFB020`, and mint `#3DFFB0`.
+
+<p align="center"><img src="assets/logo-wordmark.svg" alt="NexHaat animated logo wordmark" width="420"></p>
+<p align="center"><img src="assets/features.svg" alt="NexHaat marketplace capability map" width="100%"></p>
+
+The uploaded `assets(5).zip` was compared with the `main` branch asset tree: all **54 files** match the existing tracked asset paths and Git blob hashes. The pack is already present in the repository; do not create a duplicate nested `assets/assets/` directory or upload a second copy.
+
+## Animated asset usage
+
+| Asset group | Files |
+|---|---|
+| Hero and logos | `assets/banner.svg`, `assets/banner.png`, `assets/logo.svg`, `assets/logo.png`, `assets/logo-wordmark.svg`, `assets/extras/logo-wordmark-light.svg`, `assets/extras/logo-wordmark.png` |
+| Brand badges and motion | `assets/badges.svg`, `assets/typing.svg`, `assets/divider.svg`, `assets/divider-pulse.svg`, `assets/footer.svg` |
+| Architecture and capability visuals | `assets/architecture.svg`, `assets/features.svg`, `assets/radar.svg`, `assets/surfaces.svg`, `assets/extras/roadmap.svg` |
+| Dividers and decorative effects | `assets/extras/bullet-pulse.svg`, `assets/extras/divider-circuit.svg`, `assets/extras/divider-hex.svg`, `assets/extras/divider-wave.svg`, `assets/extras/hex-grid-bg.svg`, `assets/extras/loader.svg` |
+| Main section headers | `assets/headers/contributing.svg`, `assets/headers/features.svg`, `assets/headers/how-it-works.svg`, `assets/headers/installation.svg`, `assets/headers/license.svg`, `assets/headers/roadmap.svg`, `assets/headers/security.svg`, `assets/headers/usage.svg` |
+| Additional section headers | `assets/extras/headers/about.svg`, `assets/extras/headers/architecture.svg`, `assets/extras/headers/tech-stack.svg` |
+| Animated feature icons | `assets/extras/icons/icon-evolve.svg`, `assets/extras/icons/icon-honest.svg`, `assets/extras/icons/icon-market.svg`, `assets/extras/icons/icon-measure.svg`, `assets/extras/icons/icon-modular.svg`, `assets/extras/icons/icon-surfaces.svg` |
+| Browser and app icons | `assets/favicon.svg`, `assets/favicon.ico`, `assets/favicon-16.png`, `assets/favicon-32.png`, `assets/favicon-48.png`, `assets/extras/favicon-maskable.svg`, `assets/apple-touch-icon.png`, `assets/icon-192.png`, `assets/icon-512.png`, `assets/site.webmanifest` |
+| Social preview and reference | `assets/social-preview.svg`, `assets/social-preview.png`, `assets/preview.html`, `assets/README-usage.md` |
 
 ## Website screenshots
 
-No verified browser screenshots of the current live website were located in the repository files inspected for this README. Therefore, this document does **not** present generated concept art as a real product screenshot.
+No verified browser screenshots of the current live website were located in the repository files inspected for this README. The `assets/banner.png` and `assets/social-preview.png` files are brand artwork, not screenshots of running commerce journeys.
 
-When genuine screenshots are captured from a running, approved development or staging environment, add them under a stable path such as `docs/assets/screenshots/` and document:
+When genuine screenshots are captured from an approved development or staging environment, add them under a stable path such as `docs/assets/screenshots/` and document the client, route, viewport/device, data type, source commit, and privacy redactions. Do not publish real customer names, phone numbers, addresses, OTPs, payment references, access tokens, or private production records.
 
-- which client they show (Flask/Jinja, React, or Android);
-- the route/screen and viewport/device size;
-- whether the data is synthetic/demo data or a staging dataset;
-- the commit or release that produced the screenshot;
-- any test-account or private information that must be blurred before publication.
+## Website icon integration notes
 
-Suggested gallery plan:
+The root asset pack includes favicon, touch icon, PWA icon, and manifest files. Flask and React have their own public/static serving configuration; use the correct deployment path for each client rather than assuming a README-relative URL is also a runtime asset URL.
 
-| Screenshot | Suggested capture | Status in inspected repository |
-|---|---|---|
-| Storefront | Desktop home page, light theme | Not verified/available in this snapshot |
-| Storefront | Mobile viewport and responsive navigation | Not verified/available in this snapshot |
-| Product detail | Product, variants, stock, and purchase actions | Not verified/available in this snapshot |
-| Customer | Cart and order history | Not verified/available in this snapshot |
-| Seller | Flask seller catalog and product moderation state | Not verified/available in this snapshot |
-| Rider | Assigned delivery workflow | Not verified/available in this snapshot |
-| Admin | Moderation and operations dashboard | Not verified/available in this snapshot |
-| Android | Compose home, catalog, search, and cart | Not verified/available in this snapshot |
-
-Do not put real customer names, phone numbers, addresses, OTPs, payment references, access tokens, or private production records into screenshots.
+For full usage examples and GitHub social-preview setup, see [`assets/README-usage.md`](assets/README-usage.md). The `assets/preview.html` file is an asset-animation preview, not the marketplace application.
 
 ---
+
+<img src="assets/headers/architecture.svg" alt="Architecture" width="100%">
 
 # 5. System architecture
 
@@ -195,55 +242,110 @@ NexHaat currently has four notable application surfaces: the primary Flask site/
 
 ## High-level system map
 
+<p align="center"><img src="assets/architecture.svg" alt="NexHaat core architecture illustration" width="100%"></p>
+
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TB
-    Customer[Customer / Guest]
-    Seller[Seller]
-    Rider[Rider]
-    Admin[Admin]
+ subgraph PEOPLE["Marketplace roles"]
+  direction LR
+  CUSTOMER(["Customer / Guest"])
+  SELLER(["Seller"])
+  RIDER(["Rider"])
+  ADMIN(["Admin"])
+ end
+ subgraph CLIENTS["Client and channel surfaces"]
+  direction LR
+  JINJA["Flask + Jinja website"]
+  REACT["React + TypeScript"]
+  ANDROID["Android · Jetpack Compose"]
+  TELEGRAM["Customer / Security bots"]
+ end
+ subgraph CORE["Primary marketplace authority · Flask"]
+  direction LR
+  FLASK["Application factory"]
+  ROUTES["HTML routes + role portals"]
+  API["Versioned API · /api/v1"]
+  DOMAIN["Domain services"]
+  POLICY["Identity · role · ownership policy"]
+  DB[("SQLAlchemy · SQLite / PostgreSQL")]
+  FLASK e12@--> ROUTES
+  FLASK e13@--> API
+  ROUTES e14@--> DOMAIN
+  API e15@--> DOMAIN
+  DOMAIN e16@--> POLICY
+  POLICY e17@--> DB
+ end
+ subgraph OPTIONAL["Separate optional provider runtime"]
+  EXPRESS["Express 5 / server.ts"]
+  GEMINI[("Google Gemini API")]
+  EXPRESS e19@--> GEMINI
+ end
+ CUSTOMER e01@--> JINJA
+ CUSTOMER e02@--> REACT
+ CUSTOMER e03@--> ANDROID
+ SELLER e04@--> JINJA
+ RIDER e05@--> JINJA
+ ADMIN e06@--> JINJA
+ JINJA e07@--> FLASK
+ REACT e08@--> API
+ ANDROID e09@--> API
+ TELEGRAM e10@--> FLASK
+ REACT e11@--> EXPRESS
+ style PEOPLE fill:#0B1030,stroke:#7B5CFF,stroke-width:1.5px,color:#EAF2FF
+ style CLIENTS fill:#0B1030,stroke:#19E3FF,stroke-width:1.5px,color:#EAF2FF
+ style CORE fill:#0B1030,stroke:#4EA0FF,stroke-width:1.8px,color:#EAF2FF
+ style OPTIONAL fill:#0B1030,stroke:#FFB020,stroke-width:1.5px,color:#EAF2FF
 
-    subgraph Clients[Client surfaces]
-        Jinja[Flask + Jinja website]
-        React[React + TypeScript web client]
-        Android[Kotlin + Jetpack Compose app]
-        Telegram[Customer and Security Telegram bots]
-    end
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class CUSTOMER,SELLER,RIDER,ADMIN actor
+class JINJA,REACT,ANDROID,TELEGRAM client
+class FLASK,ROUTES,API,DOMAIN,POLICY service
+class DB,GEMINI data
+class EXPRESS external
 
-    subgraph Authority[Primary marketplace authority]
-        Flask[Flask application factory]
-        Routes[HTML routes and role portals]
-        API[Versioned JSON API /api/v1]
-        Services[Domain services and permission checks]
-        Models[SQLAlchemy models]
-        DB[(SQLite locally / PostgreSQL in production)]
-        Flask --> Routes
-        Flask --> API
-        Routes --> Services
-        API --> Services
-        Services --> Models
-        Models --> DB
-    end
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03,e07,e08,e09 flowCyan
+class e04,e05,e06 flowBlue
+class e10,e11,e12,e13 flowViolet
+class e17,e19 flowAmber
+class e14,e15,e16 flowGreen
 
-    subgraph Optional[Separate optional AI runtime]
-        Express[Express 5 / server.ts]
-        Gemini[Google Gemini API]
-        Live[WebSocket /live]
-        Express --> Gemini
-        Express --> Live
-    end
-
-    Customer --> Jinja
-    Customer --> React
-    Customer --> Android
-    Seller --> Jinja
-    Rider --> Jinja
-    Admin --> Jinja
-    Telegram --> Flask
-    Jinja --> Flask
-    React -. selected API journeys .-> API
-    Android -. current Retrofit contract .-> API
-    React --> Express
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e12@{ animation: fast }
+e13@{ animation: fast }
+e14@{ animation: fast }
+e15@{ animation: fast }
+e16@{ animation: fast }
+e04@{ animation: slow }
+e05@{ animation: slow }
+e06@{ animation: slow }
+e10@{ animation: slow }
+e11@{ animation: slow }
+e17@{ animation: slow }
+e19@{ animation: slow }
 ```
+
+<p align="center"><img src="assets/surfaces.svg" alt="NexHaat multi-surface application illustration" width="100%"></p>
 
 The diagram shows logical relationships, not a claim that every feature is wired through every client. In particular, React Seller/Admin screens and some customer journeys retain local/demo state or lack a verified adapter. The integration matrix in [Section 9](#9-integration-and-completion-matrix) is the more precise source for client coverage.
 
@@ -334,6 +436,73 @@ The root `Procfile` starts Flask/Gunicorn. It does not build, deploy, or supervi
 
 ---
 
+## 6.5 Session, role, and ownership authorization flowchart
+
+This map describes the protected mutation path. Public-read endpoints may use a different access policy; the server remains authoritative for identity, role, and record ownership.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ REQUEST(["Client requests protected action"])
+ SESSION["Load Flask session"]
+ AUTH{"Authenticated session valid?"}
+ LOGIN["Return authentication challenge"]
+ PRINCIPAL["Resolve user identity and active role"]
+ POLICY["Apply route and role policy"]
+ ALLOW{"Action permitted?"}
+ DENY["Return safe 403 · no mutation"]
+ OWNER["Constrain query by user / seller ownership"]
+ SERVICE["Execute existing domain service"]
+ RESPONSE(["Return authorized response"])
+ REQUEST e01@--> SESSION
+ SESSION e02@--> AUTH
+ AUTH e03@-->|"No"| LOGIN
+ AUTH e04@-->|"Yes"| PRINCIPAL
+ PRINCIPAL e05@--> POLICY
+ POLICY e06@--> ALLOW
+ ALLOW e07@-->|"No · denied"| DENY
+ ALLOW e08@-->|"Yes"| OWNER
+ OWNER e09@--> SERVICE
+ SERVICE e10@--> RESPONSE
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class REQUEST,RESPONSE start
+class SESSION,PRINCIPAL,POLICY,OWNER,SERVICE service
+class AUTH,ALLOW decision
+class RESPONSE success
+class LOGIN,DENY blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02 flowCyan
+class e04,e05,e06 flowBlue
+class e08,e09 flowViolet
+class e10 flowGreen
+class e03,e07 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e06@{ animation: slow }
+```
+
 # 7. End-to-end business workflows
 
 This section explains the intended server-side journeys using the current route/service boundaries. It distinguishes established code paths from client integration gaps.
@@ -341,19 +510,79 @@ This section explains the intended server-side journeys using the current route/
 ## 7.1 Seller onboarding and product publishing
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
-    A[Seller submits application] --> B[Flask validates registration]
-    B --> C[Registration challenge and email verification]
-    C --> D[Seller account is pending review]
-    D --> E[Admin reviews application]
-    E -->|Approved| F[Seller can access protected catalog tools]
-    E -->|Rejected| G[Seller remains restricted]
-    F --> H[Seller creates listing and variants]
-    H --> I[Server validates fields, price, stock, ownership]
-    I --> J[Listing enters pending moderation]
-    J --> K[Admin reviews listing]
-    K -->|Approved| L[Product may appear in active catalog]
-    K -->|Rejected| M[Listing remains unavailable with review outcome]
+ START(["Seller starts registration"])
+ REGISTER["Validate registration details"]
+ VERIFY["Session-bound email challenge"]
+ PENDING["Seller profile · pending review"]
+ REVIEW["Admin reviews seller application"]
+ APPROVED{"Seller approved?"}
+ RESTRICTED["Keep seller tools restricted"]
+ ACCESS["Grant approved seller access"]
+ LISTING["Seller creates listing + variants"]
+ VALIDATE["Validate content · price · stock · ownership"]
+ MODERATION["Listing enters pending moderation"]
+ REVIEW_LISTING["Admin reviews listing"]
+ PUBLISH{"Listing approved?"}
+ ACTIVE(["Approved listing enters public catalog"])
+ HIDDEN["Keep listing unavailable"]
+ START e01@--> REGISTER
+ REGISTER e02@--> VERIFY
+ VERIFY e03@--> PENDING
+ PENDING e04@--> REVIEW
+ REVIEW e05@--> APPROVED
+ APPROVED e06@-->|"Yes"| ACCESS
+ APPROVED e07@-->|"Rejected"| RESTRICTED
+ ACCESS e08@--> LISTING
+ LISTING e09@--> VALIDATE
+ VALIDATE e10@--> MODERATION
+ MODERATION e11@--> REVIEW_LISTING
+ REVIEW_LISTING e12@--> PUBLISH
+ PUBLISH e13@-->|"Yes"| ACTIVE
+ PUBLISH e14@-->|"Rejected"| HIDDEN
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class START,ACTIVE start
+class REGISTER,VERIFY,REVIEW,ACCESS,LISTING,VALIDATE,MODERATION,REVIEW_LISTING service
+class PENDING data
+class APPROVED,PUBLISH decision
+class ACTIVE success
+class RESTRICTED,HIDDEN blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03,e04 flowCyan
+class e08,e09,e10 flowBlue
+class e05,e11,e12 flowViolet
+class e06,e13 flowGreen
+class e07,e14 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e11@{ animation: fast }
+e12@{ animation: fast }
+e05@{ animation: slow }
+e06@{ animation: slow }
+e13@{ animation: slow }
 ```
 
 1. A user submits a customer or seller registration request through the applicable Flask registration flow.
@@ -369,15 +598,64 @@ flowchart TD
 ## 7.2 Product discovery and catalog search
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
-    U[Search/filter request] --> V[Client adapter or Flask storefront]
-    V --> R[Flask catalog/search route]
-    R --> S[Validate query, sort, filters, pagination]
-    S --> D[Catalog service]
-    D --> DB[(Approved and available products)]
-    DB --> D
-    D --> R
-    R --> UI[Localized product results]
+ REQUEST(["Search / filter request"])
+ CLIENT["Browser or mobile adapter"]
+ ROUTE["Flask catalog route"]
+ VALIDATE["Validate query · sort · filters · page"]
+ SERVICE["Catalog service"]
+ QUERY["Build bounded public query"]
+ DB[("Approved · active · available products")]
+ RESULTS["Return matching records"]
+ RANK["Apply relevance · facets · pagination"]
+ RESPONSE(["Localized result cards"])
+ REQUEST e01@--> CLIENT
+ CLIENT e02@--> ROUTE
+ ROUTE e03@--> VALIDATE
+ VALIDATE e04@--> SERVICE
+ SERVICE e05@--> QUERY
+ QUERY e06@--> DB
+ DB e07@--> RESULTS
+ RESULTS e08@--> RANK
+ RANK e09@--> RESPONSE
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class REQUEST,RESPONSE start
+class CLIENT client
+class ROUTE,VALIDATE,SERVICE,QUERY,RANK service
+class DB,RESULTS data
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02 flowCyan
+class e03,e04,e05 flowBlue
+class e06,e07 flowViolet
+class e08 flowAmber
+class e09 flowGreen
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e09@{ animation: fast }
+e03@{ animation: slow }
+e08@{ animation: slow }
 ```
 
 - Public product queries must include only active/approved/available catalog records according to the catalog service policy.
@@ -419,6 +697,87 @@ sequenceDiagram
 7. A checkout must reject empty, unavailable, or invalid carts and must not accept client-calculated totals as authoritative.
 8. The current React checkout adapter submits cash on delivery (COD); the React client does not yet complete the online SSLCOMMERZ continuation.
 
+### 7.3.1 Checkout validation and transaction flowchart
+
+The checkout path re-reads authoritative catalog and stock state, creates seller-specific orders in a transaction, and then follows the selected payment method. Client totals are never trusted.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ CUSTOMER(["Customer reviews cart"])
+ CLIENT["Browser / Android client"]
+ API["POST /api/v1/checkout"]
+ SESSION["Validate customer session + CSRF"]
+ CART["Load authoritative cart and variants"]
+ VALID{"Cart valid and non-empty?"}
+ REJECT["Reject checkout · safe validation error"]
+ REPRICE["Re-read live price · stock · promotion"]
+ AVAILABLE{"All items still available?"}
+ STOCK_ERROR["Reject stale / unavailable cart"]
+ TX["Create checkout transaction"]
+ GROUP["Persist checkout group + seller sub-orders"]
+ PAYMENT{"Selected payment method?"}
+ COD["Create COD payment state"]
+ GATEWAY["Create configured hosted payment session"]
+ CUSTOMER e01@--> CLIENT
+ CLIENT e02@--> API
+ API e03@--> SESSION
+ SESSION e04@--> CART
+ CART e05@--> VALID
+ VALID e06@-->|"No"| REJECT
+ VALID e07@-->|"Yes"| REPRICE
+ REPRICE e08@--> AVAILABLE
+ AVAILABLE e09@-->|"No"| STOCK_ERROR
+ AVAILABLE e10@-->|"Yes"| TX
+ TX e11@--> GROUP
+ GROUP e12@--> PAYMENT
+ PAYMENT e13@-->|"Cash on delivery"| COD
+ PAYMENT e14@-->|"Online payment"| GATEWAY
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class CUSTOMER start
+class CLIENT client
+class API,SESSION,CART,REPRICE,TX service
+class GROUP,COD,GATEWAY data
+class VALID,AVAILABLE,PAYMENT decision
+class COD,GATEWAY success
+class REJECT,STOCK_ERROR blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e04,e05,e07,e08 flowBlue
+class e10,e11,e12 flowViolet
+class e13,e14 flowAmber
+class e06,e09 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e10@{ animation: fast }
+e11@{ animation: fast }
+e12@{ animation: fast }
+e05@{ animation: slow }
+e13@{ animation: slow }
+e14@{ animation: slow }
+```
+
 ## 7.4 Online payment lifecycle
 
 ```mermaid
@@ -445,6 +804,73 @@ stateDiagram-v2
 - The payment service includes refund and settlement paths; real merchant credentials and provider callback verification remain deployment gates.
 - Do not run live payment tests against real customer accounts or production money without the approved provider sandbox/process.
 
+### 7.4.1 Seller order hand-off and fulfillment flowchart
+
+The checkout group is split into seller-specific sub-orders. Seller workspaces remain owner-scoped; an active Rider is assigned through the Admin workflow before delivery progresses.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart LR
+ GROUP(["Committed checkout group"])
+ SPLIT["Keep seller-specific sub-orders"]
+ SELLER["Route each sub-order to its owner seller"]
+ QUEUE["Seller order workspace"]
+ PREPARE["Seller prepares the accepted order"]
+ READY{"Order ready for delivery hand-off?"}
+ HOLD["Keep order in its current state for review"]
+ ASSIGN["Admin assigns an active Rider"]
+ DELIVERY["Create / advance separate delivery record"]
+ RECORD["Record order and delivery timestamps"]
+ GROUP e01@--> SPLIT
+ SPLIT e02@--> SELLER
+ SELLER e03@--> QUEUE
+ QUEUE e04@--> PREPARE
+ PREPARE e05@--> READY
+ READY e06@-->|"No · needs attention"| HOLD
+ READY e07@-->|"Yes"| ASSIGN
+ ASSIGN e08@--> DELIVERY
+ DELIVERY e09@--> RECORD
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class GROUP start
+class SELLER actor
+class SPLIT,QUEUE,PREPARE,ASSIGN,DELIVERY service
+class RECORD data
+class READY decision
+class RECORD success
+class HOLD blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02 flowCyan
+class e03,e04,e05 flowBlue
+class e07,e08 flowViolet
+class e09 flowGreen
+class e06 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e05@{ animation: slow }
+```
+
 ## 7.5 Delivery and proof of delivery
 
 1. An Admin assigns an active Rider to an order.
@@ -455,6 +881,76 @@ stateDiagram-v2
 6. A successful delivery can make the seller ledger eligible according to the settlement and return-window rules.
 7. The current release does not claim live GPS tracking.
 
+### 7.5.1 Delivery assignment and proof-of-delivery flowchart
+
+Delivery status is separate from order status. The assigned Rider can advance only their own assigned delivery, and the delivered state requires an accepted image or written proof.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ UNASSIGNED(["Delivery record · unassigned"])
+ ADMIN["Admin selects an active Rider"]
+ ASSIGNED["Delivery · assigned"]
+ RIDER["Assigned Rider opens own delivery"]
+ PICKUP["Record picked_up"]
+ TRANSIT["Record out_for_delivery"]
+ PROOF["Submit allowed image or written proof"]
+ VALID{"Proof accepted?"}
+ FAILED["Record delivery as failed / not delivered"]
+ DELIVERED(["Record delivered + timestamps"])
+ SETTLEMENT["Delivery may enter seller settlement eligibility rules"]
+ UNASSIGNED e01@--> ADMIN
+ ADMIN e02@--> ASSIGNED
+ ASSIGNED e03@--> RIDER
+ RIDER e04@--> PICKUP
+ PICKUP e05@--> TRANSIT
+ TRANSIT e06@--> PROOF
+ PROOF e07@--> VALID
+ VALID e08@-->|"No · proof missing / invalid"| FAILED
+ VALID e09@-->|"Yes"| DELIVERED
+ DELIVERED e10@--> SETTLEMENT
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class UNASSIGNED,DELIVERED start
+class ADMIN,RIDER actor
+class ASSIGNED,PICKUP,TRANSIT,PROOF service
+class SETTLEMENT data
+class VALID decision
+class DELIVERED success
+class FAILED blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e04,e05,e06 flowBlue
+class e07 flowViolet
+class e09,e10 flowGreen
+class e08 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+```
+
 ## 7.6 Returns, refunds, and seller settlement
 
 - A customer return/cancellation request is checked against the authenticated customer's order ownership and current order state.
@@ -463,6 +959,74 @@ stateDiagram-v2
 - Seller earnings, commissions, and payout eligibility are calculated and recorded on the server.
 - Commission configuration and historical snapshots must not be silently recalculated when a global setting changes.
 - A seller must only see their own orders, returns, balance, and payout history.
+
+### 7.6.1 Return, refund, and seller-ledger flowchart
+
+Return eligibility is checked against the authenticated owner and current order state. Provider refunds and manual adjustments must be reconciled and audited.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ CUSTOMER(["Customer requests cancellation / return"])
+ OWNERSHIP["Load order under authenticated customer"]
+ ELIGIBLE{"Owner and order state eligible?"}
+ DENY["Reject request · preserve current order state"]
+ REVIEW["Route request to authorized review"]
+ DECISION{"Return / refund approved?"}
+ DECLINE["Record decision and reason"]
+ REFUND["Create provider refund or manual adjustment"]
+ RECONCILE["Reconcile provider result and audit evidence"]
+ LEDGER["Update seller earnings / commission snapshots"]
+ COMPLETE(["Record final return / refund status"])
+ CUSTOMER e01@--> OWNERSHIP
+ OWNERSHIP e02@--> ELIGIBLE
+ ELIGIBLE e03@-->|"No"| DENY
+ ELIGIBLE e04@-->|"Yes"| REVIEW
+ REVIEW e05@--> DECISION
+ DECISION e06@-->|"No · declined"| DECLINE
+ DECISION e07@-->|"Yes"| REFUND
+ REFUND e08@--> RECONCILE
+ RECONCILE e09@--> LEDGER
+ LEDGER e10@--> COMPLETE
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class CUSTOMER,COMPLETE start
+class OWNERSHIP,REVIEW,REFUND,RECONCILE,LEDGER service
+class DECLINE data
+class ELIGIBLE,DECISION decision
+class COMPLETE success
+class DENY blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02 flowCyan
+class e04,e05 flowBlue
+class e07,e08,e09 flowViolet
+class e10 flowGreen
+class e03,e06 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e04@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e05@{ animation: slow }
+```
 
 ## 7.7 Transactional email
 
@@ -474,25 +1038,224 @@ stateDiagram-v2
 
 A durable outbox is not by itself proof of a correctly scheduled background worker. Configure and monitor the deployment scheduler/worker path before relying on retry operations for production delivery.
 
+### 7.7.1 Transactional email outbox and retry flowchart
+
+A persistent outbox keeps failed email attempts available for a configured retry worker or the documented `retry-emails` command. An outbox alone does not prove a scheduler is deployed.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart LR
+ EVENT(["Marketplace event"])
+ RENDER["Render localized transactional message"]
+ OUTBOX[("Persist outbound_emails outbox record")]
+ DISPATCH["Configured mail delivery attempt"]
+ DELIVERY{"Provider accepted message?"}
+ SENT(["Record delivery outcome"])
+ RETRY["Keep retry state · do not drop message"]
+ WORKER["Configured scheduler / worker or retry-emails"]
+ REATTEMPT["Retry pending outbox record"]
+ EVENT e01@--> RENDER
+ RENDER e02@--> OUTBOX
+ OUTBOX e03@--> DISPATCH
+ DISPATCH e04@--> DELIVERY
+ DELIVERY e05@-->|"No · provider failure"| RETRY
+ DELIVERY e06@-->|"Yes"| SENT
+ RETRY e07@--> WORKER
+ WORKER e08@--> REATTEMPT
+ REATTEMPT e09@--> DISPATCH
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class EVENT,SENT start
+class RENDER,DISPATCH,WORKER,REATTEMPT service
+class OUTBOX,RETRY data
+class DELIVERY decision
+class SENT success
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02 flowCyan
+class e03,e04 flowBlue
+class e07,e08,e09 flowViolet
+class e06 flowGreen
+class e05 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e06@{ animation: slow }
+```
+
 ## 7.8 Telegram customer and security bots
 
 The two bots use different tokens and webhook secrets. The customer bot can search the active catalog and work with a linked customer's shared cart; checkout remains in the authenticated marketplace. The security bot is read-only and limits access to an explicit numeric Telegram user-ID allowlist.
 
 The security bot must not execute shell commands, arbitrary SQL, firewall operations, or general account changes. See [Section 21](#21-telegram-integrations) and the [Telegram operations guide](docs/operations/telegram-bots.md).
 
+### 7.8.1 Telegram customer/security bot trust-boundary flowchart
+
+The customer and Security bots use separate credentials and authorization rules. The Security bot stays read-only and numeric-ID allowlisted.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ UPDATE(["Incoming Telegram webhook"])
+ VERIFY["Verify bot-specific token and webhook secret"]
+ AUTH{"Credential validation passed?"}
+ REJECT["Reject request · no bot action"]
+ BOT{"Which bot endpoint?"}
+ CUSTOMER["Customer bot"]
+ SECURITY["Security bot"]
+ LINKED{"Customer is linked and authorized?"}
+ CATALOG["Search active catalog / shared cart services"]
+ HANDOFF["Hand off checkout to authenticated marketplace"]
+ ALLOWLIST{"Numeric Telegram user ID allowlisted?"}
+ READONLY["Read-only security status / approved diagnostics"]
+ DONE(["Return bounded bot response"])
+ UPDATE e01@--> VERIFY
+ VERIFY e02@--> AUTH
+ AUTH e03@-->|"No"| REJECT
+ AUTH e04@-->|"Yes"| BOT
+ BOT e05@-->|"Customer bot"| CUSTOMER
+ BOT e06@-->|"Security bot"| SECURITY
+ CUSTOMER e07@--> LINKED
+ LINKED e08@-->|"No"| DONE
+ LINKED e09@-->|"Yes"| CATALOG
+ CATALOG e10@--> HANDOFF
+ HANDOFF e11@--> DONE
+ SECURITY e12@--> ALLOWLIST
+ ALLOWLIST e13@-->|"No"| REJECT
+ ALLOWLIST e14@-->|"Yes"| READONLY
+ READONLY e15@--> DONE
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class UPDATE,DONE start
+class CUSTOMER,SECURITY client
+class VERIFY,CATALOG,HANDOFF,READONLY service
+class AUTH,BOT,LINKED,ALLOWLIST decision
+class DONE success
+class REJECT blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e04 flowCyan
+class e05,e06,e07 flowBlue
+class e09,e10,e12,e14 flowViolet
+class e11,e15 flowGreen
+class e03,e08,e13 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e11@{ animation: fast }
+e12@{ animation: fast }
+e14@{ animation: fast }
+e15@{ animation: fast }
+```
+
 ## 7.9 AI request lifecycle
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
-    P[User prompt or supported media input] --> V[Route checks user/role/scope]
-    V --> S[Validate, bound, sanitize and redact input]
-    S --> T[Build only the tools allowed for this scope]
-    T --> C{Provider enabled and configured?}
-    C -->|No| F[Deterministic / ordinary marketplace fallback]
-    C -->|Yes| L[Call configured provider with limits]
-    L --> R[Validate tool calls and enforce call budget]
-    R --> O[Sanitize answer and return safe response]
-    F --> O
+ PROMPT(["User prompt / supported media"])
+ SCOPE["Select server-owned user · role · scope"]
+ INPUT["Bound · validate · sanitize · redact input"]
+ REGISTRY["Build only the allowlisted tools for this scope"]
+ CONFIGURED{"Provider enabled and configured?"}
+ FALLBACK["Use deterministic marketplace fallback"]
+ PROVIDER["Call configured provider with timeout / token limits"]
+ TOOLCHECK{"Requested tool allowed by this scope?"}
+ BLOCK["Reject tool call · no privileged execution"]
+ SERVICE["Run approved marketplace service tool"]
+ OUTPUT["Validate and sanitize provider output"]
+ ANSWER(["Return scoped response"])
+ PROMPT e01@--> SCOPE
+ SCOPE e02@--> INPUT
+ INPUT e03@--> REGISTRY
+ REGISTRY e04@--> CONFIGURED
+ CONFIGURED e05@-->|"No · disabled / unavailable"| FALLBACK
+ CONFIGURED e06@-->|"Yes"| PROVIDER
+ PROVIDER e07@--> TOOLCHECK
+ TOOLCHECK e08@-->|"No · not allowlisted"| BLOCK
+ TOOLCHECK e09@-->|"Yes"| SERVICE
+ SERVICE e10@--> OUTPUT
+ FALLBACK e11@--> ANSWER
+ OUTPUT e12@--> ANSWER
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class PROMPT,ANSWER start
+class SCOPE,INPUT,REGISTRY,PROVIDER,SERVICE,OUTPUT service
+class CONFIGURED,TOOLCHECK decision
+class ANSWER success
+class BLOCK,FALLBACK blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e04,e06,e07 flowBlue
+class e09,e10 flowViolet
+class e11 flowAmber
+class e12 flowGreen
+class e05,e08 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e12@{ animation: fast }
+e04@{ animation: slow }
+e11@{ animation: slow }
 ```
 
 - The Flask AI Core applies a scope such as customer, seller, Admin, or Security.
@@ -504,6 +1267,10 @@ flowchart TD
 - The separate Express/Gemini runtime is not the same AI scope system and must not be granted marketplace authority implicitly.
 
 ---
+
+<img src="assets/headers/features.svg" alt="Features" width="100%">
+
+<p align="center"><img src="assets/features.svg" alt="NexHaat capability map" width="100%"></p>
 
 # 8. Feature inventory
 
@@ -756,6 +1523,8 @@ NexHaat/
 
 ---
 
+<img src="assets/headers/installation.svg" alt="Installation" width="100%">
+
 # 12. Local development prerequisites
 
 ## Required tools
@@ -789,6 +1558,8 @@ git switch main
 If GitHub authentication or repository permission is missing, ask the repository owner to grant access. Do not place a personal access token directly into the clone URL or shell history.
 
 ---
+
+<img src="assets/headers/usage.svg" alt="Usage" width="100%">
 
 # 13. Run the Flask marketplace
 
@@ -1242,6 +2013,79 @@ python -m flask --app run.py restore-db --from /secure/backup/nexhaat.db --confi
 
 ---
 
+## 17.5 Safe migration, backup, and release flowchart
+
+A migration is a reviewed release artifact. Production backup and migration steps must be controlled; restore rehearsals belong in an isolated environment.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ CHANGE(["Approved model / schema change"])
+ MIGRATE["Generate additive Alembic migration"]
+ REVIEW["Review data preservation · indexes · constraints"]
+ UPGRADE["Test clean DB and prior supported revision"]
+ PG{"PostgreSQL-specific behavior?"}
+ PGTEST["Test disposable PostgreSQL database"]
+ HEADS["Confirm expected single migration head"]
+ BACKUP["Create and verify protected backup"]
+ APPLY["Apply migration in controlled release step"]
+ VERIFY["Run readiness checks and affected workflows"]
+ HOLD["Stop release · investigate / restore only in isolation"]
+ READY(["Schema and application verified"])
+ CHANGE e01@--> MIGRATE
+ MIGRATE e02@--> REVIEW
+ REVIEW e03@--> UPGRADE
+ UPGRADE e04@--> PG
+ PG e05@-->|"Yes"| PGTEST
+ PG e06@-->|"No"| HEADS
+ PGTEST e07@--> HEADS
+ HEADS e08@--> BACKUP
+ BACKUP e09@--> APPLY
+ APPLY e10@--> VERIFY
+ VERIFY e11@-->|"Pass"| READY
+ VERIFY e12@-->|"Fail"| HOLD
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class CHANGE,READY start
+class MIGRATE,REVIEW,UPGRADE,PGTEST,BACKUP,APPLY,VERIFY service
+class HEADS data
+class PG decision
+class READY success
+class HOLD blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e04,e05,e07 flowBlue
+class e08,e09,e10 flowViolet
+class e11 flowGreen
+class e06,e12 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e11@{ animation: fast }
+```
+
 # 18. REST API conventions
 
 The Flask API is registered under `/api/v1` and reuses the same services and data authority as the server-rendered application.
@@ -1325,6 +2169,74 @@ The current `ApiService.kt` contains endpoints for CSRF, login, logout, current 
 - Document any client compatibility or migration requirements.
 
 ---
+
+## 18.6 Authenticated client mutation flowchart
+
+This diagram describes the authenticated mutation path. Public catalog reads may use a different route policy; browser mutations must retain session and CSRF protections.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart LR
+ CLIENT(["React / Android client"])
+ CSRF["Obtain / attach CSRF token for browser mutation"]
+ API["Call versioned Flask API · /api/v1"]
+ SESSION{"Session / authentication valid?"}
+ LOGIN["Return safe authentication error"]
+ VALIDATE["Validate content type · schema · bounds"]
+ POLICY{"Role and ownership policy allows?"}
+ FORBID["Return safe authorization error"]
+ SERVICE["Call existing domain service"]
+ ENVELOPE["Serialize standard API response envelope"]
+ UI(["Client updates from server response"])
+ CLIENT e01@--> CSRF
+ CSRF e02@--> API
+ API e03@--> SESSION
+ SESSION e04@-->|"No"| LOGIN
+ SESSION e05@-->|"Yes"| VALIDATE
+ VALIDATE e06@--> POLICY
+ POLICY e07@-->|"No"| FORBID
+ POLICY e08@-->|"Yes"| SERVICE
+ SERVICE e09@--> ENVELOPE
+ ENVELOPE e10@--> UI
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class CLIENT,UI start
+class CLIENT client
+class CSRF,API,VALIDATE,SERVICE,ENVELOPE service
+class SESSION,POLICY decision
+class UI success
+class LOGIN,FORBID blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e05,e06 flowBlue
+class e08,e09 flowViolet
+class e10 flowGreen
+class e04,e07 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e05@{ animation: fast }
+e06@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+```
 
 # 19. Authentication, authorization, and sessions
 
@@ -1544,14 +2456,65 @@ No live payment acceptance should be inferred from the code being present.
 The Flask catalog image pipeline is deliberately fail-closed:
 
 ```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
-    U[Seller upload] --> Q[Private quarantine]
-    Q --> B[Byte and pixel bounds]
-    B --> S[Configured malware scanner]
-    S -->|Clean| I[Decode and sanitize with Pillow]
-    S -->|Reject / unavailable| X[Reject upload]
-    I --> O[S3-compatible object storage]
-    O --> C[Configured public CDN/object URL]
+ UPLOAD(["Seller submits image"])
+ QUARANTINE["Private quarantine"]
+ LIMITS["Enforce byte and pixel limits"]
+ SCAN["Configured malware scanner"]
+ CLEAN{"Scanner result clean?"}
+ REJECT["Reject upload · keep it private"]
+ DECODE["Decode and re-encode with Pillow"]
+ STORE[("S3-compatible object storage")]
+ CDN["Configured public media URL"]
+ READY(["Approved media reference"])
+ UPLOAD e01@--> QUARANTINE
+ QUARANTINE e02@--> LIMITS
+ LIMITS e03@--> SCAN
+ SCAN e04@--> CLEAN
+ CLEAN e05@-->|"No · infected / unavailable"| REJECT
+ CLEAN e06@-->|"Yes"| DECODE
+ DECODE e07@--> STORE
+ STORE e08@--> CDN
+ CDN e09@--> READY
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class UPLOAD,READY start
+class QUARANTINE,LIMITS,SCAN,DECODE,CDN service
+class STORE data
+class CLEAN decision
+class READY success
+class REJECT blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03 flowCyan
+class e04,e06 flowBlue
+class e07,e08 flowViolet
+class e09 flowGreen
+class e05 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e04@{ animation: slow }
 ```
 
 - Upload size, decoded image dimensions, and quarantine usage are bounded.
@@ -1753,9 +2716,7 @@ The CI file uses pinned GitHub Actions references for several steps. Preserve im
 
 The repository also contains dependency automation and security/provenance workflow files. A workflow definition in GitHub is not proof that its latest run succeeded or that the repository has the required product-level security feature enabled.
 
-The 1 November 2026 Phase 37–39 engineering notes record that CodeQL result upload was blocked because repository Code Scanning had not been enabled/authorized. The repository administrator must review the GitHub security settings and run a new CodeQL workflow after enablement. The Phase 39 SBOM archive correction was locally documented but had not yet been confirmed by a new remote run in the inspected notes.
-
-Use the GitHub Actions page to check the current remote run state for the exact commit. The CI status API returned no status entries during this README inspection; therefore this README does not claim the latest commit is green.
+Historical Phase 37–39 notes record an earlier Code Scanning upload blocker and an SBOM workflow correction. Treat those as dated engineering history, not as a live status report. Check the repository Security and Actions pages for current configuration and the exact commit's run results. A workflow file, local passing test, or README update is not evidence of a green remote run.
 
 ## 25.3 Release gate
 
@@ -1772,6 +2733,85 @@ A release should not proceed only because a branch builds. Require:
 - operator sign-off for production settings or external writes.
 
 ---
+
+## 25.4 CI verification and release-gate flowchart
+
+Workflow definitions are not proof of a green run. Require the configured checks for the exact commit, then complete relevant staging/provider and operator gates before release.
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+flowchart TD
+ COMMIT(["Reviewed source change"])
+ PYTHON["Python tests · compilation · migration checks"]
+ LINT["Ruff lint"]
+ WEB["React / Express · Node tests · production build"]
+ STRUCTURE["Repository structure and policy validation"]
+ ANDROID["Android unit / build checks when in scope"]
+ GATE{"All required checks pass?"}
+ STOP["Stop · preserve failure evidence · fix and rerun"]
+ STAGING["Run scoped staging / provider smoke tests"]
+ APPROVAL["Review deployment config · secrets · rollback"]
+ RELEASE(["Create controlled release"])
+ OBSERVE["Monitor health · errors · key workflows"]
+ COMMIT e01@--> PYTHON
+ COMMIT e02@--> LINT
+ COMMIT e03@--> WEB
+ COMMIT e04@--> STRUCTURE
+ COMMIT e05@--> ANDROID
+ PYTHON e06@--> GATE
+ LINT e07@--> GATE
+ WEB e08@--> GATE
+ STRUCTURE e09@--> GATE
+ ANDROID e10@--> GATE
+ GATE e11@-->|"No"| STOP
+ GATE e12@-->|"Yes"| STAGING
+ STAGING e13@--> APPROVAL
+ APPROVAL e14@--> RELEASE
+ RELEASE e15@--> OBSERVE
+
+classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
+classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
+classDef client fill:#101A3B,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+classDef service fill:#0B1030,stroke:#7B5CFF,stroke-width:2px,color:#EAF2FF
+classDef data fill:#17142F,stroke:#FFB020,stroke-width:2px,color:#FFF6E5
+classDef decision fill:#21142F,stroke:#FF4FA3,stroke-width:2.5px,color:#FFF0F8
+classDef success fill:#0A3029,stroke:#3DFFB0,stroke-width:2px,color:#E8FFF6
+classDef blocked fill:#2A1428,stroke:#FF4FA3,stroke-width:2px,color:#FFF0F8
+classDef external fill:#12243A,stroke:#4EA0FF,stroke-width:2px,color:#EAF2FF
+class COMMIT,RELEASE start
+class PYTHON,LINT,WEB,STRUCTURE,ANDROID,STAGING,APPROVAL,OBSERVE service
+class GATE decision
+class RELEASE success
+class STOP blocked
+
+classDef flowCyan stroke:#19E3FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowBlue stroke:#4EA0FF,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowViolet stroke:#7B5CFF,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowMagenta stroke:#FF4FA3,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowAmber stroke:#FFB020,stroke-width:2.6px,stroke-dasharray:8\,5
+classDef flowGreen stroke:#3DFFB0,stroke-width:2.6px,stroke-dasharray:9\,5
+classDef flowStatic stroke:#FF4FA3,stroke-width:2.4px,stroke-dasharray:4\,4
+class e01,e02,e03,e04,e05 flowCyan
+class e06,e07,e08,e09,e10 flowBlue
+class e12,e13,e14 flowViolet
+class e15 flowGreen
+class e11 flowStatic
+
+e01@{ animation: fast }
+e02@{ animation: fast }
+e03@{ animation: fast }
+e04@{ animation: fast }
+e05@{ animation: fast }
+e06@{ animation: fast }
+e07@{ animation: fast }
+e08@{ animation: fast }
+e09@{ animation: fast }
+e10@{ animation: fast }
+e12@{ animation: fast }
+e13@{ animation: fast }
+e14@{ animation: fast }
+e15@{ animation: fast }
+```
 
 # 26. Production deployment
 
@@ -1902,6 +2942,8 @@ The application backup CLI is only one part of a disaster-recovery plan. A backu
 The canonical roadmap currently keeps Stage 10 in progress pending hosting-side evidence, including managed PostgreSQL, private ingress/WAF and trusted-proxy configuration, live ClamAV/S3/CDN verification, scheduled encrypted backups, isolated restore rehearsal, monitoring, performance/index review, and workload evidence.
 
 ---
+
+<img src="assets/headers/security.svg" alt="Security" width="100%">
 
 # 28. Security and privacy engineering
 
@@ -2038,6 +3080,10 @@ Check the Python/Node version matrix, use `npm ci`, verify the same dependency l
 
 ---
 
+<img src="assets/headers/roadmap.svg" alt="Roadmap" width="100%">
+
+<p align="center"><img src="assets/extras/roadmap.svg" alt="NexHaat evolution roadmap" width="100%"></p>
+
 # 30. Roadmap and release readiness
 
 The canonical status source is [`docs/plans/nexhaat-master-plan.md`](docs/plans/nexhaat-master-plan.md). The current roadmap snapshot records the following high-level stage states.
@@ -2071,6 +3117,8 @@ The canonical status source is [`docs/plans/nexhaat-master-plan.md`](docs/plans/
 Do not invent a Stage 13 or mark unfinished work complete without an approved scope and acceptance evidence.
 
 ---
+
+<img src="assets/headers/contributing.svg" alt="Contributing" width="100%">
 
 # 31. Contributing
 
@@ -2187,6 +3235,8 @@ Keep documentation close to the implementation it describes.
 
 ---
 
+<img src="assets/headers/license.svg" alt="License" width="100%">
+
 # 33. Licensing and reuse
 
 The root [`LICENSE`](LICENSE) file identifies itself as a proprietary draft notice, not an open-source license or a general public grant of permission. It also states that it is not legal advice. Do not assume rights to redistribute, commercially reuse, or publish derivative works; rely only on permissions expressly granted in a separate valid written agreement or rights that cannot lawfully be restricted. Have qualified counsel review ownership, terms, and enforceability before relying on the notice.
@@ -2217,8 +3267,10 @@ Third-party packages and assets remain subject to their own licenses and notices
 
 ---
 
+<p align="center"><img src="assets/footer.svg" alt="NexHaat — a modular marketplace, built to evolve" width="100%"></p>
+
 <div align="center">
   <p><strong>NexHaat</strong></p>
   <p>Build carefully. Verify every boundary. Keep commerce trustworthy.</p>
-  <p><sub>Engineering documentation for the repository snapshot dated 1 November 2026.</sub></p>
+  <p><sub>README refreshed 27 December 2026. Product and production readiness remain governed by the canonical roadmap and dated verification evidence.</sub></p>
 </div>
