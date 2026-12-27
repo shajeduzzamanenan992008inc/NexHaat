@@ -224,7 +224,7 @@ _TIMEFRAME_PATTERNS: tuple[tuple[str, str], ...] = (
 
 _GREETING_RE = re.compile(
     r"(?i)^(?:hi+|hello+|hey+|good\s+(?:morning|afternoon|evening)|assalam\w*(?:\s+alaikum)?|"
-    r"salam|walaikum|nomoskar|namaste|nice\s+to\s+meet\s+you|হ্যালো|হাই|সালাম|আসসালামু\s*আলাইকুম|নমস্কার|কেমন\s*আছেন|kemon\s*acho|kemon\s*achen)(?:[\s,!.?]*|(?:\s+(?:nexhaat|ai|bot|there|bhai|vai|bro|friend|today|please|বন্ধু|ভাই|স্যার)))*$"
+    r"salam|walaikum|nomoskar|namaste|nice\s+to\s+meet\s+you|হ্যালো|হাই|সালাম|আসসালামু\s*আলাইকুম|নমস্কার|কেমন\s*আছেন|kemon\s*acho|kemon\s*achen)(?:[\s,!.?]*\b(?:nexhaat|ai|bot|there|bhai|vai|bro|friend|today|please|বন্ধু|ভাই|স্যার)\b)*[\s,!.?]*$"
 )
 _THANKS_RE = re.compile(
     r"(?i)\b(?:thank\s+you|thanks|thx|appreciate\s+(?:it|your\s+help)|dhonnobad|dhanyabad|shukriya)\b|ধন্যবাদ|থ্যাংকস|শুকরিয়া"
