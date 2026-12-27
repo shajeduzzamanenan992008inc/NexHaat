@@ -20,6 +20,7 @@ import {
   buildVisemeSchedule,
 } from '../lib/holoAvatarEngine';
 import { speakText, stopSpeech } from '../lib/offlineVoice';
+import { sendAvatarChat } from '../lib/unifiedAiApi';
 import {
   getSpeechErrorMessage,
   getSpeechLocale,
@@ -242,16 +243,11 @@ export const AIAvatarPanel: React.FC = () => {
       setMessages((prev) => [...prev.slice(-14), { id: `u-${Date.now()}`, role: 'user', text: trimmed }]);
 
       try {
-        const res = await fetch('/api/v1/ai/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message: trimmed,
-            prompt: trimmed,
-            language: language === 'bn' ? 'bn' : 'en',
-          }),
+        const { ok: res, body: data } = await sendAvatarChat({
+          message: trimmed,
+          prompt: trimmed,
+          language: language === 'bn' ? 'bn' : 'en',
         });
-        const data = await res.json().catch(() => ({}));
         const answer =
           (typeof data?.data?.answer === 'string' && data.data.answer.trim()) ||
           (typeof data?.answer === 'string' && data.answer.trim()) ||
@@ -263,7 +259,7 @@ export const AIAvatarPanel: React.FC = () => {
 
         const shouldEscalate = Boolean(data?.data?.should_escalate);
         const reply =
-          res.ok && answer && !shouldEscalate
+          res && answer && !shouldEscalate
             ? answer.replace(/\*\*/g, '')
             : language === 'bn'
               ? `আপনি বলেছেন: "${trimmed}"। আমি পণ্য, দাম, দোকান, কুপন এবং ডেলিভারি নীতিমালা নিয়ে সাহায্য করতে পারি।`
@@ -282,7 +278,7 @@ export const AIAvatarPanel: React.FC = () => {
         setIsSending(false);
       }
     },
-    [handleStopSpeaking, isRunning, isSending, language, speakResponse],
+    [handleStopSpeaking, isRunning, isSending, language, sendAvatarChat, speakResponse],
   );
 
   const handleToggleListen = () => {

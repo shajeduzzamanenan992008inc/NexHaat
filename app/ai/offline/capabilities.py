@@ -442,8 +442,7 @@ class OfflineCapabilityRegistry:
             return None
         clean = re.sub(r"[\r\n\t]+", " ", str(reason)).strip()[:160]
         clean = re.sub(r"(/[\w./-]+|[A-Za-z]:\\[\w.\\-]+)", "[redacted_path]", clean)
-        clean = re.sub(r"(?i)(password|secret|token|api[_-]?key)\s*[:=]\s*\S+", r"\1=[redacted]", clean)
-        return clean
+        return re.sub(r"(?i)(password|secret|token|api[_-]?key)\s*[:=]\s*\S+", r"\1=[redacted]", clean)
 
     def record_success(self, capability_id: str) -> None:
         with self._lock:

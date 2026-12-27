@@ -577,21 +577,19 @@ class NaturalLanguageUnderstandingEngine:
     def _extract_structured_entities(self, lowered: str, max_price: Decimal | None, order_number: str | None) -> dict:
         products: list[str] = []
         for kw, canonical in _KNOWN_PRODUCTS:
-            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered):
-                if canonical not in products:
-                    products.append(canonical)
+            if (re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered)) and canonical not in products:
+                products.append(canonical)
 
         locations: list[str] = []
         for kw, canonical in _KNOWN_LOCATIONS:
-            if re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered):
-                if canonical not in locations:
-                    locations.append(canonical)
+            if (re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) or (not kw.isascii() and kw in lowered)) and canonical not in locations:
+                locations.append(canonical)
 
         brands = [b for b in _KNOWN_BRANDS if b in lowered]
 
-        quantities: list[dict] = []
-        for m in _QUANTITY_RE.finditer(lowered):
-            quantities.append({"amount": m.group(1), "unit": m.group(2).lower()})
+        quantities: list[dict] = [
+            {"amount": m.group(1), "unit": m.group(2).lower()} for m in _QUANTITY_RE.finditer(lowered)
+        ]
 
         delivery_prefs: list[str] = []
         for kw, canonical in _DELIVERY_PREFS:
@@ -600,9 +598,8 @@ class NaturalLanguageUnderstandingEngine:
 
         timeframes: list[str] = []
         for kw, canonical in _TIMEFRAME_PATTERNS:
-            if (re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) if kw.isascii() else kw in lowered):
-                if canonical not in timeframes:
-                    timeframes.append(canonical)
+            if (re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", lowered) if kw.isascii() else kw in lowered) and canonical not in timeframes:
+                timeframes.append(canonical)
 
         return {
             "max_price": str(max_price) if max_price is not None else None,
@@ -631,9 +628,8 @@ class NaturalLanguageUnderstandingEngine:
                 refs.append("shop_of_last_item")
             else:
                 refs.append("pronoun_item")
-        if intent == "stock_query" and any(k in lowered for k in ("this product", "this item", "it ", "eta", "এটা")):
-            if "pronoun_item" not in refs:
-                refs.append("pronoun_item")
+        if intent == "stock_query" and any(k in lowered for k in ("this product", "this item", "it ", "eta", "এটা")) and "pronoun_item" not in refs:
+            refs.append("pronoun_item")
         return refs
 
     def _detect_secondary_intents(self, lowered: str, primary: str, entities: dict) -> list[str]:

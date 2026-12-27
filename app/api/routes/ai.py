@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 from datetime import UTC, datetime
 
 from flask import Blueprint, Response, current_app, request, stream_with_context
@@ -158,10 +159,8 @@ def ai_offline_diagnostics():
         search_products_knowledge(query="", in_stock_only=False, limit=1)
         retrieval_ok = True
     except Exception:
-        try:
+        with contextlib.suppress(Exception):
             db.session.rollback()
-        except Exception:
-            pass
         db_reason = "database_check_failed" if db_available else "database_unavailable"
 
     db_dialect = "unknown"

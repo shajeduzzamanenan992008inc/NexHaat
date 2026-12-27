@@ -19,7 +19,6 @@ from .capabilities import (
     DocumentIntelligenceEngine,
     LocalModelRegistry,
     OfflineCapabilityRegistry,
-    OfflineCapabilitySpec,
     ResourceManager,
     SpeechIntelligenceEngine,
     WorkflowAutomationEngine,
@@ -229,9 +228,7 @@ class ConversationContextEngine:
             state.last_shops = [dict(s) for s in shops[:6]]
         if constraints:
             merged = dict(state.last_constraints)
-            for k, v in constraints.items():
-                if v is not None and v != [] and v != "":
-                    merged[k] = v
+            merged.update({k: v for k, v in constraints.items() if v is not None and v != [] and v != ""})
             state.last_constraints = merged
         if knowledge_doc_id is not None:
             state.last_knowledge_doc_id = knowledge_doc_id

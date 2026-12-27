@@ -192,6 +192,21 @@ export async function fetchUnifiedCapabilities(): Promise<UnifiedCapabilities> {
   return fallback;
 }
 
+export async function sendAvatarChat(payload: {
+  message: string;
+  prompt: string;
+  language: string;
+}): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+  const res = await fetch(`${getFlaskAuthOrigin()}/api/v1/ai/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify(payload),
+  });
+  const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { ok: res.ok, body };
+}
+
 export async function fetchOfflineLanguages(): Promise<{
   total: number;
   languages: Array<Record<string, unknown>>;

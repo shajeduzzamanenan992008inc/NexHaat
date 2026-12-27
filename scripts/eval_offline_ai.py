@@ -414,7 +414,7 @@ def _eval_dataset(cases: list[dict[str, Any]]) -> dict[str, Any]:
     bucket_stats: dict[str, dict[str, int]] = {}
     sample_failures: list[dict[str, Any]] = []
 
-    for idx, c in enumerate(cases):
+    for _idx, c in enumerate(cases):
         cat = c["category"]
         bstat = bucket_stats.setdefault(cat, {"total": 0, "passed": 0})
         bstat["total"] += 1
