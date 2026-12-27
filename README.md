@@ -1,18 +1,17 @@
 <div align="center">
-
-<p><img src="assets/banner.svg" alt="NexHaat — animated modular marketplace platform banner" width="100%"></p>
+<p><img src="assets/logo.svg" alt="NexHaat emblem" width="92"></p>
+<p><img src="assets/banner.svg" alt="NexHaat animated neon marketplace banner" width="100%"></p>
 <p><img src="assets/typing.svg" alt="Modular marketplace, built to evolve." width="760"></p>
+<p><img src="assets/logo-wordmark.svg" alt="NexHaat animated wordmark" width="390"></p>
 <p><img src="assets/badges.svg" alt="NexHaat engineering and platform badges" width="100%"></p>
-<p>
-  <a href="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml"><img alt="CI workflow" src="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white">
-  <img alt="Backend Flask" src="https://img.shields.io/badge/Backend-Flask-000000?logo=flask">
-  <img alt="Web React" src="https://img.shields.io/badge/Web-React-61DAFB?logo=react&logoColor=20232A">
-  <img alt="Mobile Android" src="https://img.shields.io/badge/Mobile-Android-3DDC84?logo=android&logoColor=white">
-</p>
-<p><em>Bangladesh-first · Multi-vendor commerce · Modular Flask foundation · Multi-surface clients</em></p>
-<p><sub>README refreshed 27 December 2026. Source baseline: <code>main</code> at <code>c5f6da930ba703b47b5c626e8149aad1fe3b3224</code>.</sub></p>
+<p><a href="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml"><img alt="GitHub Actions CI" src="https://github.com/shajeduzzamanenan992008inc/NexHaat/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+<img alt="Python 3.11+" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white">
+<img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white">
+<img alt="Backend Flask" src="https://img.shields.io/badge/Backend-Flask-000000?logo=flask">
+<img alt="Web React" src="https://img.shields.io/badge/Web-React-61DAFB?logo=react&logoColor=20232A">
+<img alt="Mobile Android" src="https://img.shields.io/badge/Mobile-Android-3DDC84?logo=android&logoColor=white"></p>
+<p><strong>Bangladesh-first · Multi-vendor commerce · Modular Flask foundation · Multi-surface clients</strong></p>
+<p><sub>Visual README refresh · 27 December 2026 · Documentation baseline: main at 5b1e03d</sub></p>
 </div>
 
 <p align="center"><img src="assets/divider.svg" alt="" width="100%"></p>
@@ -20,87 +19,30 @@
 > [!IMPORTANT]
 > **Read implementation status before relying on a feature.** NexHaat contains a substantial Flask marketplace, a React client, a Kotlin/Jetpack Compose Android client, and an additional Express/Gemini service. These surfaces are not integrated to the same depth. Flask is the authoritative marketplace backend. Some React portals retain demo/local state, some React journeys are only partially connected, and Android covers a narrower API contract. A source file or screen is not proof of a completed end-to-end production journey.
 
-## Table of contents
+## Contents
 
 - [1. Project at a glance](#1-project-at-a-glance)
-- [2. Project goals and product principles](#2-project-goals-and-product-principles)
-- [3. Product and user roles](#3-product-and-user-roles)
-- [4. Visual identity and website imagery](#4-visual-identity-and-website-imagery)
+- [2. Project goals and principles](#2-project-goals-and-product-principles)
+- [3. Product roles](#3-product-and-user-roles)
+- [4. Visual identity and asset library](#4-visual-identity-and-website-imagery)
 - [5. System architecture](#5-system-architecture)
 - [6. Runtime and trust boundaries](#6-runtime-and-trust-boundaries)
-- [7. End-to-end business workflows](#7-end-to-end-business-workflows)
+- [7. Business workflows](#7-end-to-end-business-workflows)
 - [8. Feature inventory](#8-feature-inventory)
 - [9. Integration and completion matrix](#9-integration-and-completion-matrix)
 - [10. Technology stack](#10-technology-stack)
 - [11. Repository structure](#11-repository-structure)
-- [12. Local development prerequisites](#12-local-development-prerequisites)
-- [13. Run the Flask marketplace](#13-run-the-flask-marketplace)
-- [14. Run the React and Express application](#14-run-the-react-and-express-application)
-- [15. Build and run the Android application](#15-build-and-run-the-android-application)
-- [16. Configuration reference](#16-configuration-reference)
-- [17. Database model and migration workflow](#17-database-model-and-migration-workflow)
-- [18. REST API conventions](#18-rest-api-conventions)
-- [19. Authentication, authorization, and sessions](#19-authentication-authorization-and-sessions)
-- [20. AI architecture and provider configuration](#20-ai-architecture-and-provider-configuration)
-- [21. Telegram integrations](#21-telegram-integrations)
-- [22. Email, payments, media, and external services](#22-email-payments-media-and-external-services)
-- [23. Internationalization and localization](#23-internationalization-and-localization)
-- [24. Testing and quality engineering](#24-testing-and-quality-engineering)
-- [25. Continuous integration and repository automation](#25-continuous-integration-and-repository-automation)
-- [26. Production deployment](#26-production-deployment)
-- [27. Operations, observability, backup, and recovery](#27-operations-observability-backup-and-recovery)
-- [28. Security and privacy engineering](#28-security-and-privacy-engineering)
-- [29. Troubleshooting](#29-troubleshooting)
+- [12–16. Development, clients and configuration](#12-local-development-prerequisites)
+- [17–19. Database, API and authentication](#17-database-model-and-migration-workflow)
+- [20–23. AI, messaging and external services](#20-ai-architecture-and-provider-configuration)
+- [24–25. Tests and CI](#24-testing-and-quality-engineering)
+- [26–29. Deployment, operations and security](#26-production-deployment)
 - [30. Roadmap and release readiness](#30-roadmap-and-release-readiness)
-- [31. Contributing](#31-contributing)
-- [32. Documentation and ownership](#32-documentation-and-ownership)
-- [33. Licensing and reuse](#33-licensing-and-reuse)
-- [34. Glossary](#34-glossary)
+- [31–34. Contribution, docs, licensing and glossary]
 
 <p align="center"><img src="assets/divider-pulse.svg" alt="" width="100%"></p>
 
-> [!IMPORTANT]
-> **Read the implementation status before relying on a feature.** NexHaat contains a substantial Flask marketplace, a React client, a Kotlin/Jetpack Compose Android client, and an additional Express/Gemini service. These surfaces are not all integrated to the same depth. The Flask application is the authoritative marketplace backend. Some React portals retain demo/local state, some React journeys are only partially connected, and the Android client currently covers a narrower API contract. A source file or screen is not proof of a completed end-to-end production journey.
-
-## Table of contents
-
-- [1. Project at a glance](#1-project-at-a-glance)
-- [2. Project goals and product principles](#2-project-goals-and-product-principles)
-- [3. Product and user roles](#3-product-and-user-roles)
-- [4. Visual identity and website imagery](#4-visual-identity-and-website-imagery)
-- [5. System architecture](#5-system-architecture)
-- [6. Runtime and trust boundaries](#6-runtime-and-trust-boundaries)
-- [7. End-to-end business workflows](#7-end-to-end-business-workflows)
-- [8. Feature inventory](#8-feature-inventory)
-- [9. Integration and completion matrix](#9-integration-and-completion-matrix)
-- [10. Technology stack](#10-technology-stack)
-- [11. Repository structure](#11-repository-structure)
-- [12. Local development prerequisites](#12-local-development-prerequisites)
-- [13. Run the Flask marketplace](#13-run-the-flask-marketplace)
-- [14. Run the React and Express application](#14-run-the-react-and-express-application)
-- [15. Build and run the Android application](#15-build-and-run-the-android-application)
-- [16. Configuration reference](#16-configuration-reference)
-- [17. Database model and migration workflow](#17-database-model-and-migration-workflow)
-- [18. REST API conventions](#18-rest-api-conventions)
-- [19. Authentication, authorization, and sessions](#19-authentication-authorization-and-sessions)
-- [20. AI architecture and provider configuration](#20-ai-architecture-and-provider-configuration)
-- [21. Telegram integrations](#21-telegram-integrations)
-- [22. Email, payments, media, and external services](#22-email-payments-media-and-external-services)
-- [23. Internationalization and localization](#23-internationalization-and-localization)
-- [24. Testing and quality engineering](#24-testing-and-quality-engineering)
-- [25. Continuous integration and repository automation](#25-continuous-integration-and-repository-automation)
-- [26. Production deployment](#26-production-deployment)
-- [27. Operations, observability, backup, and recovery](#27-operations-observability-backup-and-recovery)
-- [28. Security and privacy engineering](#28-security-and-privacy-engineering)
-- [29. Troubleshooting](#29-troubleshooting)
-- [30. Roadmap and release readiness](#30-roadmap-and-release-readiness)
-- [31. Contributing](#31-contributing)
-- [32. Documentation and ownership](#32-documentation-and-ownership)
-- [33. Licensing and reuse](#33-licensing-and-reuse)
-- [34. Glossary](#34-glossary)
-
----
-
+> **Diagram rendering:** Workflow diagrams use self-contained animated SVG previews. Their visible motion is embedded in each SVG and does not depend on GitHub Mermaid renderer support. Editable Mermaid source is retained in collapsible code sections. Normal/approved paths animate; No, denied, rejected, invalid and fail-closed paths remain static.
 # 1. Project at a glance
 
 **NexHaat** is a Bangladesh-first marketplace codebase designed for multi-vendor commerce. Its primary application supports customer shopping, seller-owned catalog operations, delivery workflows, and administrative oversight. The project also contains client applications and optional AI integrations that communicate across defined boundaries.
@@ -197,55 +139,140 @@ NexHaat uses role-specific workflows. The Flask session and server-side permissi
 
 <img src="assets/extras/headers/about.svg" alt="About NexHaat" width="100%">
 
-## Brand identity
+## Brand system
 
-The approved NexHaat visual identity is stored under the root `assets/` directory. The README uses the animated banner, typing line, badge strip, wordmark, section headers, and dividers from this asset pack. The SVG artwork is self-contained and uses the NexHaat deep-space palette: `#060818`, `#0B1030`, cyan `#19E3FF`, violet `#7B5CFF`, magenta `#FF4FA3`, amber `#FFB020`, and mint `#3DFFB0`.
+NexHaat uses a deep-space visual system: midnight navy `#060818`, electric cyan `#19E3FF`, violet `#7B5CFF`, magenta `#FF4FA3`, signal amber `#FFB020`, and mint `#3DFFB0`. The approved pack combines animated SMIL artwork, neon wordmarks, modular architecture graphics, section title plates, PWA icons, social previews, and utility files.
 
-<p align="center"><img src="assets/logo-wordmark.svg" alt="NexHaat animated logo wordmark" width="420"></p>
-<p align="center"><img src="assets/features.svg" alt="NexHaat marketplace capability map" width="100%"></p>
+<p align="center"><img src="assets/features.svg" alt="NexHaat feature map" width="100%"></p>
+<p align="center"><img src="assets/radar.svg" alt="NexHaat modular capability radar" width="100%"></p>
+<p align="center"><img src="assets/surfaces.svg" alt="NexHaat multi-surface product map" width="100%"></p>
 
-The uploaded `assets(5).zip` was compared with the `main` branch asset tree: all **54 files** match the existing tracked asset paths and Git blob hashes. The pack is already present in the repository; do not create a duplicate nested `assets/assets/` directory or upload a second copy.
+## Complete visual asset atlas
 
-## Animated asset usage
+All **51 visual files** supplied in `assets(5).zip` are represented below. Select a thumbnail to open its full-size source asset. The assets are tracked at the repository root; do not copy them into a nested `assets/assets/` folder.
 
-| Asset group | Files |
+<table>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/banner.svg"><img src="assets/banner.svg" alt="banner.svg" width="126"></a><br><sub><code>assets/banner.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/banner.png"><img src="assets/banner.png" alt="banner.png" width="126"></a><br><sub><code>assets/banner.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/logo.svg"><img src="assets/logo.svg" alt="logo.svg" width="126"></a><br><sub><code>assets/logo.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/logo.png"><img src="assets/logo.png" alt="logo.png" width="126"></a><br><sub><code>assets/logo.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/logo-wordmark.svg"><img src="assets/logo-wordmark.svg" alt="logo-wordmark.svg" width="126"></a><br><sub><code>assets/logo-wordmark.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/logo-wordmark-light.svg"><img src="assets/extras/logo-wordmark-light.svg" alt="logo-wordmark-light.svg" width="126"></a><br><sub><code>assets/extras/logo-wordmark-light.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/logo-wordmark.png"><img src="assets/extras/logo-wordmark.png" alt="logo-wordmark.png" width="126"></a><br><sub><code>assets/extras/logo-wordmark.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/badges.svg"><img src="assets/badges.svg" alt="badges.svg" width="126"></a><br><sub><code>assets/badges.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/typing.svg"><img src="assets/typing.svg" alt="typing.svg" width="126"></a><br><sub><code>assets/typing.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/architecture.svg"><img src="assets/architecture.svg" alt="architecture.svg" width="126"></a><br><sub><code>assets/architecture.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/features.svg"><img src="assets/features.svg" alt="features.svg" width="126"></a><br><sub><code>assets/features.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/radar.svg"><img src="assets/radar.svg" alt="radar.svg" width="126"></a><br><sub><code>assets/radar.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/surfaces.svg"><img src="assets/surfaces.svg" alt="surfaces.svg" width="126"></a><br><sub><code>assets/surfaces.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/roadmap.svg"><img src="assets/extras/roadmap.svg" alt="roadmap.svg" width="126"></a><br><sub><code>assets/extras/roadmap.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/headers/about.svg"><img src="assets/extras/headers/about.svg" alt="about.svg" width="126"></a><br><sub><code>assets/extras/headers/about.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/headers/architecture.svg"><img src="assets/extras/headers/architecture.svg" alt="architecture.svg" width="126"></a><br><sub><code>assets/extras/headers/architecture.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/headers/tech-stack.svg"><img src="assets/extras/headers/tech-stack.svg" alt="tech-stack.svg" width="126"></a><br><sub><code>assets/extras/headers/tech-stack.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/contributing.svg"><img src="assets/headers/contributing.svg" alt="contributing.svg" width="126"></a><br><sub><code>assets/headers/contributing.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/features.svg"><img src="assets/headers/features.svg" alt="features.svg" width="126"></a><br><sub><code>assets/headers/features.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/how-it-works.svg"><img src="assets/headers/how-it-works.svg" alt="how-it-works.svg" width="126"></a><br><sub><code>assets/headers/how-it-works.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/installation.svg"><img src="assets/headers/installation.svg" alt="installation.svg" width="126"></a><br><sub><code>assets/headers/installation.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/license.svg"><img src="assets/headers/license.svg" alt="license.svg" width="126"></a><br><sub><code>assets/headers/license.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/roadmap.svg"><img src="assets/headers/roadmap.svg" alt="roadmap.svg" width="126"></a><br><sub><code>assets/headers/roadmap.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/security.svg"><img src="assets/headers/security.svg" alt="security.svg" width="126"></a><br><sub><code>assets/headers/security.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/headers/usage.svg"><img src="assets/headers/usage.svg" alt="usage.svg" width="126"></a><br><sub><code>assets/headers/usage.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/divider.svg"><img src="assets/divider.svg" alt="divider.svg" width="126"></a><br><sub><code>assets/divider.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/divider-pulse.svg"><img src="assets/divider-pulse.svg" alt="divider-pulse.svg" width="126"></a><br><sub><code>assets/divider-pulse.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/bullet-pulse.svg"><img src="assets/extras/bullet-pulse.svg" alt="bullet-pulse.svg" width="126"></a><br><sub><code>assets/extras/bullet-pulse.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/divider-circuit.svg"><img src="assets/extras/divider-circuit.svg" alt="divider-circuit.svg" width="126"></a><br><sub><code>assets/extras/divider-circuit.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/divider-hex.svg"><img src="assets/extras/divider-hex.svg" alt="divider-hex.svg" width="126"></a><br><sub><code>assets/extras/divider-hex.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/divider-wave.svg"><img src="assets/extras/divider-wave.svg" alt="divider-wave.svg" width="126"></a><br><sub><code>assets/extras/divider-wave.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/hex-grid-bg.svg"><img src="assets/extras/hex-grid-bg.svg" alt="hex-grid-bg.svg" width="126"></a><br><sub><code>assets/extras/hex-grid-bg.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/loader.svg"><img src="assets/extras/loader.svg" alt="loader.svg" width="126"></a><br><sub><code>assets/extras/loader.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/footer.svg"><img src="assets/footer.svg" alt="footer.svg" width="126"></a><br><sub><code>assets/footer.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-evolve.svg"><img src="assets/extras/icons/icon-evolve.svg" alt="icon-evolve.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-evolve.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-honest.svg"><img src="assets/extras/icons/icon-honest.svg" alt="icon-honest.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-honest.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-market.svg"><img src="assets/extras/icons/icon-market.svg" alt="icon-market.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-market.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-measure.svg"><img src="assets/extras/icons/icon-measure.svg" alt="icon-measure.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-measure.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-modular.svg"><img src="assets/extras/icons/icon-modular.svg" alt="icon-modular.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-modular.svg</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/icons/icon-surfaces.svg"><img src="assets/extras/icons/icon-surfaces.svg" alt="icon-surfaces.svg" width="126"></a><br><sub><code>assets/extras/icons/icon-surfaces.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/favicon.svg"><img src="assets/favicon.svg" alt="favicon.svg" width="64"></a><br><sub><code>assets/favicon.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/favicon.ico"><img src="assets/favicon.ico" alt="favicon.ico" width="64"></a><br><sub><code>assets/favicon.ico</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/favicon-16.png"><img src="assets/favicon-16.png" alt="favicon-16.png" width="64"></a><br><sub><code>assets/favicon-16.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/favicon-32.png"><img src="assets/favicon-32.png" alt="favicon-32.png" width="64"></a><br><sub><code>assets/favicon-32.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/favicon-48.png"><img src="assets/favicon-48.png" alt="favicon-48.png" width="64"></a><br><sub><code>assets/favicon-48.png</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/extras/favicon-maskable.svg"><img src="assets/extras/favicon-maskable.svg" alt="favicon-maskable.svg" width="64"></a><br><sub><code>assets/extras/favicon-maskable.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/apple-touch-icon.png"><img src="assets/apple-touch-icon.png" alt="apple-touch-icon.png" width="64"></a><br><sub><code>assets/apple-touch-icon.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/icon-192.png"><img src="assets/icon-192.png" alt="icon-192.png" width="64"></a><br><sub><code>assets/icon-192.png</code></sub></td>
+</tr>
+<tr>
+<td align="center" valign="middle" width="33%"><a href="assets/icon-512.png"><img src="assets/icon-512.png" alt="icon-512.png" width="64"></a><br><sub><code>assets/icon-512.png</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/social-preview.svg"><img src="assets/social-preview.svg" alt="social-preview.svg" width="126"></a><br><sub><code>assets/social-preview.svg</code></sub></td>
+<td align="center" valign="middle" width="33%"><a href="assets/social-preview.png"><img src="assets/social-preview.png" alt="social-preview.png" width="126"></a><br><sub><code>assets/social-preview.png</code></sub></td>
+</tr>
+</table>
+
+## Utility files and live previews
+
+| File | Purpose |
 |---|---|
-| Hero and logos | `assets/banner.svg`, `assets/banner.png`, `assets/logo.svg`, `assets/logo.png`, `assets/logo-wordmark.svg`, `assets/extras/logo-wordmark-light.svg`, `assets/extras/logo-wordmark.png` |
-| Brand badges and motion | `assets/badges.svg`, `assets/typing.svg`, `assets/divider.svg`, `assets/divider-pulse.svg`, `assets/footer.svg` |
-| Architecture and capability visuals | `assets/architecture.svg`, `assets/features.svg`, `assets/radar.svg`, `assets/surfaces.svg`, `assets/extras/roadmap.svg` |
-| Dividers and decorative effects | `assets/extras/bullet-pulse.svg`, `assets/extras/divider-circuit.svg`, `assets/extras/divider-hex.svg`, `assets/extras/divider-wave.svg`, `assets/extras/hex-grid-bg.svg`, `assets/extras/loader.svg` |
-| Main section headers | `assets/headers/contributing.svg`, `assets/headers/features.svg`, `assets/headers/how-it-works.svg`, `assets/headers/installation.svg`, `assets/headers/license.svg`, `assets/headers/roadmap.svg`, `assets/headers/security.svg`, `assets/headers/usage.svg` |
-| Additional section headers | `assets/extras/headers/about.svg`, `assets/extras/headers/architecture.svg`, `assets/extras/headers/tech-stack.svg` |
-| Animated feature icons | `assets/extras/icons/icon-evolve.svg`, `assets/extras/icons/icon-honest.svg`, `assets/extras/icons/icon-market.svg`, `assets/extras/icons/icon-measure.svg`, `assets/extras/icons/icon-modular.svg`, `assets/extras/icons/icon-surfaces.svg` |
-| Browser and app icons | `assets/favicon.svg`, `assets/favicon.ico`, `assets/favicon-16.png`, `assets/favicon-32.png`, `assets/favicon-48.png`, `assets/extras/favicon-maskable.svg`, `assets/apple-touch-icon.png`, `assets/icon-192.png`, `assets/icon-512.png`, `assets/site.webmanifest` |
-| Social preview and reference | `assets/social-preview.svg`, `assets/social-preview.png`, `assets/preview.html`, `assets/README-usage.md` |
+| [`assets/README-usage.md`](assets/README-usage.md) | Original usage guide with integration examples and reduced-motion notes |
+| [`assets/preview.html`](assets/preview.html) | Local animation preview for the full brand pack |
+| [`assets/site.webmanifest`](assets/site.webmanifest) | Progressive Web App manifest |
+| [`assets/favicon.ico`](assets/favicon.ico) | Multi-size legacy browser favicon |
 
-## Website screenshots
+## Website screenshot policy
 
-No verified browser screenshots of the current live website were located in the repository files inspected for this README. The `assets/banner.png` and `assets/social-preview.png` files are brand artwork, not screenshots of running commerce journeys.
+No verified browser screenshots of the current live website were located in the repository files inspected for this README. The banner and social-preview artwork are **brand graphics**, not evidence of a running commerce journey. Add genuine screenshots only from approved development or staging sessions, with device/viewport and commit context. Remove names, phone numbers, addresses, OTPs, payment references and tokens before publishing.
 
-When genuine screenshots are captured from an approved development or staging environment, add them under a stable path such as `docs/assets/screenshots/` and document the client, route, viewport/device, data type, source commit, and privacy redactions. Do not publish real customer names, phone numbers, addresses, OTPs, payment references, access tokens, or private production records.
+For Flask and React, configure the favicon, touch icon, manifest and social preview in each runtime's own static-serving setup. README-relative paths do not automatically become deployed runtime paths.
 
-## Website icon integration notes
-
-The root asset pack includes favicon, touch icon, PWA icon, and manifest files. Flask and React have their own public/static serving configuration; use the correct deployment path for each client rather than assuming a README-relative URL is also a runtime asset URL.
-
-For full usage examples and GitHub social-preview setup, see [`assets/README-usage.md`](assets/README-usage.md). The `assets/preview.html` file is an asset-animation preview, not the marketplace application.
-
----
-
+<p align="center"><img src="assets/extras/divider-circuit.svg" alt="" width="100%"></p>
 <img src="assets/extras/headers/architecture.svg" alt="Architecture" width="100%">
 
 # 5. System architecture
 
 NexHaat currently has four notable application surfaces: the primary Flask site/API, a React client, an Android client, and a separate Express/Gemini service. They have different integration levels and trust boundaries.
 
+<p align="center"><img src="assets/architecture.svg" alt="NexHaat core architecture" width="100%"></p>
+
 ## High-level system map
 
 <p align="center"><img src="assets/architecture.svg" alt="NexHaat core architecture illustration" width="100%"></p>
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/01-system-architecture.svg" alt="System architecture — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — System architecture</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TB
  subgraph PEOPLE["Marketplace roles"]
   direction LR
@@ -269,29 +296,29 @@ flowchart TB
   DOMAIN["Domain services"]
   POLICY["Identity · role · ownership policy"]
   DB[("SQLAlchemy · SQLite / PostgreSQL")]
-  FLASK e12@--> ROUTES
-  FLASK e13@--> API
-  ROUTES e14@--> DOMAIN
-  API e15@--> DOMAIN
-  DOMAIN e16@--> POLICY
-  POLICY e17@--> DB
+  FLASK e12@--&gt; ROUTES
+  FLASK e13@--&gt; API
+  ROUTES e14@--&gt; DOMAIN
+  API e15@--&gt; DOMAIN
+  DOMAIN e16@--&gt; POLICY
+  POLICY e17@--&gt; DB
  end
  subgraph OPTIONAL["Separate optional provider runtime"]
   EXPRESS["Express 5 / server.ts"]
   GEMINI[("Google Gemini API")]
-  EXPRESS e19@--> GEMINI
+  EXPRESS e19@--&gt; GEMINI
  end
- CUSTOMER e01@--> JINJA
- CUSTOMER e02@--> REACT
- CUSTOMER e03@--> ANDROID
- SELLER e04@--> JINJA
- RIDER e05@--> JINJA
- ADMIN e06@--> JINJA
- JINJA e07@--> FLASK
- REACT e08@--> API
- ANDROID e09@--> API
- TELEGRAM e10@--> FLASK
- REACT e11@--> EXPRESS
+ CUSTOMER e01@--&gt; JINJA
+ CUSTOMER e02@--&gt; REACT
+ CUSTOMER e03@--&gt; ANDROID
+ SELLER e04@--&gt; JINJA
+ RIDER e05@--&gt; JINJA
+ ADMIN e06@--&gt; JINJA
+ JINJA e07@--&gt; FLASK
+ REACT e08@--&gt; API
+ ANDROID e09@--&gt; API
+ TELEGRAM e10@--&gt; FLASK
+ REACT e11@--&gt; EXPRESS
  style PEOPLE fill:#0B1030,stroke:#7B5CFF,stroke-width:1.5px,color:#EAF2FF
  style CLIENTS fill:#0B1030,stroke:#19E3FF,stroke-width:1.5px,color:#EAF2FF
  style CORE fill:#0B1030,stroke:#4EA0FF,stroke-width:1.8px,color:#EAF2FF
@@ -342,8 +369,8 @@ e06@{ animation: slow }
 e10@{ animation: slow }
 e11@{ animation: slow }
 e17@{ animation: slow }
-e19@{ animation: slow }
-```
+e19@{ animation: slow }</code></pre>
+</details>
 
 <p align="center"><img src="assets/surfaces.svg" alt="NexHaat multi-surface application illustration" width="100%"></p>
 
@@ -440,8 +467,12 @@ The root `Procfile` starts Flask/Gunicorn. It does not build, deploy, or supervi
 
 This map describes the protected mutation path. Public-read endpoints may use a different access policy; the server remains authoritative for identity, role, and record ownership.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/02-role-authorization.svg" alt="Session, role and ownership authorization — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Session, role and ownership authorization</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  REQUEST(["Client requests protected action"])
  SESSION["Load Flask session"]
@@ -454,16 +485,16 @@ flowchart TD
  OWNER["Constrain query by user / seller ownership"]
  SERVICE["Execute existing domain service"]
  RESPONSE(["Return authorized response"])
- REQUEST e01@--> SESSION
- SESSION e02@--> AUTH
- AUTH e03@-->|"No"| LOGIN
- AUTH e04@-->|"Yes"| PRINCIPAL
- PRINCIPAL e05@--> POLICY
- POLICY e06@--> ALLOW
- ALLOW e07@-->|"No · denied"| DENY
- ALLOW e08@-->|"Yes"| OWNER
- OWNER e09@--> SERVICE
- SERVICE e10@--> RESPONSE
+ REQUEST e01@--&gt; SESSION
+ SESSION e02@--&gt; AUTH
+ AUTH e03@--&gt;|"No"| LOGIN
+ AUTH e04@--&gt;|"Yes"| PRINCIPAL
+ PRINCIPAL e05@--&gt; POLICY
+ POLICY e06@--&gt; ALLOW
+ ALLOW e07@--&gt;|"No · denied"| DENY
+ ALLOW e08@--&gt;|"Yes"| OWNER
+ OWNER e09@--&gt; SERVICE
+ SERVICE e10@--&gt; RESPONSE
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -500,8 +531,8 @@ e05@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
 e10@{ animation: fast }
-e06@{ animation: slow }
-```
+e06@{ animation: slow }</code></pre>
+</details>
 
 # 7. End-to-end business workflows
 
@@ -509,8 +540,12 @@ This section explains the intended server-side journeys using the current route/
 
 ## 7.1 Seller onboarding and product publishing
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/03-seller-onboarding.svg" alt="Seller onboarding and product moderation — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Seller onboarding and product moderation</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  START(["Seller starts registration"])
  REGISTER["Validate registration details"]
@@ -527,20 +562,20 @@ flowchart TD
  PUBLISH{"Listing approved?"}
  ACTIVE(["Approved listing enters public catalog"])
  HIDDEN["Keep listing unavailable"]
- START e01@--> REGISTER
- REGISTER e02@--> VERIFY
- VERIFY e03@--> PENDING
- PENDING e04@--> REVIEW
- REVIEW e05@--> APPROVED
- APPROVED e06@-->|"Yes"| ACCESS
- APPROVED e07@-->|"Rejected"| RESTRICTED
- ACCESS e08@--> LISTING
- LISTING e09@--> VALIDATE
- VALIDATE e10@--> MODERATION
- MODERATION e11@--> REVIEW_LISTING
- REVIEW_LISTING e12@--> PUBLISH
- PUBLISH e13@-->|"Yes"| ACTIVE
- PUBLISH e14@-->|"Rejected"| HIDDEN
+ START e01@--&gt; REGISTER
+ REGISTER e02@--&gt; VERIFY
+ VERIFY e03@--&gt; PENDING
+ PENDING e04@--&gt; REVIEW
+ REVIEW e05@--&gt; APPROVED
+ APPROVED e06@--&gt;|"Yes"| ACCESS
+ APPROVED e07@--&gt;|"Rejected"| RESTRICTED
+ ACCESS e08@--&gt; LISTING
+ LISTING e09@--&gt; VALIDATE
+ VALIDATE e10@--&gt; MODERATION
+ MODERATION e11@--&gt; REVIEW_LISTING
+ REVIEW_LISTING e12@--&gt; PUBLISH
+ PUBLISH e13@--&gt;|"Yes"| ACTIVE
+ PUBLISH e14@--&gt;|"Rejected"| HIDDEN
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -582,8 +617,8 @@ e11@{ animation: fast }
 e12@{ animation: fast }
 e05@{ animation: slow }
 e06@{ animation: slow }
-e13@{ animation: slow }
-```
+e13@{ animation: slow }</code></pre>
+</details>
 
 1. A user submits a customer or seller registration request through the applicable Flask registration flow.
 2. Registration challenges are session-bound and use an expiring, one-time code. The documented controls include a ten-minute expiry, sixty-second resend interval, and five failed attempts.
@@ -597,8 +632,12 @@ e13@{ animation: slow }
 
 ## 7.2 Product discovery and catalog search
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/04-catalog-discovery.svg" alt="Catalog discovery and search pipeline — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Catalog discovery and search pipeline</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
  REQUEST(["Search / filter request"])
  CLIENT["Browser or mobile adapter"]
@@ -610,15 +649,15 @@ flowchart LR
  RESULTS["Return matching records"]
  RANK["Apply relevance · facets · pagination"]
  RESPONSE(["Localized result cards"])
- REQUEST e01@--> CLIENT
- CLIENT e02@--> ROUTE
- ROUTE e03@--> VALIDATE
- VALIDATE e04@--> SERVICE
- SERVICE e05@--> QUERY
- QUERY e06@--> DB
- DB e07@--> RESULTS
- RESULTS e08@--> RANK
- RANK e09@--> RESPONSE
+ REQUEST e01@--&gt; CLIENT
+ CLIENT e02@--&gt; ROUTE
+ ROUTE e03@--&gt; VALIDATE
+ VALIDATE e04@--&gt; SERVICE
+ SERVICE e05@--&gt; QUERY
+ QUERY e06@--&gt; DB
+ DB e07@--&gt; RESULTS
+ RESULTS e08@--&gt; RANK
+ RANK e09@--&gt; RESPONSE
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -655,8 +694,8 @@ e06@{ animation: fast }
 e07@{ animation: fast }
 e09@{ animation: fast }
 e03@{ animation: slow }
-e08@{ animation: slow }
-```
+e08@{ animation: slow }</code></pre>
+</details>
 
 - Public product queries must include only active/approved/available catalog records according to the catalog service policy.
 - Search and filtering support catalog parameters such as query, category, price, stock, seller, rating, promotion, sorting, and pagination where implemented by the relevant route.
@@ -701,8 +740,12 @@ sequenceDiagram
 
 The checkout path re-reads authoritative catalog and stock state, creates seller-specific orders in a transaction, and then follows the selected payment method. Client totals are never trusted.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/05-checkout-transaction.svg" alt="Cart validation and transactional checkout — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Cart validation and transactional checkout</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  CUSTOMER(["Customer reviews cart"])
  CLIENT["Browser / Android client"]
@@ -719,20 +762,20 @@ flowchart TD
  PAYMENT{"Selected payment method?"}
  COD["Create COD payment state"]
  GATEWAY["Create configured hosted payment session"]
- CUSTOMER e01@--> CLIENT
- CLIENT e02@--> API
- API e03@--> SESSION
- SESSION e04@--> CART
- CART e05@--> VALID
- VALID e06@-->|"No"| REJECT
- VALID e07@-->|"Yes"| REPRICE
- REPRICE e08@--> AVAILABLE
- AVAILABLE e09@-->|"No"| STOCK_ERROR
- AVAILABLE e10@-->|"Yes"| TX
- TX e11@--> GROUP
- GROUP e12@--> PAYMENT
- PAYMENT e13@-->|"Cash on delivery"| COD
- PAYMENT e14@-->|"Online payment"| GATEWAY
+ CUSTOMER e01@--&gt; CLIENT
+ CLIENT e02@--&gt; API
+ API e03@--&gt; SESSION
+ SESSION e04@--&gt; CART
+ CART e05@--&gt; VALID
+ VALID e06@--&gt;|"No"| REJECT
+ VALID e07@--&gt;|"Yes"| REPRICE
+ REPRICE e08@--&gt; AVAILABLE
+ AVAILABLE e09@--&gt;|"No"| STOCK_ERROR
+ AVAILABLE e10@--&gt;|"Yes"| TX
+ TX e11@--&gt; GROUP
+ GROUP e12@--&gt; PAYMENT
+ PAYMENT e13@--&gt;|"Cash on delivery"| COD
+ PAYMENT e14@--&gt;|"Online payment"| GATEWAY
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -775,8 +818,8 @@ e11@{ animation: fast }
 e12@{ animation: fast }
 e05@{ animation: slow }
 e13@{ animation: slow }
-e14@{ animation: slow }
-```
+e14@{ animation: slow }</code></pre>
+</details>
 
 ## 7.4 Online payment lifecycle
 
@@ -808,8 +851,12 @@ stateDiagram-v2
 
 The checkout group is split into seller-specific sub-orders. Seller workspaces remain owner-scoped; an active Rider is assigned through the Admin workflow before delivery progresses.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/06-payment-lifecycle.svg" alt="Payment lifecycle and verified callback — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Payment lifecycle and verified callback</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
  GROUP(["Committed checkout group"])
  SPLIT["Keep seller-specific sub-orders"]
@@ -821,15 +868,15 @@ flowchart LR
  ASSIGN["Admin assigns an active Rider"]
  DELIVERY["Create / advance separate delivery record"]
  RECORD["Record order and delivery timestamps"]
- GROUP e01@--> SPLIT
- SPLIT e02@--> SELLER
- SELLER e03@--> QUEUE
- QUEUE e04@--> PREPARE
- PREPARE e05@--> READY
- READY e06@-->|"No · needs attention"| HOLD
- READY e07@-->|"Yes"| ASSIGN
- ASSIGN e08@--> DELIVERY
- DELIVERY e09@--> RECORD
+ GROUP e01@--&gt; SPLIT
+ SPLIT e02@--&gt; SELLER
+ SELLER e03@--&gt; QUEUE
+ QUEUE e04@--&gt; PREPARE
+ PREPARE e05@--&gt; READY
+ READY e06@--&gt;|"No · needs attention"| HOLD
+ READY e07@--&gt;|"Yes"| ASSIGN
+ ASSIGN e08@--&gt; DELIVERY
+ DELIVERY e09@--&gt; RECORD
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -868,8 +915,8 @@ e04@{ animation: fast }
 e07@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
-e05@{ animation: slow }
-```
+e05@{ animation: slow }</code></pre>
+</details>
 
 ## 7.5 Delivery and proof of delivery
 
@@ -885,8 +932,12 @@ e05@{ animation: slow }
 
 Delivery status is separate from order status. The assigned Rider can advance only their own assigned delivery, and the delivered state requires an accepted image or written proof.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/07-seller-fulfillment.svg" alt="Seller order hand-off and fulfillment — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Seller order hand-off and fulfillment</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  UNASSIGNED(["Delivery record · unassigned"])
  ADMIN["Admin selects an active Rider"]
@@ -899,16 +950,16 @@ flowchart TD
  FAILED["Record delivery as failed / not delivered"]
  DELIVERED(["Record delivered + timestamps"])
  SETTLEMENT["Delivery may enter seller settlement eligibility rules"]
- UNASSIGNED e01@--> ADMIN
- ADMIN e02@--> ASSIGNED
- ASSIGNED e03@--> RIDER
- RIDER e04@--> PICKUP
- PICKUP e05@--> TRANSIT
- TRANSIT e06@--> PROOF
- PROOF e07@--> VALID
- VALID e08@-->|"No · proof missing / invalid"| FAILED
- VALID e09@-->|"Yes"| DELIVERED
- DELIVERED e10@--> SETTLEMENT
+ UNASSIGNED e01@--&gt; ADMIN
+ ADMIN e02@--&gt; ASSIGNED
+ ASSIGNED e03@--&gt; RIDER
+ RIDER e04@--&gt; PICKUP
+ PICKUP e05@--&gt; TRANSIT
+ TRANSIT e06@--&gt; PROOF
+ PROOF e07@--&gt; VALID
+ VALID e08@--&gt;|"No · proof missing / invalid"| FAILED
+ VALID e09@--&gt;|"Yes"| DELIVERED
+ DELIVERED e10@--&gt; SETTLEMENT
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -948,8 +999,8 @@ e05@{ animation: fast }
 e06@{ animation: fast }
 e07@{ animation: fast }
 e09@{ animation: fast }
-e10@{ animation: fast }
-```
+e10@{ animation: fast }</code></pre>
+</details>
 
 ## 7.6 Returns, refunds, and seller settlement
 
@@ -964,8 +1015,12 @@ e10@{ animation: fast }
 
 Return eligibility is checked against the authenticated owner and current order state. Provider refunds and manual adjustments must be reconciled and audited.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/08-delivery-proof.svg" alt="Delivery assignment and proof of delivery — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Delivery assignment and proof of delivery</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  CUSTOMER(["Customer requests cancellation / return"])
  OWNERSHIP["Load order under authenticated customer"]
@@ -978,16 +1033,16 @@ flowchart TD
  RECONCILE["Reconcile provider result and audit evidence"]
  LEDGER["Update seller earnings / commission snapshots"]
  COMPLETE(["Record final return / refund status"])
- CUSTOMER e01@--> OWNERSHIP
- OWNERSHIP e02@--> ELIGIBLE
- ELIGIBLE e03@-->|"No"| DENY
- ELIGIBLE e04@-->|"Yes"| REVIEW
- REVIEW e05@--> DECISION
- DECISION e06@-->|"No · declined"| DECLINE
- DECISION e07@-->|"Yes"| REFUND
- REFUND e08@--> RECONCILE
- RECONCILE e09@--> LEDGER
- LEDGER e10@--> COMPLETE
+ CUSTOMER e01@--&gt; OWNERSHIP
+ OWNERSHIP e02@--&gt; ELIGIBLE
+ ELIGIBLE e03@--&gt;|"No"| DENY
+ ELIGIBLE e04@--&gt;|"Yes"| REVIEW
+ REVIEW e05@--&gt; DECISION
+ DECISION e06@--&gt;|"No · declined"| DECLINE
+ DECISION e07@--&gt;|"Yes"| REFUND
+ REFUND e08@--&gt; RECONCILE
+ RECONCILE e09@--&gt; LEDGER
+ LEDGER e10@--&gt; COMPLETE
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -1025,8 +1080,8 @@ e07@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
 e10@{ animation: fast }
-e05@{ animation: slow }
-```
+e05@{ animation: slow }</code></pre>
+</details>
 
 ## 7.7 Transactional email
 
@@ -1042,8 +1097,12 @@ A durable outbox is not by itself proof of a correctly scheduled background work
 
 A persistent outbox keeps failed email attempts available for a configured retry worker or the documented `retry-emails` command. An outbox alone does not prove a scheduler is deployed.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/09-returns-refunds.svg" alt="Returns, refunds and seller ledger — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Returns, refunds and seller ledger</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
  EVENT(["Marketplace event"])
  RENDER["Render localized transactional message"]
@@ -1054,15 +1113,15 @@ flowchart LR
  RETRY["Keep retry state · do not drop message"]
  WORKER["Configured scheduler / worker or retry-emails"]
  REATTEMPT["Retry pending outbox record"]
- EVENT e01@--> RENDER
- RENDER e02@--> OUTBOX
- OUTBOX e03@--> DISPATCH
- DISPATCH e04@--> DELIVERY
- DELIVERY e05@-->|"No · provider failure"| RETRY
- DELIVERY e06@-->|"Yes"| SENT
- RETRY e07@--> WORKER
- WORKER e08@--> REATTEMPT
- REATTEMPT e09@--> DISPATCH
+ EVENT e01@--&gt; RENDER
+ RENDER e02@--&gt; OUTBOX
+ OUTBOX e03@--&gt; DISPATCH
+ DISPATCH e04@--&gt; DELIVERY
+ DELIVERY e05@--&gt;|"No · provider failure"| RETRY
+ DELIVERY e06@--&gt;|"Yes"| SENT
+ RETRY e07@--&gt; WORKER
+ WORKER e08@--&gt; REATTEMPT
+ REATTEMPT e09@--&gt; DISPATCH
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -1099,8 +1158,8 @@ e04@{ animation: fast }
 e07@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
-e06@{ animation: slow }
-```
+e06@{ animation: slow }</code></pre>
+</details>
 
 ## 7.8 Telegram customer and security bots
 
@@ -1112,8 +1171,12 @@ The security bot must not execute shell commands, arbitrary SQL, firewall operat
 
 The customer and Security bots use separate credentials and authorization rules. The Security bot stays read-only and numeric-ID allowlisted.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/10-email-outbox.svg" alt="Transactional email outbox and retry — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Transactional email outbox and retry</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  UPDATE(["Incoming Telegram webhook"])
  VERIFY["Verify bot-specific token and webhook secret"]
@@ -1128,21 +1191,21 @@ flowchart TD
  ALLOWLIST{"Numeric Telegram user ID allowlisted?"}
  READONLY["Read-only security status / approved diagnostics"]
  DONE(["Return bounded bot response"])
- UPDATE e01@--> VERIFY
- VERIFY e02@--> AUTH
- AUTH e03@-->|"No"| REJECT
- AUTH e04@-->|"Yes"| BOT
- BOT e05@-->|"Customer bot"| CUSTOMER
- BOT e06@-->|"Security bot"| SECURITY
- CUSTOMER e07@--> LINKED
- LINKED e08@-->|"No"| DONE
- LINKED e09@-->|"Yes"| CATALOG
- CATALOG e10@--> HANDOFF
- HANDOFF e11@--> DONE
- SECURITY e12@--> ALLOWLIST
- ALLOWLIST e13@-->|"No"| REJECT
- ALLOWLIST e14@-->|"Yes"| READONLY
- READONLY e15@--> DONE
+ UPDATE e01@--&gt; VERIFY
+ VERIFY e02@--&gt; AUTH
+ AUTH e03@--&gt;|"No"| REJECT
+ AUTH e04@--&gt;|"Yes"| BOT
+ BOT e05@--&gt;|"Customer bot"| CUSTOMER
+ BOT e06@--&gt;|"Security bot"| SECURITY
+ CUSTOMER e07@--&gt; LINKED
+ LINKED e08@--&gt;|"No"| DONE
+ LINKED e09@--&gt;|"Yes"| CATALOG
+ CATALOG e10@--&gt; HANDOFF
+ HANDOFF e11@--&gt; DONE
+ SECURITY e12@--&gt; ALLOWLIST
+ ALLOWLIST e13@--&gt;|"No"| REJECT
+ ALLOWLIST e14@--&gt;|"Yes"| READONLY
+ READONLY e15@--&gt; DONE
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -1184,13 +1247,17 @@ e10@{ animation: fast }
 e11@{ animation: fast }
 e12@{ animation: fast }
 e14@{ animation: fast }
-e15@{ animation: fast }
-```
+e15@{ animation: fast }</code></pre>
+</details>
 
 ## 7.9 AI request lifecycle
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/11-telegram-boundaries.svg" alt="Telegram customer and security bot boundaries — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Telegram customer and security bot boundaries</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  PROMPT(["User prompt / supported media"])
  SCOPE["Select server-owned user · role · scope"]
@@ -1204,18 +1271,18 @@ flowchart TD
  SERVICE["Run approved marketplace service tool"]
  OUTPUT["Validate and sanitize provider output"]
  ANSWER(["Return scoped response"])
- PROMPT e01@--> SCOPE
- SCOPE e02@--> INPUT
- INPUT e03@--> REGISTRY
- REGISTRY e04@--> CONFIGURED
- CONFIGURED e05@-->|"No · disabled / unavailable"| FALLBACK
- CONFIGURED e06@-->|"Yes"| PROVIDER
- PROVIDER e07@--> TOOLCHECK
- TOOLCHECK e08@-->|"No · not allowlisted"| BLOCK
- TOOLCHECK e09@-->|"Yes"| SERVICE
- SERVICE e10@--> OUTPUT
- FALLBACK e11@--> ANSWER
- OUTPUT e12@--> ANSWER
+ PROMPT e01@--&gt; SCOPE
+ SCOPE e02@--&gt; INPUT
+ INPUT e03@--&gt; REGISTRY
+ REGISTRY e04@--&gt; CONFIGURED
+ CONFIGURED e05@--&gt;|"No · disabled / unavailable"| FALLBACK
+ CONFIGURED e06@--&gt;|"Yes"| PROVIDER
+ PROVIDER e07@--&gt; TOOLCHECK
+ TOOLCHECK e08@--&gt;|"No · not allowlisted"| BLOCK
+ TOOLCHECK e09@--&gt;|"Yes"| SERVICE
+ SERVICE e10@--&gt; OUTPUT
+ FALLBACK e11@--&gt; ANSWER
+ OUTPUT e12@--&gt; ANSWER
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -1255,8 +1322,8 @@ e09@{ animation: fast }
 e10@{ animation: fast }
 e12@{ animation: fast }
 e04@{ animation: slow }
-e11@{ animation: slow }
-```
+e11@{ animation: slow }</code></pre>
+</details>
 
 - The Flask AI Core applies a scope such as customer, seller, Admin, or Security.
 - It sanitizes prompts and redacts personal data before provider use.
@@ -1271,6 +1338,8 @@ e11@{ animation: slow }
 <img src="assets/headers/features.svg" alt="Features" width="100%">
 
 <p align="center"><img src="assets/features.svg" alt="NexHaat capability map" width="100%"></p>
+
+<img src="assets/headers/features.svg" alt="Features" width="100%">
 
 # 8. Feature inventory
 
@@ -1391,6 +1460,8 @@ The project has an end-to-end connectivity audit dated 1 November 2026 at [`docs
 Do not silently upgrade a status because a button, endpoint, page, route, or DTO exists. Update the matrix only with current evidence and a focused acceptance test.
 
 ---
+
+<img src="assets/extras/headers/tech-stack.svg" alt="Technology stack" width="100%">
 
 # 10. Technology stack
 
@@ -1525,6 +1596,8 @@ NexHaat/
 
 <img src="assets/headers/installation.svg" alt="Installation" width="100%">
 
+<img src="assets/headers/installation.svg" alt="Installation" width="100%">
+
 # 12. Local development prerequisites
 
 ## Required tools
@@ -1558,6 +1631,8 @@ git switch main
 If GitHub authentication or repository permission is missing, ask the repository owner to grant access. Do not place a personal access token directly into the clone URL or shell history.
 
 ---
+
+<img src="assets/headers/usage.svg" alt="Usage" width="100%">
 
 <img src="assets/headers/usage.svg" alt="Usage" width="100%">
 
@@ -2017,8 +2092,12 @@ python -m flask --app run.py restore-db --from /secure/backup/nexhaat.db --confi
 
 A migration is a reviewed release artifact. Production backup and migration steps must be controlled; restore rehearsals belong in an isolated environment.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/12-ai-request-lifecycle.svg" alt="Scoped AI request and tool authorization — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Scoped AI request and tool authorization</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  CHANGE(["Approved model / schema change"])
  MIGRATE["Generate additive Alembic migration"]
@@ -2032,18 +2111,18 @@ flowchart TD
  VERIFY["Run readiness checks and affected workflows"]
  HOLD["Stop release · investigate / restore only in isolation"]
  READY(["Schema and application verified"])
- CHANGE e01@--> MIGRATE
- MIGRATE e02@--> REVIEW
- REVIEW e03@--> UPGRADE
- UPGRADE e04@--> PG
- PG e05@-->|"Yes"| PGTEST
- PG e06@-->|"No"| HEADS
- PGTEST e07@--> HEADS
- HEADS e08@--> BACKUP
- BACKUP e09@--> APPLY
- APPLY e10@--> VERIFY
- VERIFY e11@-->|"Pass"| READY
- VERIFY e12@-->|"Fail"| HOLD
+ CHANGE e01@--&gt; MIGRATE
+ MIGRATE e02@--&gt; REVIEW
+ REVIEW e03@--&gt; UPGRADE
+ UPGRADE e04@--&gt; PG
+ PG e05@--&gt;|"Yes"| PGTEST
+ PG e06@--&gt;|"No"| HEADS
+ PGTEST e07@--&gt; HEADS
+ HEADS e08@--&gt; BACKUP
+ BACKUP e09@--&gt; APPLY
+ APPLY e10@--&gt; VERIFY
+ VERIFY e11@--&gt;|"Pass"| READY
+ VERIFY e12@--&gt;|"Fail"| HOLD
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -2083,8 +2162,8 @@ e07@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
 e10@{ animation: fast }
-e11@{ animation: fast }
-```
+e11@{ animation: fast }</code></pre>
+</details>
 
 # 18. REST API conventions
 
@@ -2174,8 +2253,12 @@ The current `ApiService.kt` contains endpoints for CSRF, login, logout, current 
 
 This diagram describes the authenticated mutation path. Public catalog reads may use a different route policy; browser mutations must retain session and CSRF protections.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/13-media-security.svg" alt="Product media quarantine and publishing — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Product media quarantine and publishing</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
  CLIENT(["React / Android client"])
  CSRF["Obtain / attach CSRF token for browser mutation"]
@@ -2188,16 +2271,16 @@ flowchart LR
  SERVICE["Call existing domain service"]
  ENVELOPE["Serialize standard API response envelope"]
  UI(["Client updates from server response"])
- CLIENT e01@--> CSRF
- CSRF e02@--> API
- API e03@--> SESSION
- SESSION e04@-->|"No"| LOGIN
- SESSION e05@-->|"Yes"| VALIDATE
- VALIDATE e06@--> POLICY
- POLICY e07@-->|"No"| FORBID
- POLICY e08@-->|"Yes"| SERVICE
- SERVICE e09@--> ENVELOPE
- ENVELOPE e10@--> UI
+ CLIENT e01@--&gt; CSRF
+ CSRF e02@--&gt; API
+ API e03@--&gt; SESSION
+ SESSION e04@--&gt;|"No"| LOGIN
+ SESSION e05@--&gt;|"Yes"| VALIDATE
+ VALIDATE e06@--&gt; POLICY
+ POLICY e07@--&gt;|"No"| FORBID
+ POLICY e08@--&gt;|"Yes"| SERVICE
+ SERVICE e09@--&gt; ENVELOPE
+ ENVELOPE e10@--&gt; UI
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -2235,8 +2318,8 @@ e05@{ animation: fast }
 e06@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
-e10@{ animation: fast }
-```
+e10@{ animation: fast }</code></pre>
+</details>
 
 # 19. Authentication, authorization, and sessions
 
@@ -2455,8 +2538,12 @@ No live payment acceptance should be inferred from the code being present.
 
 The Flask catalog image pipeline is deliberately fail-closed:
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/14-database-migration.svg" alt="Schema migration, backup and release — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — Schema migration, backup and release</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart LR
  UPLOAD(["Seller submits image"])
  QUARANTINE["Private quarantine"]
@@ -2468,15 +2555,15 @@ flowchart LR
  STORE[("S3-compatible object storage")]
  CDN["Configured public media URL"]
  READY(["Approved media reference"])
- UPLOAD e01@--> QUARANTINE
- QUARANTINE e02@--> LIMITS
- LIMITS e03@--> SCAN
- SCAN e04@--> CLEAN
- CLEAN e05@-->|"No · infected / unavailable"| REJECT
- CLEAN e06@-->|"Yes"| DECODE
- DECODE e07@--> STORE
- STORE e08@--> CDN
- CDN e09@--> READY
+ UPLOAD e01@--&gt; QUARANTINE
+ QUARANTINE e02@--&gt; LIMITS
+ LIMITS e03@--&gt; SCAN
+ SCAN e04@--&gt; CLEAN
+ CLEAN e05@--&gt;|"No · infected / unavailable"| REJECT
+ CLEAN e06@--&gt;|"Yes"| DECODE
+ DECODE e07@--&gt; STORE
+ STORE e08@--&gt; CDN
+ CDN e09@--&gt; READY
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -2514,8 +2601,8 @@ e06@{ animation: fast }
 e07@{ animation: fast }
 e08@{ animation: fast }
 e09@{ animation: fast }
-e04@{ animation: slow }
-```
+e04@{ animation: slow }</code></pre>
+</details>
 
 - Upload size, decoded image dimensions, and quarantine usage are bounded.
 - Supported raster formats are decoded and sanitized before public storage.
@@ -2738,8 +2825,12 @@ A release should not proceed only because a branch builds. Require:
 
 Workflow definitions are not proof of a green run. Require the configured checks for the exact commit, then complete relevant staging/provider and operator gates before release.
 
-```mermaid
-%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
+<p align="center"><img src="assets/flowcharts/15-ci-release-gate.svg" alt="CI verification and controlled release gate — animated NexHaat workflow" width="100%"></p>
+
+<details>
+<summary>View editable Mermaid source — CI verification and controlled release gate</summary>
+
+<pre><code>%%{init: {"theme":"base","themeVariables":{"background":"#060818","primaryColor":"#0B1030","primaryTextColor":"#EAF2FF","primaryBorderColor":"#19E3FF","lineColor":"#7B5CFF","secondaryColor":"#121A45","tertiaryColor":"#0B1030","clusterBkg":"#0B1030","clusterBorder":"#7B5CFF","edgeLabelBackground":"#0B1030","fontFamily":"Bahnschrift, Segoe UI, Arial, sans-serif"},"flowchart":{"curve":"basis","htmlLabels":true,"nodeSpacing":52,"rankSpacing":68}}}%%
 flowchart TD
  COMMIT(["Reviewed source change"])
  PYTHON["Python tests · compilation · migration checks"]
@@ -2753,21 +2844,21 @@ flowchart TD
  APPROVAL["Review deployment config · secrets · rollback"]
  RELEASE(["Create controlled release"])
  OBSERVE["Monitor health · errors · key workflows"]
- COMMIT e01@--> PYTHON
- COMMIT e02@--> LINT
- COMMIT e03@--> WEB
- COMMIT e04@--> STRUCTURE
- COMMIT e05@--> ANDROID
- PYTHON e06@--> GATE
- LINT e07@--> GATE
- WEB e08@--> GATE
- STRUCTURE e09@--> GATE
- ANDROID e10@--> GATE
- GATE e11@-->|"No"| STOP
- GATE e12@-->|"Yes"| STAGING
- STAGING e13@--> APPROVAL
- APPROVAL e14@--> RELEASE
- RELEASE e15@--> OBSERVE
+ COMMIT e01@--&gt; PYTHON
+ COMMIT e02@--&gt; LINT
+ COMMIT e03@--&gt; WEB
+ COMMIT e04@--&gt; STRUCTURE
+ COMMIT e05@--&gt; ANDROID
+ PYTHON e06@--&gt; GATE
+ LINT e07@--&gt; GATE
+ WEB e08@--&gt; GATE
+ STRUCTURE e09@--&gt; GATE
+ ANDROID e10@--&gt; GATE
+ GATE e11@--&gt;|"No"| STOP
+ GATE e12@--&gt;|"Yes"| STAGING
+ STAGING e13@--&gt; APPROVAL
+ APPROVAL e14@--&gt; RELEASE
+ RELEASE e15@--&gt; OBSERVE
 
 classDef start fill:#0B1030,stroke:#19E3FF,stroke-width:3px,color:#EAF2FF
 classDef actor fill:#121A45,stroke:#19E3FF,stroke-width:2px,color:#EAF2FF
@@ -2810,8 +2901,8 @@ e10@{ animation: fast }
 e12@{ animation: fast }
 e13@{ animation: fast }
 e14@{ animation: fast }
-e15@{ animation: fast }
-```
+e15@{ animation: fast }</code></pre>
+</details>
 
 # 26. Production deployment
 
@@ -2942,6 +3033,8 @@ The application backup CLI is only one part of a disaster-recovery plan. A backu
 The canonical roadmap currently keeps Stage 10 in progress pending hosting-side evidence, including managed PostgreSQL, private ingress/WAF and trusted-proxy configuration, live ClamAV/S3/CDN verification, scheduled encrypted backups, isolated restore rehearsal, monitoring, performance/index review, and workload evidence.
 
 ---
+
+<img src="assets/headers/security.svg" alt="Security" width="100%">
 
 <img src="assets/headers/security.svg" alt="Security" width="100%">
 
@@ -3084,6 +3177,10 @@ Check the Python/Node version matrix, use `npm ci`, verify the same dependency l
 
 <p align="center"><img src="assets/extras/roadmap.svg" alt="NexHaat evolution roadmap" width="100%"></p>
 
+<img src="assets/headers/roadmap.svg" alt="Roadmap" width="100%">
+
+<p align="center"><img src="assets/extras/roadmap.svg" alt="NexHaat evolution roadmap" width="100%"></p>
+
 # 30. Roadmap and release readiness
 
 The canonical status source is [`docs/plans/nexhaat-master-plan.md`](docs/plans/nexhaat-master-plan.md). The current roadmap snapshot records the following high-level stage states.
@@ -3117,6 +3214,8 @@ The canonical status source is [`docs/plans/nexhaat-master-plan.md`](docs/plans/
 Do not invent a Stage 13 or mark unfinished work complete without an approved scope and acceptance evidence.
 
 ---
+
+<img src="assets/headers/contributing.svg" alt="Contributing" width="100%">
 
 <img src="assets/headers/contributing.svg" alt="Contributing" width="100%">
 
@@ -3237,6 +3336,8 @@ Keep documentation close to the implementation it describes.
 
 <img src="assets/headers/license.svg" alt="License" width="100%">
 
+<img src="assets/headers/license.svg" alt="License" width="100%">
+
 # 33. Licensing and reuse
 
 The root [`LICENSE`](LICENSE) file identifies itself as a proprietary draft notice, not an open-source license or a general public grant of permission. It also states that it is not legal advice. Do not assume rights to redistribute, commercially reuse, or publish derivative works; rely only on permissions expressly granted in a separate valid written agreement or rights that cannot lawfully be restricted. Have qualified counsel review ownership, terms, and enforceability before relying on the notice.
@@ -3269,8 +3370,10 @@ Third-party packages and assets remain subject to their own licenses and notices
 
 <p align="center"><img src="assets/footer.svg" alt="NexHaat — a modular marketplace, built to evolve" width="100%"></p>
 
+<p align="center"><img src="assets/footer.svg" alt="NexHaat — built to evolve" width="100%"></p>
+
 <div align="center">
   <p><strong>NexHaat</strong></p>
   <p>Build carefully. Verify every boundary. Keep commerce trustworthy.</p>
-  <p><sub>README refreshed 27 December 2026. Product and production readiness remain governed by the canonical roadmap and dated verification evidence.</sub></p>
+  <p><sub>README visual system and animated flow previews refreshed 27 December 2026.</sub></p>
 </div>
