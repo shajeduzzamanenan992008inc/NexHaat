@@ -196,7 +196,7 @@ export async function sendAvatarChat(payload: {
   message: string;
   prompt: string;
   language: string;
-}): Promise<{ ok: boolean; body: Record<string, unknown> }> {
+}): Promise<{ ok: boolean; body: any }> {
   const res = await fetch(`${getFlaskAuthOrigin()}/api/v1/ai/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
