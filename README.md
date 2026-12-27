@@ -195,7 +195,7 @@ NexHaat uses role-specific workflows. The Flask session and server-side permissi
 
 # 4. Visual identity and website imagery
 
-<img src="assets/headers/about.svg" alt="About NexHaat" width="100%">
+<img src="assets/extras/headers/about.svg" alt="About NexHaat" width="100%">
 
 ## Brand identity
 
@@ -234,7 +234,7 @@ For full usage examples and GitHub social-preview setup, see [`assets/README-usa
 
 ---
 
-<img src="assets/headers/architecture.svg" alt="Architecture" width="100%">
+<img src="assets/extras/headers/architecture.svg" alt="Architecture" width="100%">
 
 # 5. System architecture
 
