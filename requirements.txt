@@ -2,7 +2,7 @@
 # cannot silently change production behavior; refresh deliberately with tests.
 Flask>=3.1,<4.0
 Flask-Login>=0.6.3,<0.8.0
-Flask-Babel>=4.0,<5.0
+Flask-Babel>=5.0.0,<6.0
 Flask-Migrate>=4.0,<5.0
 Flask-SQLAlchemy>=3.1,<4.0
 Flask-WTF>=1.2,<2.0
